@@ -1,3 +1,4 @@
+using Microsoft.Maui.Controls;
 using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza_.NET10.Pages;
@@ -10,6 +11,13 @@ public partial class InstrumentSteelPage : ContentPage
     {
         InitializeComponent();
         _serviceProvider = serviceProvider;
+    }
+
+    // Toggled -> VM (no Mode=TwoWay; se controla manualmente + se bloquea mientras procesa)
+    private void OnDropDToggled(object sender, ToggledEventArgs e)
+    {
+        if (BindingContext is InstrumentSteelViewModel vm)
+            vm.HandleDropDToggled(e.Value);
     }
 
     protected override void OnNavigatedTo(NavigatedToEventArgs args)

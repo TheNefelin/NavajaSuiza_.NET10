@@ -50,12 +50,18 @@
                 </VerticalStackLayout>
             </Grid>
 
+            <HorizontalStackLayout IsVisible="{Binding IsBusy}" HorizontalOptions="Center" Spacing="10">
+                <Label Text="Standard" VerticalOptions="Center" FontSize="14"/>
+                <Switch ThumbColor="red" IsToggled="{Binding IsDropD}" IsEnabled="{Binding IsDropDEnabled}" Toggled="OnDropDToggled" />
+                <Label Text="Drop D" VerticalOptions="Center" FontSize="14"/>
+            </HorizontalStackLayout>
+
             <!-- Botón Detener -->
             <Button 
                 Text="{extensions:Translate TunerActionOffText}"
                 Command="{Binding StopAllStringCommand}"  
                 Padding="20" 
-                Margin="20,20,20,0" />
+                Margin="20,0" />
 
             <!-- Texto informativo -->
             <Label

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Maui.Views;
+using CommunityToolkit.Maui.Views;
 using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
@@ -37,6 +37,7 @@ public class InstrumentAudioService : IInstrumentAudioService
     {
         return new ObservableCollection<InstrumentStringData>()
         {
+            new InstrumentStringData { Note = "D2", AudioName = "GS_01_D2_drop_d.wav", Description = "73.41 Hz", Thickness = 6 },
             new InstrumentStringData { Note = "E2", AudioName = "GS_01_E2.wav", Description = "82.41 Hz", Thickness = 6 },
             new InstrumentStringData { Note = "A2", AudioName = "GS_02_A2.wav", Description = "110.00 Hz", Thickness = 5 },
             new InstrumentStringData { Note = "D3", AudioName = "GS_03_D3.wav", Description = "146.83 Hz", Thickness = 4 },
