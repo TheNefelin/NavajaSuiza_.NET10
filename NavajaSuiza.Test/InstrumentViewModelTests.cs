@@ -47,7 +47,7 @@ public class InstrumentViewModelTests
         var config = Config();
         _audioServiceMock.Setup(s => s.GetSteelStringConfig()).Returns(config);
         var vm = new InstrumentSteelViewModel(new Mock<ILogger<InstrumentSteelViewModel>>().Object, _audioServiceMock.Object);
-        Assert.Same(config, vm.InstrumentStrings);
+        Assert.Equal(config, vm.InstrumentStrings);
     }
 
     [Fact]

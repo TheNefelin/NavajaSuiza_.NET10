@@ -9,7 +9,7 @@ namespace NavajaSuiza.Core.ViewModels;
 
 public abstract partial class InstrumentViewModelBase : BaseViewModel
 {
-    private readonly ILogger _logger;
+    protected readonly ILogger _logger;
     protected readonly IInstrumentAudioService InstrumentAudioService;
 
     public IInstrumentAudioService AudioService => InstrumentAudioService;

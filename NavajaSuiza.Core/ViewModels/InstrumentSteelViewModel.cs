@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
@@ -34,27 +35,42 @@ public partial class InstrumentSteelViewModel : InstrumentViewModelBase
         if (_isProcessing) return;          // no permite clicks reentrantes mientras procesa
         _isProcessing = true;
         IsDropDEnabled = false;             // deshabilita el botón
+        var total = Stopwatch.StartNew();
         try
         {
-            IsDropD = value;                // one-way enlace refleja
-            Rebuild(value);
-            await InstrumentAudioService.StopAllStringAsync();   // misma acción que Detener; se espera
-            await Task.Yield();             // deja asentar un turno antes de re-habilitar
+            IsDropD = value;                // toggle visual instantáneo (no espera audio)
+
+            var swRebuild = Stopwatch.StartNew();
+            Rebuild(value);                 // swap solo la cuerda del grave in situ; no reconstruye el resto
+            swRebuild.Stop();
+            _logger.LogInformation("[DropD] Rebuild {ms} ms", swRebuild.ElapsedMilliseconds);
+
+            _ = InstrumentAudioService.StopAllStringAsync();   // STOP al final; NO bloquea re-habilitar (tu requisito + perf)
         }
         finally
         {
+            total.Stop();
+            _logger.LogInformation("[DropD] total {ms} ms", total.ElapsedMilliseconds);
             _isProcessing = false;
-            IsDropDEnabled = true;          // re-habilita solo al terminar
+            IsDropDEnabled = true;          // re-habilita inmediato, no espera STOP
         }
     }
 
     private void Rebuild(bool dropD)
     {
-        var filtered = _allConfig
-            .Where(s => !(s.Note == "E2" && dropD))     // Drop D -> quita E2
-            .Where(s => !(s.Note == "D2" && !dropD))    // Standard -> quita D2
-            .ToList();
+        // Drop D -> grave = D2; Standard -> grave = E2. Mismo lugar; sin re-renderizar las otras 5 ni `IsVisible`.
+        var keepNote = dropD ? "D2" : "E2";
+        var removeNote = dropD ? "E2" : "D2";
 
-        InstrumentStrings = new ObservableCollection<InstrumentStringData>(filtered);
+        var remove = InstrumentStrings.FirstOrDefault(s => s.Note == removeNote);
+        if (remove is not null)
+            InstrumentStrings.Remove(remove);
+
+        if (InstrumentStrings.FirstOrDefault(s => s.Note == keepNote) is null)
+        {
+            var template = _allConfig.FirstOrDefault(s => s.Note == keepNote);
+            if (template is not null)
+                InstrumentStrings.Insert(0, template);
+        }
     }
 }
