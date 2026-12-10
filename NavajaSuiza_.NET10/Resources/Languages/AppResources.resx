@@ -324,6 +324,12 @@
   <data name="TunerAnalogStartText" xml:space="preserve">
     <value>Iniciar</value>
   </data>
+  <data name="TunerPermissionDeniedTitleText" xml:space="preserve">
+    <value>Permiso de micrófono</value>
+  </data>
+  <data name="TunerPermissionDeniedText" xml:space="preserve">
+    <value>Se necesita acceso al micrófono para usar el afinador.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>

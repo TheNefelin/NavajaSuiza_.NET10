@@ -324,6 +324,12 @@
   <data name="TunerAnalogStartText" xml:space="preserve">
     <value>Start</value>
   </data>
+  <data name="TunerPermissionDeniedTitleText" xml:space="preserve">
+    <value>Microphone permission</value>
+  </data>
+  <data name="TunerPermissionDeniedText" xml:space="preserve">
+    <value>Microphone access is needed to use the tuner.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Screen Light</value>
   </data>

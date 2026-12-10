@@ -324,6 +324,12 @@
   <data name="TunerAnalogStartText" xml:space="preserve">
     <value>Starta</value>
   </data>
+  <data name="TunerPermissionDeniedTitleText" xml:space="preserve">
+    <value>Mikrofonbehörighet</value>
+  </data>
+  <data name="TunerPermissionDeniedText" xml:space="preserve">
+    <value>Mikrofonåtkomst krävs för att använda stämmaren.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

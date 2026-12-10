@@ -7,6 +7,8 @@ namespace NavajaSuiza_.NET10.Services.Implementations;
 
 public class AudioRecordCaptureService : IAudioCaptureService
 {
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
     public bool IsCapturing { get; private set; }
 
 #if ANDROID
@@ -17,87 +19,103 @@ public class AudioRecordCaptureService : IAudioCaptureService
 
     public async Task<bool> StartAsync(int sampleRate, Action<short[], int> onBuffer)
     {
-        if (IsCapturing)
-            return true;
+        await _gate.WaitAsync();
+        try
+        {
+            if (IsCapturing)
+                return true;
 
-        var status = await Permissions.RequestAsync<Permissions.Microphone>();
-        if (status != PermissionStatus.Granted)
-            return false;
+            var status = await Permissions.RequestAsync<Permissions.Microphone>();
+            if (status != PermissionStatus.Granted)
+                return false;
 
 #if ANDROID
-        var minBuffer = AudioRecord.GetMinBufferSize(sampleRate, ChannelIn.Mono, Encoding.Pcm16bit);
-        if (minBuffer <= 0)
-            return false;
+            var minBuffer = AudioRecord.GetMinBufferSize(sampleRate, ChannelIn.Mono, Encoding.Pcm16bit);
+            if (minBuffer <= 0)
+                return false;
 
-        var bufferSamples = Math.Max(minBuffer / 2, sampleRate / 10);
+            var bufferSamples = Math.Max(minBuffer / 2, sampleRate / 10);
 
-        var record = CreateRecord(sampleRate, bufferSamples * 2);
-        if (record is null)
-            return false;
+            var record = CreateRecord(sampleRate, bufferSamples * 2);
+            if (record is null)
+                return false;
 
-        _record = record;
-        record.StartRecording();
-        if (record.RecordingState != RecordState.Recording)
-        {
-            record.Release();
-            _record = null;
-            return false;
-        }
-
-        IsCapturing = true;
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-
-        _readTask = Task.Run(() =>
-        {
-            var buffer = new short[bufferSamples];
-            try
+            _record = record;
+            record.StartRecording();
+            if (record.RecordingState != RecordState.Recording)
             {
-                while (!token.IsCancellationRequested)
-                {
-                    var read = record.Read(buffer, 0, buffer.Length);
-                    if (read <= 0)
-                        continue;
-
-                    onBuffer(buffer, read);
-                }
-            }
-            finally
-            {
-                try { record.Stop(); } catch { }
                 record.Release();
                 _record = null;
+                return false;
             }
-        }, token);
 
-        await Task.CompletedTask;
-        return true;
+            IsCapturing = true;
+            _cts = new CancellationTokenSource();
+            var token = _cts.Token;
+
+            _readTask = Task.Run(() =>
+            {
+                var buffer = new short[bufferSamples];
+                try
+                {
+                    while (!token.IsCancellationRequested)
+                    {
+                        var read = record.Read(buffer, 0, buffer.Length);
+                        if (read <= 0)
+                            continue;
+
+                        onBuffer(buffer, read);
+                    }
+                }
+                finally
+                {
+                    try { record.Stop(); } catch { }
+                    record.Release();
+                    _record = null;
+                }
+            }, token);
+
+            await Task.CompletedTask;
+            return true;
 #else
-        await Task.CompletedTask;
-        return false;
+            await Task.CompletedTask;
+            return false;
 #endif
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public async Task StopAsync()
     {
-        if (!IsCapturing)
-            return;
+        await _gate.WaitAsync();
+        try
+        {
+            if (!IsCapturing)
+                return;
 
-        IsCapturing = false;
-        _cts?.Cancel();
+            IsCapturing = false;
+            _cts?.Cancel();
 
 #if ANDROID
-        try { _record?.Stop(); } catch { }
+            try { _record?.Stop(); } catch { }
 #endif
 
-        if (_readTask is not null)
-        {
-            try { await _readTask; } catch { }
-        }
+            if (_readTask is not null)
+            {
+                try { await _readTask; } catch { }
+            }
 
-        _cts?.Dispose();
-        _cts = null;
-        _readTask = null;
+            _cts?.Dispose();
+            _cts = null;
+            _readTask = null;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
 #if ANDROID

@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
@@ -57,11 +56,12 @@ public partial class MicTunerViewModel : BaseViewModel
         _logger = logger;
     }
 
-    [RelayCommand]
-    private async Task StartListeningAsync()
+    public async Task StartListeningAsync()
     {
         if (IsListening)
             return;
+
+        await _audioCapture.StopAsync();   // asegura que no quede una captura anterior
 
         _uiContext = SynchronizationContext.Current;
         _smoother.Reset();
@@ -85,22 +85,10 @@ public partial class MicTunerViewModel : BaseViewModel
         Publish("--", 0, 0);
     }
 
-    [RelayCommand]
-    private async Task StopListeningAsync()
-    {
-        await _audioCapture.StopAsync();
-        IsListening = false;
-        _smoother.Reset();
-        _lastRawMidi = int.MinValue;
-        _hasReading = false;
-        Publish("--", 0, 0);
-    }
-
     public override void Cleanup()
     {
         _ = _audioCapture.StopAsync();
         IsListening = false;
-        _hasReading = false;
         base.Cleanup();
     }
 

@@ -47,24 +47,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <HorizontalStackLayout HorizontalOptions="Center" Spacing="40" Padding="10">
-
-                <Button
-                    Command="{Binding StartListeningCommand}"
-                    ImageSource="icon_play.png"
-                    WidthRequest="120"
-                    HeightRequest="120"
-                    SemanticProperties.Description="{extensions:Translate TunerAnalogStartText}" />
-
-                <Button
-                    Command="{Binding StopListeningCommand}"
-                    ImageSource="icon_stop.png"
-                    WidthRequest="120"
-                    HeightRequest="120"
-                    SemanticProperties.Description="{extensions:Translate TunerActionOffText}" />
-
-            </HorizontalStackLayout>
-
         </VerticalStackLayout>
     </ScrollView>
 
