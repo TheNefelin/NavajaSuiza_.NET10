@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
+using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.Services;
 
 namespace NavajaSuiza.Core.ViewModels;
@@ -37,6 +38,9 @@ public partial class MicTunerViewModel : BaseViewModel
 
     [ObservableProperty]
     public partial bool IsListening { get; set; }
+
+    [ObservableProperty]
+    public partial TuningState State { get; set; }
 
     public MicTunerViewModel(
         IPitchDetector pitchDetector,
@@ -146,6 +150,11 @@ public partial class MicTunerViewModel : BaseViewModel
             Note = note;
             Cents = (int)Math.Round(cents);
             Frequency = frequency;
+            State = frequency <= 0
+                ? TuningState.Silent
+                : Math.Abs(cents) <= 5 ? TuningState.InTune
+                : Math.Abs(cents) <= 15 ? TuningState.Close
+                : TuningState.Off;
         }
 
         var context = _uiContext;

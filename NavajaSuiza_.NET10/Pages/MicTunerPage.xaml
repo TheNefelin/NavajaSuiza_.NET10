@@ -2,8 +2,14 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             xmlns:components="clr-namespace:NavajaSuiza_.NET10.Pages.Components"
+             xmlns:converters="clr-namespace:NavajaSuiza_.NET10.Converters"
              x:Class="NavajaSuiza_.NET10.Pages.MicTunerPage"
              Title="{extensions:Translate TunerAnalogText}">
+
+    <ContentPage.Resources>
+        <converters:TunerStateToColorConverter x:Key="TunerStateToColor" />
+    </ContentPage.Resources>
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="20">
@@ -14,22 +20,30 @@
                 </Border.StrokeShape>
 
                 <VerticalStackLayout Spacing="10">
-                    <Label
-                        Text="{Binding Note}"
-                        FontSize="72"
-                        FontAttributes="Bold"
-                        HorizontalOptions="Center" />
 
                     <Label
-                        Text="{Binding Cents, StringFormat='{}{0} cents'}"
+                        Text="{Binding Note}"
+                        FontSize="96"
+                        FontAttributes="Bold"
+                        HorizontalOptions="Center"
+                        TextColor="{Binding State, Converter={StaticResource TunerStateToColor}}" />
+
+                    <Label
+                        Text="{Binding Cents, StringFormat='{}{0:+0;-0;0} cents'}"
                         FontSize="20"
-                        HorizontalOptions="Center" />
+                        HorizontalOptions="Center"
+                        TextColor="{Binding State, Converter={StaticResource TunerStateToColor}}" />
 
                     <Label
                         Text="{Binding Frequency, StringFormat='{}{0:F2} Hz'}"
                         FontSize="16"
                         HorizontalOptions="Center"
                         Opacity="0.7" />
+
+                    <components:TunerGaugeView
+                        Cents="{Binding Cents}"
+                        State="{Binding State}" />
+
                 </VerticalStackLayout>
             </Border>
 
