@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             x:Class="NavajaSuiza_.NET10.Pages.MicTunerPage"
+             Title="{extensions:Translate TunerAnalogText}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="20">
+
+            <Border Padding="20" VerticalOptions="Start">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="10" />
+                </Border.StrokeShape>
+
+                <VerticalStackLayout Spacing="10">
+                    <Label
+                        Text="{Binding Note}"
+                        FontSize="72"
+                        FontAttributes="Bold"
+                        HorizontalOptions="Center" />
+
+                    <Label
+                        Text="{Binding Cents, StringFormat='{}{0} cents'}"
+                        FontSize="20"
+                        HorizontalOptions="Center" />
+
+                    <Label
+                        Text="{Binding Frequency, StringFormat='{}{0:F2} Hz'}"
+                        FontSize="16"
+                        HorizontalOptions="Center"
+                        Opacity="0.7" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button
+                Text="{extensions:Translate TunerAnalogStartText}"
+                Command="{Binding StartListeningCommand}"
+                CornerRadius="8"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                HeightRequest="44" />
+
+            <Button
+                Text="{extensions:Translate TunerActionOffText}"
+                Command="{Binding StopListeningCommand}"
+                CornerRadius="8"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                HeightRequest="44" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

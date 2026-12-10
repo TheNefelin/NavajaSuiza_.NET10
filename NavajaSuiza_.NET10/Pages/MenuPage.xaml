@@ -31,6 +31,18 @@
                         HeightRequest="130" />
 
                     <Button
+                        Command="{Binding NavigateToMicTunerCommand}"
+                        Text="{extensions:Translate TunerAnalogText}"
+                        ImageSource="icon_tuner_analog.png"
+                        FontAttributes="Bold"
+                        FontSize="12"
+                        ContentLayout="Top, 0"
+                        Margin="8,5"
+                        Padding="25,15"
+                        WidthRequest="130"
+                        HeightRequest="130" />
+
+                    <Button
                         Text="{extensions:Translate MetronomeText}"
                         Command="{Binding NavigateToMetronomeCommand}"
                         ImageSource="icon_metronome.png"                    

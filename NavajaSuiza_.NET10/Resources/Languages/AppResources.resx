@@ -318,6 +318,12 @@
   <data name="TunerText" xml:space="preserve">
     <value>Afinador</value>
   </data>
+  <data name="TunerAnalogText" xml:space="preserve">
+    <value>Afinador analógico</value>
+  </data>
+  <data name="TunerAnalogStartText" xml:space="preserve">
+    <value>Iniciar</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>

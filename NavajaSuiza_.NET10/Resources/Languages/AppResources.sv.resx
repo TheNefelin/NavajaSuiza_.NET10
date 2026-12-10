@@ -318,6 +318,12 @@
   <data name="TunerText" xml:space="preserve">
     <value>Tuner</value>
   </data>
+  <data name="TunerAnalogText" xml:space="preserve">
+    <value>Analog tuner</value>
+  </data>
+  <data name="TunerAnalogStartText" xml:space="preserve">
+    <value>Starta</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

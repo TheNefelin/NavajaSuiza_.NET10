@@ -123,6 +123,8 @@ public static class MauiProgram
             .AddSingleton<ScreenLightPage>()
             .AddTransient<TunerViewModel>()
             .AddSingleton<TunerPage>()
+            .AddTransient<MicTunerViewModel>()
+            .AddSingleton<MicTunerPage>()
             .AddTransient<InstrumentViolinViewModel>()
             .AddSingleton<InstrumentViolinPage>()
             .AddTransient<InstrumentNylonViewModel>()
