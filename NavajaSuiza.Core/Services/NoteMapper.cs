@@ -17,9 +17,15 @@ public static class NoteMapper
         var midi = 69 + 12 * Math.Log2(frequencyHz / a4);
         var nearest = (int)Math.Round(midi);
         var cents = (midi - nearest) * 100;
-        var index = ((nearest % 12) + 12) % 12;
-        var octave = (int)Math.Floor(nearest / 12.0) - 1;
 
-        return new NoteInfo(nearest, Names[index], octave, cents);
+        return FromMidi(nearest) with { Cents = cents };
+    }
+
+    public static NoteInfo FromMidi(int midi)
+    {
+        var index = ((midi % 12) + 12) % 12;
+        var octave = (int)Math.Floor(midi / 12.0) - 1;
+
+        return new NoteInfo(midi, Names[index], octave, 0);
     }
 }

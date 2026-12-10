@@ -147,4 +147,35 @@ public class PitchDetectionTests
         for (var i = 0; i < size; i++)
             Assert.Equal(expected[i], real[i], 4);
     }
+
+    [Fact]
+    public void Detect_DecayingGuitarLikeSignal_StaysOnFundamental()
+    {
+        var detector = new YinPitchDetector();
+        var random = new Random(42);
+        const double f0 = 110.0;
+        var amplitudes = new[] { 0.25, 1.0, 0.5, 0.35, 0.2, 0.12 };   // fundamental débil
+
+        for (var frame = 0; frame < 10; frame++)
+        {
+            var decay = Math.Pow(0.85, frame);
+            var samples = new float[WindowSize];
+
+            for (var i = 0; i < WindowSize; i++)
+            {
+                var t = 2 * Math.PI * f0 * i / SampleRate;
+                double value = 0;
+                for (var h = 0; h < amplitudes.Length; h++)
+                    value += amplitudes[h] * decay * Math.Sin((h + 1) * t + h);
+
+                samples[i] = (float)(value / amplitudes.Length + (random.NextDouble() - 0.5) * 0.01);
+            }
+
+            var result = detector.Detect(samples, SampleRate);
+            Assert.True(result.HasPitch, $"frame {frame}: sin tono");
+            Assert.True(Math.Abs(Cents(result.FrequencyHz, f0)) < 5,
+                $"frame {frame}: detectado {result.FrequencyHz:F2} Hz ({Cents(result.FrequencyHz, f0):F1} cents)");
+        }
+    }
+
 }

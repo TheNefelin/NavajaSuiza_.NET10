@@ -9,23 +9,28 @@ namespace NavajaSuiza.Core.ViewModels;
 
 public partial class MicTunerViewModel : BaseViewModel
 {
-    private const int SampleRate = 44100;
-    private const int WindowSize = 8192;
-    private const int HopSize = 2048;
-    private const double SilenceRms = 0.01;
-    private const double MinClarity = 0.5;
+    private const int SampleRate = 44100;        // frecuencia de captura del micrófono (Hz)
+    private const int WindowSize = 8192;         // muestras por ventana de análisis (~186 ms a 44.1 kHz)
+    private const int HopSize = 2048;            // muestras entre análisis (~46 ms)
+    private const double SilenceRms = 0.01;      // umbral de silencio por RMS (≈ -40 dBFS)
+    private const double MinClarity = 0.5;       // claridad mínima de YIN para aceptar la lectura (0..1)
+    private const int CentsDeadZone = 3;         // desviación menor a esto se muestra centrada (0 cents)
+    private const int HoldMilliseconds = 100;    // retención de la última lectura para evitar parpadeo
 
     private readonly IPitchDetector _pitchDetector;
     private readonly IAudioCaptureService _audioCapture;
     private readonly ILogger<MicTunerViewModel> _logger;
     private readonly float[] _ring = new float[WindowSize];
     private readonly float[] _window = new float[WindowSize];
-    private readonly PitchSmoother _smoother = new();
+    private readonly PitchSmoother _smoother = new(3);
     private readonly object _sync = new();
 
     private SynchronizationContext? _uiContext;
     private int _writeIndex;
     private int _samplesSinceAnalysis;
+    private int _lastRawMidi = int.MinValue;
+    private long _lastDetectionMs;
+    private bool _hasReading;
 
     [ObservableProperty]
     public partial string Note { get; set; } = "--";
@@ -60,6 +65,8 @@ public partial class MicTunerViewModel : BaseViewModel
 
         _uiContext = SynchronizationContext.Current;
         _smoother.Reset();
+        _lastRawMidi = int.MinValue;
+        _hasReading = false;
 
         lock (_sync)
         {
@@ -84,6 +91,8 @@ public partial class MicTunerViewModel : BaseViewModel
         await _audioCapture.StopAsync();
         IsListening = false;
         _smoother.Reset();
+        _lastRawMidi = int.MinValue;
+        _hasReading = false;
         Publish("--", 0, 0);
     }
 
@@ -91,6 +100,7 @@ public partial class MicTunerViewModel : BaseViewModel
     {
         _ = _audioCapture.StopAsync();
         IsListening = false;
+        _hasReading = false;
         base.Cleanup();
     }
 
@@ -127,20 +137,50 @@ public partial class MicTunerViewModel : BaseViewModel
         var rms = Math.Sqrt(energy / WindowSize);
         if (rms < SilenceRms)
         {
-            Publish("--", 0, 0);
+            HoldOrClear();
             return;
         }
 
         var result = _pitchDetector.Detect(_window, SampleRate);
         if (!result.HasPitch || result.Clarity < MinClarity)
         {
-            Publish("--", 0, 0);
+            HoldOrClear();
             return;
+        }
+
+        var raw = NoteMapper.Map(result.FrequencyHz);
+        if (raw.MidiNote != _lastRawMidi)
+        {
+            _smoother.Reset();   // cambio de nota: respuesta inmediata, sin arrastrar la anterior
+            _lastRawMidi = raw.MidiNote;
         }
 
         var smoothed = _smoother.Add(result.FrequencyHz);
         var note = NoteMapper.Map(smoothed);
+
+        _lastDetectionMs = Environment.TickCount64;
+        _hasReading = true;
         Publish(note.Display, note.Cents, smoothed);
+    }
+
+    /// <summary>Conserva la última lectura un instante para evitar el parpadeo; luego limpia.</summary>
+    private void HoldOrClear()
+    {
+        if (_hasReading && Environment.TickCount64 - _lastDetectionMs < HoldMilliseconds)
+            return;
+
+        Clear();
+    }
+
+    private void Clear()
+    {
+        if (Note == "--")
+            return;
+
+        _smoother.Reset();
+        _lastRawMidi = int.MinValue;
+        _hasReading = false;
+        Publish("--", 0, 0);
     }
 
     private void Publish(string note, double cents, double frequency)
@@ -148,8 +188,11 @@ public partial class MicTunerViewModel : BaseViewModel
         void Apply()
         {
             Note = note;
-            Cents = (int)Math.Round(cents);
+
+            var rounded = (int)Math.Round(cents);
+            Cents = Math.Abs(rounded) < CentsDeadZone ? 0 : rounded;
             Frequency = frequency;
+
             State = frequency <= 0
                 ? TuningState.Silent
                 : Math.Abs(cents) <= 5 ? TuningState.InTune

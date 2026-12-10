@@ -3,14 +3,19 @@ using NavajaSuiza.Core.Models;
 
 namespace NavajaSuiza_.NET10.Pages.Components;
 
-/// <summary>Aguja analógica del afinador: arco, marcas de cents y aguja coloreada por estado.</summary>
+/// <summary>Aguja analógica del afinador: arco, marcas de cents y aguja animada, coloreada por estado.</summary>
 public class TunerGaugeView : GraphicsView, IDrawable
 {
+    private const string NeedleAnimation = "Needle";
+    private const uint AnimationLength = 200;
+
     public static readonly BindableProperty CentsProperty = BindableProperty.Create(
-        nameof(Cents), typeof(int), typeof(TunerGaugeView), 0, propertyChanged: OnVisualChanged);
+        nameof(Cents), typeof(int), typeof(TunerGaugeView), 0, propertyChanged: OnCentsChanged);
 
     public static readonly BindableProperty StateProperty = BindableProperty.Create(
-        nameof(State), typeof(TuningState), typeof(TunerGaugeView), TuningState.Silent, propertyChanged: OnVisualChanged);
+        nameof(State), typeof(TuningState), typeof(TunerGaugeView), TuningState.Silent, propertyChanged: OnStateChanged);
+
+    private double _displayedCents;
 
     public int Cents
     {
@@ -30,10 +35,36 @@ public class TunerGaugeView : GraphicsView, IDrawable
         HeightRequest = 150;
     }
 
-    private static void OnVisualChanged(BindableObject bindable, object oldValue, object newValue)
+    private static void OnCentsChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        if (bindable is TunerGaugeView view)
+            view.AnimateNeedle((int)newValue);
+    }
+
+    private static void OnStateChanged(BindableObject bindable, object oldValue, object newValue)
     {
         if (bindable is TunerGaugeView view)
             view.Invalidate();
+    }
+
+    private void AnimateNeedle(int target)
+    {
+        if (Math.Abs(target - _displayedCents) < 0.5)
+            return;
+
+        this.AbortAnimation(NeedleAnimation);
+        var start = _displayedCents;
+
+        new Animation(
+            value =>
+            {
+                _displayedCents = value;
+                Invalidate();
+            },
+            start,
+            target,
+            Easing.CubicInOut)
+            .Commit(this, NeedleAnimation, length: AnimationLength);
     }
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
@@ -67,8 +98,8 @@ public class TunerGaugeView : GraphicsView, IDrawable
             canvas.DrawLine((float)x1, (float)y1, (float)x2, (float)y2);
         }
 
-        // Aguja: ±50 cents = ±45 grados.
-        var clamped = Math.Clamp(Cents, -50, 50);
+        // Aguja: ±50 cents = ±45 grados, interpolada por la animación.
+        var clamped = Math.Clamp(_displayedCents, -50, 50);
         var needleAngle = clamped / 50.0 * 45.0;
         var (nx, ny) = Point(cx, cy, radius - 6, needleAngle);
 
@@ -84,9 +115,10 @@ public class TunerGaugeView : GraphicsView, IDrawable
         // Etiquetas.
         canvas.FontColor = TunerPalette.Silent;
         canvas.FontSize = 11;
-        canvas.DrawString("-50", cx - (float)radius, cy + 4, 30, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
-        canvas.DrawString("0", cx, cy + 4, 30, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
-        canvas.DrawString("+50", cx + (float)radius - 30, cy + 4, 30, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
+        const float labelWidth = 30;
+        canvas.DrawString("-50", cx - (float)radius, cy + 4, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
+        canvas.DrawString("0", cx - labelWidth / 2, cy + 4, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
+        canvas.DrawString("+50", cx + (float)radius - labelWidth, cy + 4, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
     }
 
     private static void DrawArc(ICanvas canvas, float cx, float cy, double radius, double start, double end, double step)
