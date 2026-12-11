@@ -47,9 +47,9 @@ public partial class NoteEditorViewModel : BaseViewModel
         if (ReminderDate.Date.Add(ReminderTime) > DateTime.Now)
             return;
 
-        ReminderTime = DateTime.Now.AddMinutes(5).TimeOfDay;
-        if (ReminderDate.Date < DateTime.Today)
-            ReminderDate = DateTime.Today;
+        var suggested = DateTime.Now.AddMinutes(5);
+        ReminderDate = suggested.Date;
+        ReminderTime = suggested.TimeOfDay;
     }
 
     public NoteEditorViewModel(

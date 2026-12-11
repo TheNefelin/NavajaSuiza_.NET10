@@ -31,6 +31,16 @@ public class MenuViewModelTests
             _documentPdfConverterMock.Object);
     }
 
+    [Fact]
+    public async Task NavigateToMicTuner_NavigatesToMicTunerPage()
+    {
+        var vm = CreateSut();
+
+        await vm.NavigateToMicTunerCommand.ExecuteAsync(null);
+
+        _navigationServiceMock.Verify(s => s.PushAsync("MicTunerPage", null), Times.Once);
+    }
+
     private static string CreateTempFile(string baseName, byte[] content)
     {
         var name = Guid.NewGuid().ToString("N") + baseName;

@@ -1,6 +1,6 @@
 # NavajaSuiza .NET10
 
-Navaja suiza digital — app multiplataforma (.NET MAUI) con herramientas de uso diario: linterna, luz de pantalla, afinador de instrumentos, metrónomo, brújula, encuadre de imagen y más.
+Navaja suiza digital - app multiplataforma (.NET MAUI) con herramientas de uso diario: linterna, luz de pantalla, afinador de instrumentos, metrónomo, brújula y más.
 
 [Navaja Suiza App](https://play.google.com/store/apps/details?id=com.nefelin.navajasuiza)
 
@@ -361,7 +361,8 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── IFilePickerService.cs
 │   │   ├── IFlashlightService.cs
 │   │   ├── IFlashlightStateService.cs
-│   │   ├── IImagePickerService.cs
+│   │   ├── IAudioCaptureService.cs
+│   │   ├── IPitchDetector.cs
 │   │   ├── IInstrumentAudioService.cs
 │   │   ├── ILanguageService.cs
 │   │   ├── ILauncherService.cs
@@ -390,6 +391,9 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── DocumentType.cs
 │   │   ├── PdfReaderPayload.cs
 │   │   ├── MorseSignalSequence.cs
+│   │   ├── NoteInfo.cs
+│   │   ├── PitchResult.cs
+│   │   ├── TuningState.cs
 │   │   ├── Note.cs
 │   │   ├── TaskGroup.cs
 │   │   ├── TaskItem.cs
@@ -406,13 +410,17 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── MarkdownToHtmlConverter.cs
 │   │   ├── MorseSignalService.cs
 │   │   ├── DocumentTypeDetector.cs
+│   │   ├── Fft.cs
+│   │   ├── NoteMapper.cs
+│   │   ├── PitchSmoother.cs
+│   │   ├── YinPitchDetector.cs
 │   │   └── FileLoggerProvider.cs
 │   ├── ViewModels/                       # 30 archivos (testables, sin dependencias MAUI)
 │   │   ├── BaseViewModel.cs
 │   │   ├── AboutViewModel.cs
 │   │   ├── CompassViewModel.cs
 │   │   ├── FlashlightViewModel.cs
-│   │   ├── FramingViewModel.cs
+│   │   ├── MicTunerViewModel.cs
 │   │   ├── GuideViewModel.cs
 │   │   ├── MenuViewModel.cs
 │   │   ├── MetronomeViewModel.cs
@@ -445,7 +453,9 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── Components/
 │   │   │   ├── InstrumentBody.xaml/cs
 │   │   │   ├── InstrumentStringComponent.xaml/cs
-│   │   │   └── LoadingComponent.xaml/cs
+│   │   │   ├── LoadingComponent.xaml/cs
+│   │   │   ├── TunerGaugeView.cs
+│   │   │   └── TunerPalette.cs
 │   │   └── *.xaml/cs
 │   ├── Components/                       # StrokeDrawable.cs (IDrawable de la pizarra)
 │   ├── Diagnostics/                      # DiagnosticsPaths.cs (ruta del log de diagnóstico)
@@ -461,7 +471,7 @@ NavajaSuiza_.NET10.slnx
 │   │       ├── DocumentPdfConverter.cs
 │   │       ├── FilePickerService.cs
 │   │       ├── FlashlightService.cs
-│   │       ├── ImagePickerService.cs
+│   │       ├── AudioRecordCaptureService.cs
 │   │       ├── InstrumentAudioService.cs
 │   │       ├── LanguageService.cs
 │   │       ├── LauncherService.cs
@@ -505,7 +515,8 @@ NavajaSuiza_.NET10.slnx
 │   ├── FileLoggerProviderTests.cs
 │   ├── FlashlightStateServiceTests.cs
 │   ├── FlashlightViewModelTests.cs
-│   ├── FramingViewModelTests.cs
+│   ├── MicTunerViewModelTests.cs
+│   ├── PitchDetectionTests.cs
 │   ├── InstrumentStringDataTests.cs
 │   ├── InstrumentViewModelTests.cs
 │   ├── MarkdownToHtmlConverterTests.cs

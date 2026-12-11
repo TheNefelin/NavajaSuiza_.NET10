@@ -267,4 +267,56 @@ public class TaskEditorViewModelTests
         _reminderSchedulerMock.Verify(r => r.ScheduleAsync(
             It.IsAny<ReminderKind>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>()), Times.Never);
     }
+
+    [Fact]
+    public void PasteMultiline_CreatesOneTaskPerLine()
+    {
+        var vm = CreateSut();
+        vm.Initialize();
+        vm.SelectedImportance = TaskImportance.Medium;
+
+        vm.NewTaskTitle = "Comprar leche\r\nLavar ropa\n\nEstudiar\tAlta";
+
+        Assert.Equal(3, vm.TaskItems.Count);
+        Assert.Equal(new[] { "Comprar leche", "Lavar ropa", "Estudiar" }, vm.TaskItems.Select(t => t.Title));
+        Assert.All(vm.TaskItems, t => Assert.Equal(TaskImportance.Medium, t.Importance));
+        Assert.Equal(string.Empty, vm.NewTaskTitle);
+    }
+
+    [Fact]
+    public void TypeSingleLine_DoesNotAddTask()
+    {
+        var vm = CreateSut();
+        vm.Initialize();
+
+        vm.NewTaskTitle = "Una sola tarea";
+
+        Assert.Empty(vm.TaskItems);
+        Assert.Equal("Una sola tarea", vm.NewTaskTitle);
+    }
+
+    [Fact]
+    public void EnableReminder_WithPastDefaultTime_SetsFutureTime()
+    {
+        var vm = CreateSut();
+        vm.Initialize();
+        vm.ReminderDate = DateTime.Today;
+        vm.ReminderTime = TimeSpan.Zero;
+
+        vm.HasReminder = true;
+
+        Assert.True(vm.ReminderDate.Date.Add(vm.ReminderTime) > DateTime.Now);
+    }
+
+    [Fact]
+    public void TaskItem_IsCompleted_RaisesPropertyChanged()
+    {
+        var item = new TaskItem();
+        var raised = new List<string?>();
+        item.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        item.IsCompleted = true;
+
+        Assert.Contains(nameof(TaskItem.IsCompleted), raised);
+    }
 }

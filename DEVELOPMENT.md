@@ -144,7 +144,7 @@ NavajaSuiza_.NET10/                   # Solution
 │       ├── ManualViewModel.cs
 │       ├── CompassViewModel.cs
 │       ├── FlashlightViewModel.cs
-│       ├── FramingViewModel.cs
+│       ├── MicTunerViewModel.cs
 │       ├── ScreenLightViewModel.cs
 │       ├── InstrumentViewModelBase.cs
 │       ├── InstrumentBassViewModel.cs
@@ -217,10 +217,10 @@ NavajaSuiza_.NET10/                   # Solution
 │   └── MauiProgram.cs
 │
 └── NavajaSuiza.Test/                # Proyecto de tests (net10.0 puro)
-    └── *Tests.cs                     # xUnit + Moq, 378 tests
+    └── *Tests.cs                     # xUnit + Moq, 383 tests
 ```
 
-El conteo de 378 se obtiene de 315 `[Fact]` más 63 `[InlineData]` (repartidos en 15 `[Theory]`). Las cifras 229 / 230 / 232 que aparecieron en corridas locales **no eran una diferencia real de tests**: el bloqueo de Smart App Control hacía fallar los constructores de las clases y alteraba el conteo del runner (§15.2).
+El conteo de 383 se obtiene de 315 `[Fact]` más 68 `[InlineData]` (repartidos en 16 `[Theory]`). Las cifras 229 / 230 / 232 que aparecieron en corridas locales **no eran una diferencia real de tests**: el bloqueo de Smart App Control hacía fallar los constructores de las clases y alteraba el conteo del runner (§15.2).
 
 #### Regla de separación Core vs MAUI
 
@@ -262,7 +262,7 @@ Las herramientas se acceden desde `MenuPage` mediante comandos que resuelven pá
 MenuPage
 ├── FlashlightPage
 │   └── ScreenLightPage
-├── FramingPage
+├── MicTunerPage
 ├── TunerPage
 │   ├── InstrumentNylonPage
 │   ├── InstrumentSteelPage
@@ -401,11 +401,12 @@ Todos los servicios están registrados en `MauiProgram.cs` e inyectados por DI.
   - `IsLocating` deshabilita el botón y muestra "Buscando señal...". Errores diferenciados: ubicación desactivada, permiso denegado (`UnauthorizedAccessException`) y fallo genérico.
   - `StopSensors()` cancela el `CancellationTokenSource` de posición para no dejar lecturas pendientes al salir de la página.
 
-### 6.6 Encuadre de imagen (`FramingPage`)
-- Relaciones de aspecto: 1:1, 4:5, 9:16, 16:9.
-- Modo de ajuste: AspectFill.
-- Fondos: Blur, colores sólidos.
-- Carga de imagen desde galería (`FilePicker`).
+### 6.6 Afinador por micrófono (`MicTunerPage`)
+- Detecta la nota real que suena por el micrófono (cromático, ~30–1500 Hz): YIN con autocorrelación vía FFT (`Fft`, `YinPitchDetector`), mapeo a nota + cents (`NoteMapper`) y mediana deslizante (`PitchSmoother`).
+- `MicTunerViewModel`: anillo de 8192 muestras, hop 2048, gate por RMS (`SilenceRms` = 0.01), claridad mínima (`MinClarity` = 0.5), zona muerta (`CentsDeadZone` = 3), retención de 100 ms y publicación a UI vía `SynchronizationContext`.
+- Captura en Android con `AudioRecordCaptureService` (`AudioRecord` mono PCM16, `Unprocessed` con fallback a `Mic`, serializado con `SemaphoreSlim`), permiso `RECORD_AUDIO`; auto-inicio al entrar y vuelta atrás si se rechaza.
+- La aguja (`TunerGaugeView`) anima el movimiento y el color por cents sale de `TuningState` vía `TunerPalette`.
+- Es adicional al afinador de referencia por instrumentos (`TunerPage`), que **emite** audio; este **escucha**.
 
 ### 6.7 Manual (`ManualPage`)
 - Página informativa estática.
@@ -540,7 +541,7 @@ public class InstrumentStringData
 Constantes estáticas para códigos de idioma: `"es"`, `"en"`, `"sv"`.
 
 ### `AppConstants`
-Constantes centralizadas agrupadas por dominio (Metronome, Framing, Instruments).
+Constantes centralizadas agrupadas por dominio (Metronome, Instruments).
 
 ---
 
@@ -918,7 +919,7 @@ Restaurar:
 Build (Android Debug):
   dotnet build NavajaSuiza_.NET10/NavajaSuiza_.NET10.csproj -f net10.0-android -c Debug
 
-Suite de tests (esperado: 378 superados / 0 fallos):
+Suite de tests (esperado: 383 superados / 0 fallos):
   dotnet run --project NavajaSuiza.Test/NavajaSuiza.Test.csproj
 La suite usa xUnit.net v3 (4.0.1) con runner **in-process**: el proyecto de tests es un
 ejecutable y no requiere `dotnet test`. `dotnet test` ya no es compatible: el SDK de .NET 10
