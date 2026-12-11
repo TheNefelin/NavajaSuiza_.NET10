@@ -8,6 +8,19 @@
              x:DataType="viewModels:PdfReaderViewModel"
              Title="{extensions:Translate PdfReaderText}">
 
-    <syncfusion:SfPdfViewer x:Name="PdfViewer"
-                            DocumentSource="{Binding PdfDocumentStream}" />
+    <Grid RowDefinitions="Auto,*">
+
+        <Label
+            Grid.Row="0"
+            Text="{Binding FileName}"
+            IsVisible="{Binding IsFileLoaded}"
+            FontSize="14"
+            Opacity="0.7"
+            Padding="16,8" />
+
+        <syncfusion:SfPdfViewer
+            Grid.Row="1"
+            x:Name="PdfViewer"
+            DocumentSource="{Binding PdfDocumentStream}" />
+    </Grid>
 </ContentPage>

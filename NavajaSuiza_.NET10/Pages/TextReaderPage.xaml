@@ -21,7 +21,7 @@
                 IsReadOnly="True"
                 IsSpellCheckEnabled="False"
                 IsTextPredictionEnabled="False"
-                AutoSize="TextChanges"
+                AutoSize="Disabled"
                 VerticalOptions="Fill"
                 BackgroundColor="Transparent" />
 

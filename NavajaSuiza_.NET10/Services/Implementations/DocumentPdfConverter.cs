@@ -31,9 +31,9 @@ public class DocumentPdfConverter : IDocumentPdfConverter
 
         _logger.LogInformation("Convirtiendo {Type} a PDF: {Path}", documentType, path);
 
+        var output = new MemoryStream();
         try
         {
-            var output = new MemoryStream();
             switch (documentType)
             {
                 case DocumentType.Docx:
@@ -56,9 +56,10 @@ public class DocumentPdfConverter : IDocumentPdfConverter
             output.Position = 0;
             return output;
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.LogError("Error al convertir {Type} a PDF: {Path}", documentType, path);
+            _logger.LogError(ex, "Error al convertir {Type} a PDF: {Path}", documentType, path);
+            output.Dispose();
             throw;
         }
     }
@@ -77,9 +78,16 @@ public class DocumentPdfConverter : IDocumentPdfConverter
         var application = engine.Excel;
         application.DefaultVersion = ExcelVersion.Xlsx;
         var workbook = application.Workbooks.Open(input);
-        using var renderer = new XlsIORenderer();
-        using var pdfDocument = renderer.ConvertToPDF(workbook);
-        pdfDocument.Save(output);
+        try
+        {
+            using var renderer = new XlsIORenderer();
+            using var pdfDocument = renderer.ConvertToPDF(workbook);
+            pdfDocument.Save(output);
+        }
+        finally
+        {
+            workbook.Close();
+        }
     }
 
     private static void ConvertCsvToPdf(string path, MemoryStream output)
@@ -90,8 +98,15 @@ public class DocumentPdfConverter : IDocumentPdfConverter
         var application = engine.Excel;
         application.DefaultVersion = ExcelVersion.Xlsx;
         var workbook = application.Workbooks.Open(path, delimiter.ToString());
-        using var renderer = new XlsIORenderer();
-        using var pdfDocument = renderer.ConvertToPDF(workbook);
-        pdfDocument.Save(output);
+        try
+        {
+            using var renderer = new XlsIORenderer();
+            using var pdfDocument = renderer.ConvertToPDF(workbook);
+            pdfDocument.Save(output);
+        }
+        finally
+        {
+            workbook.Close();
+        }
     }
 }
