@@ -1,12 +1,15 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace NavajaSuiza.Core.Models;
 
-public class TaskItem
+public partial class TaskItem : ObservableObject
 {
     public int Id { get; set; }
 
     public string Title { get; set; } = string.Empty;
 
-    public bool IsCompleted { get; set; }
+    [ObservableProperty]
+    public partial bool IsCompleted { get; set; }
 
     public TaskImportance Importance { get; set; }
 }

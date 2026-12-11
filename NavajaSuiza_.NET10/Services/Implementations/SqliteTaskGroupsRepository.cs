@@ -1,22 +1,22 @@
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
-using SQLite;
 
 namespace NavajaSuiza_.NET10.Services.Implementations;
 
 public class SqliteTaskGroupsRepository : ITaskGroupsRepository
 {
-    private readonly SQLiteAsyncConnection _database;
+    private readonly NotesDatabase _database;
 
     public SqliteTaskGroupsRepository(NotesDatabase database)
     {
-        _database = database.Connection;
+        _database = database;
     }
 
     public async Task<List<TaskGroup>> GetAllAsync()
     {
-        var groups = await _database.Table<TaskGroupEntity>().ToListAsync();
-        var items = await _database.Table<TaskItemEntity>().ToListAsync();
+        var database = await _database.GetConnectionAsync();
+        var groups = await database.Table<TaskGroupEntity>().ToListAsync();
+        var items = await database.Table<TaskItemEntity>().ToListAsync();
 
         var itemsByGroup = items
             .GroupBy(i => i.TaskGroupId)
@@ -34,11 +34,12 @@ public class SqliteTaskGroupsRepository : ITaskGroupsRepository
 
     public async Task<TaskGroup?> GetByIdAsync(int id)
     {
-        var group = await _database.FindAsync<TaskGroupEntity>(id);
+        var database = await _database.GetConnectionAsync();
+        var group = await database.FindAsync<TaskGroupEntity>(id);
         if (group is null)
             return null;
 
-        var items = await _database.Table<TaskItemEntity>()
+        var items = await database.Table<TaskItemEntity>()
             .Where(i => i.TaskGroupId == id)
             .ToListAsync();
 
@@ -54,6 +55,8 @@ public class SqliteTaskGroupsRepository : ITaskGroupsRepository
 
     public async Task<int> SaveAsync(TaskGroup group)
     {
+        var database = await _database.GetConnectionAsync();
+
         var groupEntity = new TaskGroupEntity
         {
             Id = group.Id,
@@ -62,7 +65,7 @@ public class SqliteTaskGroupsRepository : ITaskGroupsRepository
             ReminderAt = group.ReminderAt
         };
 
-        await _database.RunInTransactionAsync(connection =>
+        await database.RunInTransactionAsync(connection =>
         {
             if (groupEntity.Id == 0)
                 connection.Insert(groupEntity);
@@ -103,7 +106,8 @@ public class SqliteTaskGroupsRepository : ITaskGroupsRepository
 
     public async Task DeleteAsync(int id)
     {
-        await _database.RunInTransactionAsync(connection =>
+        var database = await _database.GetConnectionAsync();
+        await database.RunInTransactionAsync(connection =>
         {
             connection.Execute("DELETE FROM TaskItemEntity WHERE TaskGroupId = ?", id);
             connection.Delete<TaskGroupEntity>(id);

@@ -45,6 +45,20 @@ public partial class TaskEditorViewModel : BaseViewModel
     [ObservableProperty]
     public partial TimeSpan ReminderTime { get; set; }
 
+    partial void OnHasReminderChanged(bool value)
+    {
+        if (!value)
+            return;
+
+        // Si el recordatorio quedaría en el pasado (hora 00:00 por defecto), se propone una hora útil.
+        if (ReminderDate.Date.Add(ReminderTime) > DateTime.Now)
+            return;
+
+        ReminderTime = DateTime.Now.AddMinutes(5).TimeOfDay;
+        if (ReminderDate.Date < DateTime.Today)
+            ReminderDate = DateTime.Today;
+    }
+
     public TaskEditorViewModel(
         ITaskGroupsRepository taskGroupsRepository,
         INavigationService navigationService,
