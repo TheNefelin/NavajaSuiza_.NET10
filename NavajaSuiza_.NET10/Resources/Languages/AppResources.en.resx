@@ -186,9 +186,6 @@
   <data name="FlashlightText" xml:space="preserve">
     <value>Flashlight</value>
   </data>
-  <data name="FramingText" xml:space="preserve">
-    <value>Framing</value>
-  </data>
   <data name="ManualText" xml:space="preserve">
     <value>Manual</value>
   </data>
@@ -324,9 +321,6 @@
   <data name="TunerAnalogText" xml:space="preserve">
     <value>Analog tuner</value>
   </data>
-  <data name="TunerAnalogStartText" xml:space="preserve">
-    <value>Start</value>
-  </data>
   <data name="TunerPermissionDeniedTitleText" xml:space="preserve">
     <value>Microphone permission</value>
   </data>
@@ -401,42 +395,6 @@
   </data>
   <data name="MetronomeBpmPromptMessageText" xml:space="preserve">
     <value>Enter a value between 50 and 350.</value>
-  </data>
-  <data name="FramingUploadImageText" xml:space="preserve">
-    <value>Upload Image</value>
-  </data>
-  <data name="FramingAspectRatioSquareText" xml:space="preserve">
-    <value>(Square)</value>
-  </data>
-  <data name="FramingAspectRatioPortraitText" xml:space="preserve">
-    <value>(Vertical) Portrait</value>
-  </data>
-  <data name="FramingAspectRatioStoriesText" xml:space="preserve">
-    <value>(Vertical) Stories</value>
-  </data>
-  <data name="FramingAspectRatioLandscapeText" xml:space="preserve">
-    <value>(Horizontal) Landscape</value>
-  </data>
-  <data name="FramingModeContainText" xml:space="preserve">
-    <value>Contain</value>
-  </data>
-  <data name="FramingModeCoverText" xml:space="preserve">
-    <value>Cover</value>
-  </data>
-  <data name="FramingBackgroundBlurText" xml:space="preserve">
-    <value>Blur</value>
-  </data>
-  <data name="FramingBackgroundBlackText" xml:space="preserve">
-    <value>Black</value>
-  </data>
-  <data name="FramingBackgroundWhiteText" xml:space="preserve">
-    <value>White</value>
-  </data>
-  <data name="FramingBtnGuardarText" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="FramingBtnResetText" xml:space="preserve">
-    <value>Reset</value>
   </data>
   <data name="CompassText" xml:space="preserve">
     <value>Compass</value>

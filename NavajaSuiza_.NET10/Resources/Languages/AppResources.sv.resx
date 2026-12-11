@@ -186,9 +186,6 @@
   <data name="FlashlightText" xml:space="preserve">
     <value>Ficklampa</value>
   </data>
-  <data name="FramingText" xml:space="preserve">
-    <value>Inramning</value>
-  </data>
   <data name="ManualText" xml:space="preserve">
     <value>Manual</value>
   </data>
@@ -324,9 +321,6 @@
   <data name="TunerAnalogText" xml:space="preserve">
     <value>Analog tuner</value>
   </data>
-  <data name="TunerAnalogStartText" xml:space="preserve">
-    <value>Starta</value>
-  </data>
   <data name="TunerPermissionDeniedTitleText" xml:space="preserve">
     <value>Mikrofonbehörighet</value>
   </data>
@@ -401,42 +395,6 @@
   </data>
   <data name="MetronomeBpmPromptMessageText" xml:space="preserve">
     <value>Ange ett värde mellan 50 och 350.</value>
-  </data>
-  <data name="FramingUploadImageText" xml:space="preserve">
-    <value>Ladda upp Bild</value>
-  </data>
-  <data name="FramingAspectRatioSquareText" xml:space="preserve">
-    <value>(Fyrkant)</value>
-  </data>
-  <data name="FramingAspectRatioPortraitText" xml:space="preserve">
-    <value>(Vertikalt) Porträtt</value>
-  </data>
-  <data name="FramingAspectRatioStoriesText" xml:space="preserve">
-    <value>(Vertikalt) Berättelser</value>
-  </data>
-  <data name="FramingAspectRatioLandscapeText" xml:space="preserve">
-    <value>(Horisontellt) Landskap</value>
-  </data>
-  <data name="FramingModeContainText" xml:space="preserve">
-    <value>Innehålla</value>
-  </data>
-  <data name="FramingModeCoverText" xml:space="preserve">
-    <value>Täcka</value>
-  </data>
-  <data name="FramingBackgroundBlurText" xml:space="preserve">
-    <value>Fläck</value>
-  </data>
-  <data name="FramingBackgroundBlackText" xml:space="preserve">
-    <value>Svart</value>
-  </data>
-  <data name="FramingBackgroundWhiteText" xml:space="preserve">
-    <value>Vit</value>
-  </data>
-  <data name="FramingBtnGuardarText" xml:space="preserve">
-    <value>Spara</value>
-  </data>
-  <data name="FramingBtnResetText" xml:space="preserve">
-    <value>Återställ</value>
   </data>
   <data name="CompassText" xml:space="preserve">
     <value>Kompass</value>
