@@ -9,6 +9,9 @@ namespace NavajaSuiza.Core.ViewModels;
 
 public partial class NotesViewModel : BaseViewModel
 {
+    /// <summary>Espera tras la última tecla del buscador antes de filtrar (ms).</summary>
+    public const int SearchDebounceMilliseconds = 250;
+
     private readonly INotesRepository _notesRepository;
     private readonly ITaskGroupsRepository _taskGroupsRepository;
     private readonly INavigationService _navigationService;
@@ -18,6 +21,7 @@ public partial class NotesViewModel : BaseViewModel
 
     private List<Note> _allNotes = [];
     private List<TaskGroup> _allTaskGroups = [];
+    private CancellationTokenSource? _searchDebounce;
 
     public ObservableCollection<NotesSection> Sections { get; } = new();
 
@@ -48,7 +52,26 @@ public partial class NotesViewModel : BaseViewModel
         await LoadNotesAsync();
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        _searchDebounce?.Cancel();
+        _searchDebounce = new CancellationTokenSource();
+        _ = ApplyFilterDebouncedAsync(_searchDebounce.Token);
+    }
+
+    private async Task ApplyFilterDebouncedAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(SearchDebounceMilliseconds, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;   // llegó otra tecla: se descarta este filtrado
+        }
+
+        ApplyFilter();
+    }
 
     [RelayCommand]
     private async Task NavigateToNewNoteAsync()

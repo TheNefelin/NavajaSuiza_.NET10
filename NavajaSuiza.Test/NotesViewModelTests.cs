@@ -171,6 +171,7 @@ public class NotesViewModelTests
         await vm.OnPageAppearingAsync();
 
         vm.SearchText = "leche";
+        await Task.Delay(NotesViewModel.SearchDebounceMilliseconds + 150);
 
         var filtered = vm.Sections.SelectMany(s => s).ToList();
         Assert.Single(filtered);
@@ -194,6 +195,7 @@ public class NotesViewModelTests
         await vm.OnPageAppearingAsync();
 
         vm.SearchText = "leche";
+        await Task.Delay(NotesViewModel.SearchDebounceMilliseconds + 150);
 
         Assert.Single(vm.Sections.SelectMany(s => s));
     }
