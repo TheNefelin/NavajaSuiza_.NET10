@@ -538,7 +538,7 @@
     <value>Nombre del Grupo de Tareas</value>
   </data>
   <data name="NotesTaskItemPlaceholderText" xml:space="preserve">
-    <value>Nombre de la tarea</value>
+    <value>Nueva tarea</value>
   </data>
   <data name="NotesAddTaskText" xml:space="preserve">
     <value>Agregar</value>

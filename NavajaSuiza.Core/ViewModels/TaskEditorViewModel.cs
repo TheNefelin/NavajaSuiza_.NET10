@@ -195,6 +195,30 @@ public partial class TaskEditorViewModel : BaseViewModel
         }
     }
 
+    partial void OnNewTaskTitleChanged(string value)
+    {
+        if (string.IsNullOrEmpty(value) || (value.IndexOf('\n') < 0 && value.IndexOf('\r') < 0))
+            return;
+
+        // Pegado de listas (Excel/bloc de notas): una tarea por línea.
+        var lines = value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        foreach (var line in lines)
+        {
+            var title = line.Trim();
+
+            var tab = title.IndexOf('\t');
+            if (tab >= 0)
+                title = title[..tab].Trim();
+
+            if (title.Length == 0)
+                continue;
+
+            TaskItems.Add(new TaskItem { Title = title, Importance = SelectedImportance });
+        }
+
+        NewTaskTitle = string.Empty;
+    }
+
     [RelayCommand]
     private void AddTask()
     {

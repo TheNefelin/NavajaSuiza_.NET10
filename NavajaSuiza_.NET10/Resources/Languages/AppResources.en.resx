@@ -525,7 +525,7 @@
   <data name="NotesCreateTaskText" xml:space="preserve"><value>Create tasks</value></data>
   <data name="NotesEditTaskTitleText" xml:space="preserve"><value>Edit task</value></data>
   <data name="NotesTaskGroupNamePlaceholderText" xml:space="preserve"><value>Task group name</value></data>
-  <data name="NotesTaskItemPlaceholderText" xml:space="preserve"><value>Task name</value></data>
+  <data name="NotesTaskItemPlaceholderText" xml:space="preserve"><value>New task</value></data>
   <data name="NotesAddTaskText" xml:space="preserve"><value>Add</value></data>
   <data name="NotesImportanceHighText" xml:space="preserve"><value>High</value></data>
   <data name="NotesImportanceMediumText" xml:space="preserve"><value>Medium</value></data>

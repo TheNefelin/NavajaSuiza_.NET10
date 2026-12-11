@@ -11,61 +11,59 @@
         <converters:InvertedBoolConverter x:Key="InvertedBoolConverter" />
     </ContentPage.Resources>
 
-    <ScrollView>
-        <Grid RowDefinitions="Auto,*,Auto"
-              RowSpacing="12"
-              Padding="20">
+    <!-- Sin ScrollView externo: el Editor ocupa el centro y hace su propio scroll -->
+    <Grid RowDefinitions="Auto,*,Auto"
+          RowSpacing="12"
+          Padding="20">
 
-            <!-- Título: siempre al principio -->
-            <Entry Grid.Row="0"
-                   Text="{Binding TitleText}"
-                   Placeholder="{extensions:Translate NotesTitlePlaceholderText}"
-                   FontAttributes="Bold"
-                   FontSize="18"
-                   BackgroundColor="Transparent" />
+        <!-- Título: siempre al principio -->
+        <Entry Grid.Row="0"
+               Text="{Binding TitleText}"
+               Placeholder="{extensions:Translate NotesTitlePlaceholderText}"
+               FontAttributes="Bold"
+               FontSize="18"
+               BackgroundColor="Transparent" />
 
-            <!-- Área de texto: crece con el contenido, empuja las acciones hacia abajo -->
-            <Editor Grid.Row="1"
-                    Text="{Binding ContentText}"
-                    Placeholder="{extensions:Translate NotesContentPlaceholderText}"
-                    AutoSize="TextChanges"
-                    VerticalOptions="Start"
-                    BackgroundColor="Transparent" />
+        <!-- Área de texto: ocupa todo el espacio disponible -->
+        <Editor Grid.Row="1"
+                Text="{Binding ContentText}"
+                Placeholder="{extensions:Translate NotesContentPlaceholderText}"
+                VerticalOptions="Fill"
+                BackgroundColor="Transparent" />
 
-            <!-- Acciones: recordatorio + botón, al final -->
-            <VerticalStackLayout Grid.Row="2" Spacing="8">
+        <!-- Acciones: recordatorio + botón, fijas abajo -->
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
 
-                <Grid ColumnDefinitions="*,Auto">
-                    <Label Text="{extensions:Translate NotesReminderSectionText}"
-                           FontSize="14"
-                           Opacity="0.8"
-                           VerticalOptions="Center" />
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="{extensions:Translate NotesReminderSectionText}"
+                       FontSize="14"
+                       Opacity="0.8"
+                       VerticalOptions="Center" />
 
-                    <Switch Grid.Column="1"
-                            IsToggled="{Binding HasReminder}"
-                            OnColor="{StaticResource MyAccentBlue}" />
-                </Grid>
+                <Switch Grid.Column="1"
+                        IsToggled="{Binding HasReminder}"
+                        OnColor="{StaticResource MyAccentBlue}" />
+            </Grid>
 
-                <HorizontalStackLayout IsVisible="{Binding HasReminder}" Spacing="8">
-                    <DatePicker Date="{Binding ReminderDate}"
-                                FontSize="14"
-                                VerticalOptions="Center" />
+            <HorizontalStackLayout IsVisible="{Binding HasReminder}" Spacing="8">
+                <DatePicker Date="{Binding ReminderDate}"
+                            FontSize="14"
+                            VerticalOptions="Center" />
 
-                    <TimePicker Time="{Binding ReminderTime}"
-                                FontSize="14"
-                                VerticalOptions="Center" />
-                </HorizontalStackLayout>
+                <TimePicker Time="{Binding ReminderTime}"
+                            FontSize="14"
+                            VerticalOptions="Center" />
+            </HorizontalStackLayout>
 
-                <Button Text="{extensions:Translate NotesSaveText}"
-                        Command="{Binding SaveCommand}"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        TextColor="White"
-                        FontSize="16"
-                        HeightRequest="48"
-                        CornerRadius="12"
-                        IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}" />
-            </VerticalStackLayout>
-        </Grid>
-    </ScrollView>
+            <Button Text="{extensions:Translate NotesSaveText}"
+                    Command="{Binding SaveCommand}"
+                    BackgroundColor="{StaticResource MyAccentBlue}"
+                    TextColor="White"
+                    FontSize="16"
+                    HeightRequest="48"
+                    CornerRadius="12"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}" />
+        </VerticalStackLayout>
+    </Grid>
 
 </ContentPage>
