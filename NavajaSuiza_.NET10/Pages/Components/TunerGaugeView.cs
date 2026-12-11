@@ -70,8 +70,8 @@ public class TunerGaugeView : GraphicsView, IDrawable
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
         var cx = dirtyRect.Center.X;
-        var cy = dirtyRect.Bottom - 16;
-        var radius = Math.Min(dirtyRect.Width / 2 - 16, dirtyRect.Height - 32);
+        var cy = dirtyRect.Bottom - 30;   // reserva espacio para las etiquetas
+        var radius = Math.Min(dirtyRect.Width / 2 - 16, dirtyRect.Height - 50);
         if (radius <= 10)
             return;
 
@@ -116,9 +116,10 @@ public class TunerGaugeView : GraphicsView, IDrawable
         canvas.FontColor = TunerPalette.Silent;
         canvas.FontSize = 11;
         const float labelWidth = 30;
-        canvas.DrawString("-50", cx - (float)radius, cy + 4, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
-        canvas.DrawString("0", cx - labelWidth / 2, cy + 4, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
-        canvas.DrawString("+50", cx + (float)radius - labelWidth, cy + 4, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
+        const float labelTop = 12;
+        canvas.DrawString("-50", cx - (float)radius, cy + labelTop, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
+        canvas.DrawString("0", cx - labelWidth / 2, cy + labelTop, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
+        canvas.DrawString("+50", cx + (float)radius - labelWidth, cy + labelTop, labelWidth, 16, HorizontalAlignment.Center, VerticalAlignment.Top);
     }
 
     private static void DrawArc(ICanvas canvas, float cx, float cy, double radius, double start, double end, double step)

@@ -83,6 +83,28 @@ Stämapparaten låter dig spela upp tonerna från flera instrument så att du ka
 - Använd en tyst plats för att höra tonen tydligt.
 - På charango är vissa strängar dubbla (x2): de spelar samma ton två gånger.
 
+### Analog stämmare (mikrofon)
+
+Förutom referensstämmaren har appen en stämmare som **lyssnar** på ditt instrument via mikrofonen och identifierar tonen som spelas.
+
+| | |
+|---|---|
+| ![Analog stämmare](tuner_analog_01.jpg) | ![Analog stämmare](tuner_analog_02.jpg) |
+
+#### Så här använder du den
+
+1. Öppna **Analog tuner** från huvudmenyn.
+2. Acceptera mikrofonbehörigheten när den efterfrågas.
+3. Knäpp på en sträng och låt den klinga.
+4. Läs av tonen och nålen: grön när den är stämd (±5 cent), orange när den är nära (±15) och röd när den är långt ifrån.
+5. Vrid stämskruven tills nålen är centrerad.
+
+#### Tips
+
+- Ljudet bearbetas på enheten: det sparas inte och skickas inte.
+- Om instrumentet inte identifieras, knäpp hårdare eller flytta dig närmare mikrofonen.
+- Tonen visas med sin oktav (till exempel E2, A2, G3).
+
 ---
 
 ## 3. Metronom

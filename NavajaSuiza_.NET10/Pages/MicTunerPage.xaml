@@ -25,7 +25,8 @@
                         Text="{Binding Note}"
                         FontSize="96"
                         FontAttributes="Bold"
-                        HorizontalOptions="Center"
+                        HorizontalOptions="Fill"
+                        HorizontalTextAlignment="Center"
                         TextColor="{Binding State, Converter={StaticResource TunerStateToColor}}" />
 
                     <Label

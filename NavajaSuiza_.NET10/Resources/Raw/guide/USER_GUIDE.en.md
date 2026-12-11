@@ -83,6 +83,28 @@ The tuner lets you play the notes of several instruments so you can tune yours b
 - Use a quiet place to hear the note clearly.
 - On the charango some strings are double (x2): they play the same note twice.
 
+### Analog tuner (microphone)
+
+Besides the reference tuner, the app includes a tuner that **listens** to your instrument through the microphone and detects the note being played.
+
+| | |
+|---|---|
+| ![Analog tuner](tuner_analog_01.jpg) | ![Analog tuner](tuner_analog_02.jpg) |
+
+#### How to use it
+
+1. Open **Analog tuner** from the main menu.
+2. Accept the microphone permission when asked.
+3. Pluck a string and let it ring.
+4. Read the detected note and the needle: green when in tune (±5 cents), orange when close (±15) and red when far.
+5. Turn the peg until the needle is centered.
+
+#### Tips
+
+- Audio is processed on the device: it is not stored or sent.
+- If your instrument is not detected, pluck harder or move closer to the microphone.
+- The note is shown with its octave (for example E2, A2, G3).
+
 ---
 
 ## 3. Metronome
