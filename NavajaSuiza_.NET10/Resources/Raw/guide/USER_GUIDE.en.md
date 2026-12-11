@@ -251,6 +251,8 @@ The document reader opens and displays all kinds of files without leaving the ap
 | CSV | The delimiter is detected (comma, semicolon or tab) and converted. |
 | Text (.txt) | Shown as plain text with its file name. |
 
+> You can also open a file from your device's file manager and choose **Navaja Suiza** in "Open with".
+
 ### How to use it
 
 1. Tap **Document reader** in the menu.

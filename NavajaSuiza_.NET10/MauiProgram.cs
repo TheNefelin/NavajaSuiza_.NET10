@@ -124,6 +124,7 @@ public static class MauiProgram
             .AddSingleton<TunerPage>()
             .AddTransient<MicTunerViewModel>()
             .AddSingleton<MicTunerPage>()
+            .AddSingleton<LoadingPage>()
             .AddTransient<IPitchDetector, YinPitchDetector>()
             .AddSingleton<IAudioCaptureService, AudioRecordCaptureService>()
             .AddTransient<InstrumentViolinViewModel>()

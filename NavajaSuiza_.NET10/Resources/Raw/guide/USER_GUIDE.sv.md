@@ -251,6 +251,8 @@ Dokumentläsaren öppnar och visar olika typer av filer utan att du behöver lä
 | CSV | Avgränsaren detekteras (kommatecken, semikolon eller tabb) och konverteras. |
 | Text (.txt) | Visas som vanlig text med sitt filnamn. |
 
+> Du kan också öppna en fil från enhetens filhanterare och välja **Navaja Suiza** i "Öppna med".
+
 ### Så här använder du den
 
 1. Tryck på **Dokumentläsare** i menyn.

@@ -255,6 +255,9 @@
   <data name="TextReaderTooLargeText" xml:space="preserve">
     <value>Filen är för stor för att visas (max 2 MB).</value>
   </data>
+  <data name="OpeningFileText" xml:space="preserve">
+    <value>Öppnar fil…</value>
+  </data>
   <data name="NotesSearchPlaceholderText" xml:space="preserve">
     <value>Sök anteckning...</value>
   </data>
