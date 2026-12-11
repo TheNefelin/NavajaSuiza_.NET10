@@ -91,6 +91,28 @@ El afinador te permite reproducir las notas de varios instrumentos para afinar e
 - Usa un lugar silencioso para escuchar bien la nota.
 - En el charango algunas cuerdas son dobles (x2): reproducen la misma nota dos veces.
 
+#### Afinador analógico (por micrófono)
+
+Además del afinador de referencia, la app incluye un afinador que **escucha** tu instrumento con el micrófono y detecta la nota que está sonando.
+
+| | |
+|---|---|
+| ![Afinador analógico](NavajaSuiza_.NET10/Resources/Raw/guide/tuner_analog_01.jpg) | ![Afinador analógico](NavajaSuiza_.NET10/Resources/Raw/guide/tuner_analog_02.jpg) |
+
+##### Cómo se usa
+
+1. Entra a **Afinador analógico** desde el menú principal.
+2. Acepta el permiso de micrófono cuando lo pida.
+3. Toca una cuerda y deja que suene.
+4. Lee la nota detectada y la aguja: verde si está afinada (±5 cents), naranja si está cerca (±15) y rojo si está lejos.
+5. Gira la clavija hasta que la aguja quede centrada.
+
+##### Consejos
+
+- El audio se procesa en el dispositivo: no se guarda ni se envía.
+- Si no detecta el instrumento, toca más fuerte o acércate al micrófono.
+- La nota se muestra con su octava (por ejemplo E2, A2, G3).
+
 ---
 
 ### 3. Metrónomo
