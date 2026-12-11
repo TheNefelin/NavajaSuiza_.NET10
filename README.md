@@ -38,13 +38,16 @@ La pizarra te permite dibujar a mano alzada sobre una superficie blanca y guarda
 
 #### Cómo se usa
 
-- Elige un color con el botón de la paleta (rueda de colores).
+- Abre el menú ☰ (junto al control de grosor) para elegir la acción:
+  - **Lápiz**: vuelve a dibujar.
+  - **Texto**: agrega texto tocando el lienzo.
+  - **Colores**: elige el color del trazo.
+  - **Deshacer**: quita el último trazo o texto.
+  - **Limpiar**: borra toda la pizarra.
+  - **Guardar**: exporta el dibujo como imagen.
+  - **Tablero**: cambia el fondo (claro/oscuro).
 - Dibuja arrastrando el dedo sobre la superficie blanca.
-- Agrega texto con el botón de texto y toca el lienzo donde quieras escribirlo.
-- Usa el borrador para corregir un trazo.
-- Deshaz el último trazo o texto con el botón de la flecha.
-- Limpia toda la pizarra con el botón de la papelera.
-- Guarda tu dibujo como imagen con el botón de guardar.
+- Ajusta el grosor del trazo con el control deslizante.
 
 #### Consejos
 
