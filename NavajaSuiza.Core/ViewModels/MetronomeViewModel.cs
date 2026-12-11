@@ -14,8 +14,29 @@ public partial class MetronomeViewModel : BaseViewModel
     [ObservableProperty]
     public partial int CurrentBPM { get; set; } = AppConstants.Metronome.DEFAULT_BPM;
 
+    private static readonly string[] TimeSignatureOptions = ["2/4", "3/4", "4/4", "5/4", "6/8", "7/8", "9/8", "11/8", "12/8"];
+
+    public IReadOnlyList<string> TimeSignatures => TimeSignatureOptions;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviousTimeSignature))]
+    [NotifyPropertyChangedFor(nameof(NextTimeSignature))]
+    [NotifyPropertyChangedFor(nameof(SelectedFraction))]
     public partial string SelectedTimeSignature { get; set; } = AppConstants.Metronome.DEFAULT_TIME_SIGNATURE;
+
+    public string PreviousTimeSignature => TimeSignatureAt(-1);
+
+    public string NextTimeSignature => TimeSignatureAt(1);
+
+    public readonly record struct TimeSignatureFraction(string Numerator, string Denominator);
+
+    public TimeSignatureFraction SelectedFraction => SplitFraction(SelectedTimeSignature);
+
+    private static TimeSignatureFraction SplitFraction(string signature)
+    {
+        var parts = signature.Split('/');
+        return parts.Length == 2 ? new(parts[0], parts[1]) : new(signature, string.Empty);
+    }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PlayMetronomeCommand))]
@@ -29,7 +50,9 @@ public partial class MetronomeViewModel : BaseViewModel
         _metronomeService = metronomeService;
 
         CurrentBPM = metronomeService.SavedBpm;
-        SelectedTimeSignature = metronomeService.SavedTimeSignature;
+        SelectedTimeSignature = Array.IndexOf(TimeSignatureOptions, metronomeService.SavedTimeSignature) >= 0
+            ? metronomeService.SavedTimeSignature
+            : AppConstants.Metronome.DEFAULT_TIME_SIGNATURE;
     }
 
     public void RegisterMediaElement(object accentMediaElement, object normalMediaElement)
@@ -41,6 +64,12 @@ public partial class MetronomeViewModel : BaseViewModel
     {
         CurrentBPM = MetronomeTempo.Clamp(bpm);
     }
+
+    [RelayCommand]
+    private void DecreaseBpm() => SetBpm(CurrentBPM - 1);
+
+    [RelayCommand]
+    private void IncreaseBpm() => SetBpm(CurrentBPM + 1);
 
     partial void OnCurrentBPMChanged(int value)
     {
@@ -57,6 +86,22 @@ public partial class MetronomeViewModel : BaseViewModel
     {
         _logger.LogInformation("Time signature changed to {TimeSignature}", timeSignature);
         SelectedTimeSignature = timeSignature;
+    }
+
+    [RelayCommand]
+    private void SelectPreviousTimeSignature() => SelectTimeSignature(TimeSignatureAt(-1));
+
+    [RelayCommand]
+    private void SelectNextTimeSignature() => SelectTimeSignature(TimeSignatureAt(1));
+
+    private string TimeSignatureAt(int offset)
+    {
+        var index = Array.IndexOf(TimeSignatureOptions, SelectedTimeSignature);
+        if (index < 0)
+            index = 0;
+
+        var next = (index + offset + TimeSignatureOptions.Length) % TimeSignatureOptions.Length;
+        return TimeSignatureOptions[next];
     }
 
     [RelayCommand(CanExecute = nameof(CanStart))]

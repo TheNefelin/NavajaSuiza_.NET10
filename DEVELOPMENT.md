@@ -374,8 +374,9 @@ Todos los servicios están registrados en `MauiProgram.cs` e inyectados por DI.
 ### 6.4 Metrónomo (`MetronomePage`)
 - BPM ajustable (50-350), con cambio en caliente durante la reproducción.
 - BPM preciso: tocar la tarjeta de BPM abre un diálogo numérico (`DisplayPromptAsync`, teclado numérico, valor inicial = BPM actual). Una entrada no numérica se ignora y una fuera de rango se ajusta con `MetronomeTempo.Clamp` (50-350).
-- Firma de tiempos: 2/2, 3/4, 4/4, 5/4, 6/8, 7/8, con cambio en caliente.
-- Fila de compases en `ScrollView` horizontal: centrada cuando los seis botones entran en el ancho de la pantalla y desplazable cuando no.
+- Compases: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 11/8, 12/8, con cambio en caliente. Solo se listan los que suenan distinto: con el mismo número de pulsos el sonido es idéntico (p. ej. 3/8 = 3/4).
+- Carrusel circular de compases: flechas ‹ › para cambiar; el seleccionado se muestra como fracción apilada resaltada (fondo acento) y a los lados el anterior y el siguiente en texto pequeño.
+- BPM también con flechas ‹ › junto al número (de 1 en 1, con `MetronomeTempo.Clamp`); el slider sigue disponible para ajuste rápido.
 - Sonido de acento (1er tiempo) y normal (tiempos restantes).
 - **Android**: motor de `AudioTrack` en modo streaming continuo (`AudioTrackMetronomePlayer`). El hilo de render sintetiza el clic y lo coloca en la muestra exacta que le indica `MetronomeSampleClock`, con prioridad `URGENT_AUDIO`. El tempo se deriva del reloj de audio, no de `Task.Delay`, y el cambio de tempo conserva la fase.
 - **Otras plataformas**: `MediaElementMetronomePlayer` con el scheduler de tiempos absolutos (`MetronomeScheduler`).

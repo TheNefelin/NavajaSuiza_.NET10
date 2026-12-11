@@ -17,13 +17,15 @@ public static class MetronomeTempo
 
     public static int BeatsPerMeasure(string timeSignature) => timeSignature switch
     {
-        "2/2" => 2,
         "2/4" => 2,
         "3/4" => 3,
         "4/4" => 4,
         "5/4" => 5,
         "6/8" => 6,
         "7/8" => 7,
+        "9/8" => 9,
+        "11/8" => 11,
+        "12/8" => 12,
         _ => 4
     };
 }

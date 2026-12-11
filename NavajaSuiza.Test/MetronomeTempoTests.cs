@@ -35,13 +35,15 @@ public class MetronomeTempoTests
     }
 
     [Theory]
-    [InlineData("2/2", 2)]
     [InlineData("2/4", 2)]
     [InlineData("3/4", 3)]
     [InlineData("4/4", 4)]
     [InlineData("5/4", 5)]
     [InlineData("6/8", 6)]
     [InlineData("7/8", 7)]
+    [InlineData("9/8", 9)]
+    [InlineData("11/8", 11)]
+    [InlineData("12/8", 12)]
     [InlineData("9/9", 4)]
     public void BeatsPerMeasure_MapsTimeSignature(string timeSignature, int expected)
     {

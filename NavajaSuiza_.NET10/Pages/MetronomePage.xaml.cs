@@ -33,29 +33,42 @@ public partial class MetronomePage : ContentPage
         }
     }
 
+    private bool _isBusy;
+
     private async void OnBpmTapped(object? sender, TappedEventArgs e)
     {
+        if (_isBusy)
+            return;
+
         if (BindingContext is not MetronomeViewModel viewModel)
             return;
 
-        var local = LocalizationResourceManager.Instance;
-        var title = local["MetronomeBpmPromptTitleText"]?.ToString() ?? string.Empty;
-        var message = local["MetronomeBpmPromptMessageText"]?.ToString() ?? string.Empty;
-        var accept = local["CommonOkText"]?.ToString() ?? string.Empty;
-        var cancel = local["CancelText"]?.ToString() ?? string.Empty;
-
-        var input = await DisplayPromptAsync(
-            title,
-            message,
-            accept,
-            cancel,
-            keyboard: Keyboard.Numeric,
-            maxLength: 3,
-            initialValue: viewModel.CurrentBPM.ToString());
-
-        if (int.TryParse(input, out var bpm))
+        _isBusy = true;
+        try
         {
-            viewModel.SetBpm(bpm);
+            var local = LocalizationResourceManager.Instance;
+            var title = local["MetronomeBpmPromptTitleText"]?.ToString() ?? string.Empty;
+            var message = local["MetronomeBpmPromptMessageText"]?.ToString() ?? string.Empty;
+            var accept = local["CommonOkText"]?.ToString() ?? string.Empty;
+            var cancel = local["CancelText"]?.ToString() ?? string.Empty;
+
+            var input = await DisplayPromptAsync(
+                title,
+                message,
+                accept,
+                cancel,
+                keyboard: Keyboard.Numeric,
+                maxLength: 3,
+                initialValue: viewModel.CurrentBPM.ToString());
+
+            if (int.TryParse(input, out var bpm))
+            {
+                viewModel.SetBpm(bpm);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 }

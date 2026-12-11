@@ -20,6 +20,59 @@ public class MetronomeViewModelTests
     }
 
     [Fact]
+    public void NextTimeSignature_FromLast_WrapsToFirst()
+    {
+        var vm = CreateSut(savedTimeSignature: "12/8");
+        Assert.Equal("2/4", vm.NextTimeSignature);
+    }
+
+    [Fact]
+    public void PreviousTimeSignature_FromFirst_WrapsToLast()
+    {
+        var vm = CreateSut(savedTimeSignature: "2/4");
+        Assert.Equal("12/8", vm.PreviousTimeSignature);
+    }
+
+    [Fact]
+    public void SelectNextTimeSignature_ChangesValue()
+    {
+        var vm = CreateSut(savedTimeSignature: "2/4");
+
+        vm.SelectNextTimeSignatureCommand.Execute(null);
+
+        Assert.Equal("3/4", vm.SelectedTimeSignature);
+    }
+
+    [Fact]
+    public void SelectedFraction_SplitsNumeratorAndDenominator()
+    {
+        var vm = CreateSut(savedTimeSignature: "12/8");
+
+        Assert.Equal("12", vm.SelectedFraction.Numerator);
+        Assert.Equal("8", vm.SelectedFraction.Denominator);
+    }
+
+    [Fact]
+    public void IncreaseBpm_AddsOne()
+    {
+        var vm = CreateSut(savedBpm: 120);
+
+        vm.IncreaseBpmCommand.Execute(null);
+
+        Assert.Equal(121, vm.CurrentBPM);
+    }
+
+    [Fact]
+    public void DecreaseBpm_AtMinimum_Clamps()
+    {
+        var vm = CreateSut(savedBpm: 50);
+
+        vm.DecreaseBpmCommand.Execute(null);
+
+        Assert.Equal(50, vm.CurrentBPM);
+    }
+
+    [Fact]
     public void Constructor_LoadsSavedBpm()
     {
         var vm = CreateSut(savedBpm: 90);

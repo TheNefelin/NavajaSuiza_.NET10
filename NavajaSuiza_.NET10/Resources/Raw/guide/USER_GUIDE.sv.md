@@ -117,8 +117,8 @@ Metronomen hjälper dig hålla en jämn rytm när du övar eller spelar.
 
 ### Så här använder du den
 
-1. Justera hastigheten med BPM-reglaget (slag per minut).
-2. Välj taktart: 2/2, 3/4, 4/4, 5/4, 6/8 eller 7/8.
+1. Justera hastigheten med BPM-reglaget eller pilarna ‹ › bredvid siffran (ett slag i taget); tryck på siffran för att skriva en exakt BPM.
+2. Välj taktart med karusellens pilar: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 11/8 eller 12/8.
 3. Tryck på **Play** för att starta och **Stop** för att stänga av.
 
 ### Tips

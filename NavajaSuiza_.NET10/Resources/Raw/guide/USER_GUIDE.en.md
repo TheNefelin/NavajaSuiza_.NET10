@@ -117,8 +117,8 @@ The metronome helps you keep a steady rhythm while you practice or play.
 
 ### How to use it
 
-1. Adjust the speed with the BPM control (beats per minute).
-2. Pick the time signature: 2/2, 3/4, 4/4, 5/4, 6/8 or 7/8.
+1. Adjust the speed with the BPM slider or the ‹ › arrows next to the number (one at a time); tap the number to type an exact BPM.
+2. Pick the time signature with the carousel arrows: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 11/8 or 12/8.
 3. Tap **Play** to start and **Stop** to stop it.
 
 ### Tips

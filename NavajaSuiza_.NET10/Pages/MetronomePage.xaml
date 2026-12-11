@@ -26,109 +26,91 @@
                 Text="{extensions:Translate MetronomeOptionsText}"
                 HorizontalTextAlignment="Center"
                 Opacity="0.6" 
-                Padding="10"/>            
+                Padding="10"/>
 
-            <ScrollView
-                x:Name="TimeSignatureScroll"
-                Orientation="Horizontal"
-                HorizontalScrollBarVisibility="Never">
-                <Grid
-                    Padding="10,0"
-                    MinimumWidthRequest="{Binding Width, Source={x:Reference TimeSignatureScroll}}">
-                <HorizontalStackLayout
-                    HorizontalOptions="Center">
+            <!-- Carrusel circular de compases (los botones de abajo se mantienen hasta validar) -->
+            <Border Padding="10" Margin="20,0">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="10" />
+                </Border.StrokeShape>
 
-                <Button
-                    Text="2/2"
-                    Command="{Binding SelectTimeSignatureCommand}"
-                    CommandParameter="2/2"
-                    WidthRequest="55" HeightRequest="55" FontAttributes="Bold" Margin="2">
+                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
 
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding SelectedTimeSignature}" Value="2/2">
-                            <Setter Property="BackgroundColor" Value="{StaticResource MyAccent}" />
-                            <Setter Property="TextColor" Value="{StaticResource MyPrimaryDark}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
+                    <Button
+                        Grid.Column="0"
+                        Text="‹"
+                        Command="{Binding SelectPreviousTimeSignatureCommand}"
+                        FontSize="20"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        Padding="0" />
 
-                <Button    
-                    Text="3/4"                    
-                    Command="{Binding SelectTimeSignatureCommand}"
-                    CommandParameter="3/4"                    
-                    WidthRequest="55" HeightRequest="55" FontAttributes="Bold" Margin="2">
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding PreviousTimeSignature}"
+                        FontSize="16"
+                        Opacity="0.45"
+                        HorizontalTextAlignment="End"
+                        VerticalOptions="Center" />
 
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding SelectedTimeSignature}" Value="3/4">
-                            <Setter Property="BackgroundColor" Value="{StaticResource MyAccent}" />
-                            <Setter Property="TextColor" Value="{StaticResource MyPrimaryDark}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
+                    <Border
+                        Grid.Column="2"
+                        BackgroundColor="{StaticResource MyAccent}"
+                        StrokeThickness="0"
+                        Padding="10,4"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"
+                        WidthRequest="84">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="10" />
+                        </Border.StrokeShape>
 
-                <Button
-                    Text="4/4"                    
-                    Command="{Binding SelectTimeSignatureCommand}"
-                    CommandParameter="4/4"                    
-                    WidthRequest="55" HeightRequest="55" FontAttributes="Bold" Margin="2">
+                        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="2">
+                            <Label
+                                Grid.Row="0"
+                                Text="{Binding SelectedFraction.Numerator}"
+                                FontSize="24"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource MyPrimaryDark}"
+                                HorizontalTextAlignment="Center" />
+                            <BoxView
+                                Grid.Row="1"
+                                HeightRequest="2"
+                                Color="{StaticResource MyPrimaryDark}"
+                                HorizontalOptions="Fill" />
+                            <Label
+                                Grid.Row="2"
+                                Text="{Binding SelectedFraction.Denominator}"
+                                FontSize="24"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource MyPrimaryDark}"
+                                HorizontalTextAlignment="Center" />
+                        </Grid>
+                    </Border>
 
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding SelectedTimeSignature}" Value="4/4">
-                            <Setter Property="BackgroundColor" Value="{StaticResource MyAccent}" />
-                            <Setter Property="TextColor" Value="{StaticResource MyPrimaryDark}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
+                    <Label
+                        Grid.Column="3"
+                        Text="{Binding NextTimeSignature}"
+                        FontSize="16"
+                        Opacity="0.45"
+                        HorizontalTextAlignment="Start"
+                        VerticalOptions="Center" />
 
-                <Button      
-                    Text="5/4"
-                    Command="{Binding SelectTimeSignatureCommand}"
-                    CommandParameter="5/4"                       
-                    WidthRequest="55" HeightRequest="55" FontAttributes="Bold" Margin="2">
-
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding SelectedTimeSignature}" Value="5/4">
-                            <Setter Property="BackgroundColor" Value="{StaticResource MyAccent}" />
-                            <Setter Property="TextColor" Value="{StaticResource MyPrimaryDark}" />
-                        </DataTrigger>
-                    </Button.Triggers>                    
-                </Button>
-
-                <Button 
-                    Text="6/8"
-                    Command="{Binding SelectTimeSignatureCommand}"
-                    CommandParameter="6/8"    
-                    WidthRequest="55" HeightRequest="55" FontAttributes="Bold" Margin="2">
-
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding SelectedTimeSignature}" Value="6/8">
-                            <Setter Property="BackgroundColor" Value="{StaticResource MyAccent}" />
-                            <Setter Property="TextColor" Value="{StaticResource MyPrimaryDark}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-
-                <Button
-                    Text="7/8"
-                    Command="{Binding SelectTimeSignatureCommand}"
-                    CommandParameter="7/8"                        
-                    WidthRequest="55" HeightRequest="55" FontAttributes="Bold" Margin="2">
-
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding SelectedTimeSignature}" Value="7/8">
-                            <Setter Property="BackgroundColor" Value="{StaticResource MyAccent}" />
-                            <Setter Property="TextColor" Value="{StaticResource MyPrimaryDark}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-                </HorizontalStackLayout>
+                    <Button
+                        Grid.Column="4"
+                        Text="›"
+                        Command="{Binding SelectNextTimeSignatureCommand}"
+                        FontSize="20"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        Padding="0" />
                 </Grid>
-            </ScrollView>
+            </Border>
 
             <!-- BPM Display -->
             <Border
-                Padding="20"
-                Margin="30,0"
+                Padding="10,16"
+                Margin="20,0"
                 StrokeThickness="2"
                 Stroke="{StaticResource MyAccentBlue}"
                 StrokeShape="RoundRectangle 20">
@@ -136,18 +118,48 @@
                     <TapGestureRecognizer Tapped="OnBpmTapped" />
                 </Border.GestureRecognizers>
                 
-                <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                <VerticalStackLayout Spacing="10">
                     <Label 
                         Text="BPM"
                         FontSize="14"
                         HorizontalTextAlignment="Center"
                         Opacity="0.7" />
-                    <Label 
-                        Text="{Binding CurrentBPM}"
-                        FontSize="48"
-                        FontAttributes="Bold"
-                        HorizontalTextAlignment="Center"
-                        TextColor="{StaticResource MyAccentBlue}" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Button
+                            Grid.Column="0"
+                            Text="‹"
+                            Command="{Binding DecreaseBpmCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{StaticResource MyAccentBlue}"
+                            FontSize="22"
+                            FontAttributes="Bold"
+                            WidthRequest="44"
+                            HeightRequest="44"
+                            Padding="0"
+                            VerticalOptions="Center" />
+
+                        <Label
+                            Grid.Column="1"
+                            Text="{Binding CurrentBPM}"
+                            FontSize="48"
+                            FontAttributes="Bold"
+                            HorizontalTextAlignment="Center"
+                            VerticalOptions="Center"
+                            TextColor="{StaticResource MyAccentBlue}" />
+
+                        <Button
+                            Grid.Column="2"
+                            Text="›"
+                            Command="{Binding IncreaseBpmCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{StaticResource MyAccentBlue}"
+                            FontSize="22"
+                            FontAttributes="Bold"
+                            WidthRequest="44"
+                            HeightRequest="44"
+                            Padding="0"
+                            VerticalOptions="Center" />
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 
