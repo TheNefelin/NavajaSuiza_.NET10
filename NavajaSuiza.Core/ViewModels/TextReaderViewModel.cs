@@ -35,6 +35,15 @@ public partial class TextReaderViewModel : BaseViewModel
         {
             _logger.LogInformation("Abriendo archivo de texto: {Path}", path);
 
+            if (new FileInfo(path).Length > MaxBytesToRead)
+            {
+                Content = string.Empty;
+                FileName = Path.GetFileName(path);
+                IsFileLoaded = false;
+                Message = _languageService.GetString("TextReaderTooLargeText");
+                return;
+            }
+
             var content = ReadAsText(path);
 
             Content = content;
@@ -42,9 +51,9 @@ public partial class TextReaderViewModel : BaseViewModel
             IsFileLoaded = true;
             Message = string.Empty;
         }
-        catch
+        catch (Exception ex)
         {
-            _logger.LogError($"Error al abrir el archivo de texto {path}");
+            _logger.LogError(ex, "Error al abrir el archivo de texto {Path}", path);
             Content = string.Empty;
             FileName = string.Empty;
             IsFileLoaded = false;
@@ -65,7 +74,7 @@ public partial class TextReaderViewModel : BaseViewModel
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length > MaxBytesToRead)
         {
-            throw new InvalidOperationException();
+            throw new InvalidOperationException("El archivo excede el tamaño máximo permitido.");
         }
 
         using var reader = new StreamReader(

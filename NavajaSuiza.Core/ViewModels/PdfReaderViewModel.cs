@@ -45,7 +45,7 @@ public partial class PdfReaderViewModel : BaseViewModel
     {
         try
         {
-            _logger.LogInformation("Abriendo PDF desde stream: {FileName} ({Bytes} bytes)", fileName, stream.Length);
+            _logger.LogInformation("Abriendo PDF desde stream: {FileName}", fileName);
 
             Unload();
             PdfDocumentStream = stream;
@@ -56,6 +56,7 @@ public partial class PdfReaderViewModel : BaseViewModel
         {
             _logger.LogError(ex, "Error al abrir el PDF {FileName}", fileName);
             Unload();
+            stream.Dispose();
         }
     }
 

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NavajaSuiza_.NET10.Extensions;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.ViewModels;
 
@@ -18,9 +19,16 @@ public partial class TextReaderPage : ContentPage
     {
         base.OnNavigatedTo(args);
 
-        var parameter = _serviceProvider.GetRequiredService<INavigationService>().TakeNavigationParameter();
+        var navigation = _serviceProvider.GetRequiredService<INavigationService>();
+        var parameter = navigation.TakeNavigationParameter();
         if (parameter is not string path || string.IsNullOrEmpty(path))
+        {
+            _ = navigation.DisplayAlertAsync(
+                string.Empty,
+                LocalizationResourceManager.Instance["TextReaderOpenErrorText"]?.ToString() ?? string.Empty,
+                LocalizationResourceManager.Instance["CommonOkText"]?.ToString() ?? string.Empty);
             return;
+        }
 
         var viewModel = _serviceProvider.GetRequiredService<TextReaderViewModel>();
         BindingContext = viewModel;

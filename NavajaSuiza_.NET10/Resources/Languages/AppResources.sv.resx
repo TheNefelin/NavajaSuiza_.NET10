@@ -255,6 +255,9 @@
   <data name="TextReaderOpenErrorText" xml:space="preserve">
     <value>Det gick inte att öppna textfilen.</value>
   </data>
+  <data name="TextReaderTooLargeText" xml:space="preserve">
+    <value>Filen är för stor för att visas (max 2 MB).</value>
+  </data>
   <data name="NotesSearchPlaceholderText" xml:space="preserve">
     <value>Sök anteckning...</value>
   </data>

@@ -255,6 +255,9 @@
   <data name="TextReaderOpenErrorText" xml:space="preserve">
     <value>No se pudo abrir el archivo de texto.</value>
   </data>
+  <data name="TextReaderTooLargeText" xml:space="preserve">
+    <value>El archivo es demasiado grande para mostrarlo (máximo 2 MB).</value>
+  </data>
   <data name="NotesSearchPlaceholderText" xml:space="preserve">
     <value>Buscar nota...</value>
   </data>

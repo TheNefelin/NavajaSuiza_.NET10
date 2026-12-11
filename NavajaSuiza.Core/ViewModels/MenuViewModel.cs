@@ -126,65 +126,76 @@ public partial class MenuViewModel : BaseViewModel
     [RelayCommand]
     private async Task NavigateToPdfReader()
     {
-        var path = await _filePickerService.PickDocumentAsync(
-            _languageService.GetString("PdfReaderPickerTitleText"));
-        if (string.IsNullOrEmpty(path))
-            return;
-
-        var documentType = DocumentTypeDetector.Detect(path);
-
-        PdfReaderPayload payload;
-        switch (documentType)
+        try
         {
-            case DocumentType.Pdf:
-                payload = new PdfReaderPayload
-                {
-                    Path = path,
-                    FileName = Path.GetFileName(path)
-                };
-                break;
+            var path = await _filePickerService.PickDocumentAsync(
+                _languageService.GetString("PdfReaderPickerTitleText"));
+            if (string.IsNullOrEmpty(path))
+                return;
 
-            case DocumentType.Docx:
-            case DocumentType.Xlsx:
-            case DocumentType.Doc:
-            case DocumentType.Xls:
-            case DocumentType.Csv:
-                IsConverting = true;
-                try
-                {
-                    var stream = await _documentPdfConverter.ConvertToPdfAsync(documentType, path);
+            var documentType = DocumentTypeDetector.Detect(path);
+
+            PdfReaderPayload payload;
+            switch (documentType)
+            {
+                case DocumentType.Pdf:
                     payload = new PdfReaderPayload
                     {
-                        Stream = stream,
+                        Path = path,
                         FileName = Path.GetFileName(path)
                     };
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error al convertir {Type} a PDF: {Path}", documentType, path);
-                    await _navigationService.DisplayAlertAsync(
-                        string.Empty,
-                        _languageService.GetString("PdfReaderOpenErrorText"),
-                        _languageService.GetString("CommonOkText"));
+                    break;
+
+                case DocumentType.Docx:
+                case DocumentType.Xlsx:
+                case DocumentType.Doc:
+                case DocumentType.Xls:
+                case DocumentType.Csv:
+                    IsConverting = true;
+                    try
+                    {
+                        var stream = await _documentPdfConverter.ConvertToPdfAsync(documentType, path);
+                        payload = new PdfReaderPayload
+                        {
+                            Stream = stream,
+                            FileName = Path.GetFileName(path)
+                        };
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error al convertir {Type} a PDF: {Path}", documentType, path);
+                        await _navigationService.DisplayAlertAsync(
+                            string.Empty,
+                            _languageService.GetString("PdfReaderOpenErrorText"),
+                            _languageService.GetString("CommonOkText"));
+                        return;
+                    }
+                    finally
+                    {
+                        IsConverting = false;
+                    }
+
+                    break;
+
+                case DocumentType.Text:
+                    await _navigationService.PushAsync("TextReaderPage", path);
                     return;
-                }
-                finally
-                {
-                    IsConverting = false;
-                }
 
-                break;
+                default:
+                    _logger.LogWarning("Formato no soportado: {Path}", path);
+                    return;
+            }
 
-            case DocumentType.Text:
-                await _navigationService.PushAsync("TextReaderPage", path);
-                return;
-
-            default:
-                _logger.LogWarning("Formato no soportado: {Path}", path);
-                return;
+            await _navigationService.PushAsync("PdfReaderPage", payload);
         }
-
-        await _navigationService.PushAsync("PdfReaderPage", payload);
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al abrir el visor de documentos");
+            await _navigationService.DisplayAlertAsync(
+                string.Empty,
+                _languageService.GetString("PdfReaderOpenErrorText"),
+                _languageService.GetString("CommonOkText"));
+        }
     }
 
     [RelayCommand]

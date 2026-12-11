@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NavajaSuiza_.NET10.Extensions;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.ViewModels;
@@ -19,9 +20,16 @@ public partial class PdfReaderPage : ContentPage
     {
         base.OnNavigatedTo(args);
 
-        var parameter = _serviceProvider.GetRequiredService<INavigationService>().TakeNavigationParameter();
+        var navigation = _serviceProvider.GetRequiredService<INavigationService>();
+        var parameter = navigation.TakeNavigationParameter();
         if (parameter is not PdfReaderPayload payload || string.IsNullOrEmpty(payload.FileName))
+        {
+            _ = navigation.DisplayAlertAsync(
+                string.Empty,
+                LocalizationResourceManager.Instance["PdfReaderOpenErrorText"]?.ToString() ?? string.Empty,
+                LocalizationResourceManager.Instance["CommonOkText"]?.ToString() ?? string.Empty);
             return;
+        }
 
         var viewModel = _serviceProvider.GetRequiredService<PdfReaderViewModel>();
         BindingContext = viewModel;
