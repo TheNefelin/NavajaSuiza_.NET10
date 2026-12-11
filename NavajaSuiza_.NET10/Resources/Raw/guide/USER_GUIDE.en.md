@@ -30,13 +30,16 @@ The sketchpad lets you draw freehand on a white surface and save your drawing as
 
 ### How to use it
 
-- Pick a color with the palette button (color wheel).
+- Open the ☰ menu (next to the thickness control) to pick an action:
+  - **Pen**: go back to drawing.
+  - **Text**: add text by tapping the canvas.
+  - **Colors**: pick the stroke color.
+  - **Undo**: remove the last stroke or text.
+  - **Clear**: erase the whole sketchpad.
+  - **Save**: export the drawing as an image.
+  - **Board**: switch the background (light/dark).
 - Draw by dragging your finger across the white surface.
-- Add text with the text button and tap the canvas where you want it.
-- Use the eraser to correct a stroke.
-- Undo the last stroke or text with the arrow button.
-- Clear the whole sketchpad with the trash button.
-- Save your drawing as an image with the save button.
+- Adjust the stroke thickness with the slider.
 
 ### Tips
 

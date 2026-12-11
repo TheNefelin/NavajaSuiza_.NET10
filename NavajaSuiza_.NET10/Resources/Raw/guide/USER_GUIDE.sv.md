@@ -30,13 +30,16 @@ Ritplattan låter dig rita fritt för hand på en vit yta och spara din teckning
 
 ### Så här använder du den
 
-- Välj en färg med palettknappen (färghjulet).
+- Öppna menyn ☰ (bredvid tjockleksreglaget) för att välja åtgärd:
+  - **Penna**: gå tillbaka till att rita.
+  - **Text**: lägg till text genom att trycka på ytan.
+  - **Färger**: välj streckets färg.
+  - **Ångra**: ta bort det senaste strecket eller texten.
+  - **Rensa**: sudda hela ritplattan.
+  - **Spara**: exportera teckningen som bild.
+  - **Tavla**: byt bakgrund (ljus/mörk).
 - Rita genom att dra fingret över den vita ytan.
-- Lägg till text med textknappen och tryck på ytan där du vill ha den.
-- Använd suddgummit för att rätta till ett streck.
-- Ångra det senaste strecket eller texten med pilknappen.
-- Rensa hela ritplattan med papperskorgsknappen.
-- Spara din teckning som bild med spara-knappen.
+- Justera streckets tjocklek med reglaget.
 
 ### Tips
 

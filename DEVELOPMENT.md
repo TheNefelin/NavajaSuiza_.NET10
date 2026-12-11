@@ -807,6 +807,13 @@ Pasos 1–6 completados: la app está publicada en Internal testing y Closed tes
 
 ### 18.1 Pizarra (dibujo)
 
+Entregado (menú lateral):
+- **Se eliminó la fila superior de botones.** Las acciones viven en un **menú lateral derecho** que se abre con el botón **☰** (junto al slider de grosor, en `Grid` `Auto,*`): filas con **ícono + texto** (no botones), animación `TranslateToAsync` (200 ms abrir / 160 ms cerrar) y scrim que cierra al tocar.
+- Filas: **Lápiz** (desactiva el modo texto), **Texto** (lo activa), **Colores**, **Deshacer**, **Limpiar**, **Guardar** y **Tablero**. El toggle de texto de la barra se conserva en el ViewModel.
+- El menú se cierra al salir de la página (`OnDisappearing`).
+- Overlay del selector de color con `FallbackValue=False`: antes de que exista el `BindingContext`, `IsVisible` vale `true` por defecto y causaba un destello al entrar.
+- Clave nueva `BoardPenText` (es/en/sv); `icon_edit.png` para la fila Lápiz.
+
 Estado: **Fases 1, 2 y 3 implementadas y verificadas** (suite total 375 tests; builds de Android y Windows sin errores, con warnings XamlC no bloqueantes). Fase 2 = export WebP a galería, ahora **transversal vía SkiaSharp** (verificado en emulador Android y en Windows). Fase 3 = texto sobre el lienzo. **Goma descartada**: Deshacer (LIFO) + Limpiar cubren el caso de esta app.
 
 Entregado (Fase 1):

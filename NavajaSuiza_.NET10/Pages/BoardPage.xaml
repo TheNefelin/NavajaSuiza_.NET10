@@ -5,117 +5,9 @@
              x:Class="NavajaSuiza_.NET10.Pages.BoardPage"
              Title="{extensions:Translate BoardText}">
 
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
-        <ScrollView
-            Grid.Row="0"
-            Orientation="Horizontal">
-
-            <HorizontalStackLayout
-                HorizontalOptions="Center"
-                Padding="10,5"
-                Spacing="20">
-
-                <VerticalStackLayout Spacing="5">
-                    <Label HorizontalOptions="Center" Text="{extensions:Translate BoardClearText}" />
-                    <Button
-                        Command="{Binding ClearCommand}"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        ImageSource="icon_delete.png"
-                        FontAttributes="Bold"
-                        ContentLayout="Top, 0"
-                        Padding="5"
-                        WidthRequest="50"
-                        HeightRequest="50"/>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="5">
-                    <Label HorizontalOptions="Center" Text="{extensions:Translate BoardUndoText}" />
-                    <Button
-                        Command="{Binding UndoCommand}"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        ImageSource="icon_erase.png"
-                        FontAttributes="Bold"
-                        ContentLayout="Top, 0"
-                        Padding="5"
-                        WidthRequest="50"
-                        HeightRequest="50"/>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="5">
-                    <Label HorizontalOptions="Center" Text="{extensions:Translate BoardColorsText}" />
-                    <Button
-                        Command="{Binding OpenColorPickerCommand}"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        ImageSource="icon_palette.png"
-                        FontAttributes="Bold"
-                        ContentLayout="Top, 0"
-                        Padding="5"
-                        WidthRequest="50"
-                        HeightRequest="50"/>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="5">
-                    <Label
-                        HorizontalOptions="Center"
-                        Text="{extensions:Translate BoardAddTextText}" />
-                    <Button
-                        Command="{Binding ToggleTextModeCommand}"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        ImageSource="icons_text.png"
-                        FontAttributes="Bold"
-                        ContentLayout="Top, 0"
-                        Padding="5"
-                        WidthRequest="50"
-                        HeightRequest="50">
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="Disabled" />
-                                <VisualState x:Name="Active">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor" Value="{StaticResource MyAccentOrange}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                        <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding IsTextModeActive}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource MyAccentOrange}" />
-                            </DataTrigger>
-                        </Button.Triggers>
-                    </Button>
-                </VerticalStackLayout>                
-
-                <VerticalStackLayout Spacing="5">
-                    <Label HorizontalOptions="Center" Text="{extensions:Translate BoardSaveText}" />
-                    <Button
-                        Clicked="OnSaveClicked"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        ImageSource="icon_save.png"
-                        FontAttributes="Bold"
-                        ContentLayout="Top, 0"
-                        Padding="5"
-                        WidthRequest="50"
-                        HeightRequest="50"/>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="5">
-                    <Label HorizontalOptions="Center" Text="{extensions:Translate BoardShortText}" />
-                    <Button
-                        Clicked="OnBoardClicked"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        ImageSource="icon_blackboard.png"
-                        FontAttributes="Bold"
-                        ContentLayout="Top, 0"
-                        Padding="5"
-                        WidthRequest="50"
-                        HeightRequest="50"/>
-                </VerticalStackLayout>                
-            </HorizontalStackLayout>
-        </ScrollView>
-
+    <Grid RowDefinitions="Auto,*" RowSpacing="10">
 <VerticalStackLayout
-            Grid.Row="1"
+            Grid.Row="0"
             Spacing="4"
             Padding="10,0">
 
@@ -129,7 +21,7 @@
                     TextColor="{StaticResource MyAccentOrange}" />
             </Grid>
 
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                 <Label
                     Grid.Column="0"
                     Text="{extensions:Translate BoardWidthText}"
@@ -144,11 +36,23 @@
                     Maximum="18"
                     Value="{Binding StrokeWidth}"
                     VerticalOptions="Center" />
+
+                <Button
+                    Grid.Column="2"
+                    Clicked="OnMenuClicked"
+                    BackgroundColor="{StaticResource MyAccentBlue}"
+                    Text="☰"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    FontSize="18"
+                    Padding="0"
+                    WidthRequest="44"
+                    HeightRequest="44" />
             </Grid>
         </VerticalStackLayout>
 
         <Border
-            Grid.Row="2"
+            Grid.Row="1"
             Stroke="{StaticResource MyAccentBlue}"
             StrokeThickness="2">
 
@@ -163,8 +67,8 @@
         </Border>
 
 <Grid
-            Grid.RowSpan="3"
-            IsVisible="{Binding IsColorPickerVisible}">
+            Grid.RowSpan="2"
+            IsVisible="{Binding IsColorPickerVisible, FallbackValue=False}">
 
             <Grid
                 BackgroundColor="#80000000">
@@ -272,6 +176,93 @@
                         Text="{extensions:Translate CancelText}"
                         Command="{Binding CloseColorPickerCommand}"
                         HeightRequest="40" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- Menú lateral derecho: nuevo, no reemplaza los botones existentes -->
+        <Grid x:Name="ActionMenuOverlay" Grid.RowSpan="2" IsVisible="False">
+
+            <Grid BackgroundColor="#80000000">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnActionMenuScrimTapped" />
+                </Grid.GestureRecognizers>
+            </Grid>
+
+            <Border
+                x:Name="ActionMenuPanel"
+                HorizontalOptions="End"
+                VerticalOptions="Fill"
+                WidthRequest="280"
+                TranslationX="280"
+                Padding="16"
+                StrokeThickness="0"
+                BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+
+                <VerticalStackLayout Spacing="8">
+
+                    <Label
+                        Text="{extensions:Translate BoardText}"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        Margin="0,0,0,8" />
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuClearTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icon_delete.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardClearText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuUndoTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icon_erase.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardUndoText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuColorsTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icon_palette.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardColorsText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuPenTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icon_edit.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardPenText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuTextTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icons_text.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardAddTextText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuSaveTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icon_save.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardSaveText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="10,8">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMenuBoardTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image Grid.Column="0" Source="icon_blackboard.png" WidthRequest="24" HeightRequest="24" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{extensions:Translate BoardShortText}" FontSize="16" VerticalOptions="Center" />
+                    </Grid>
+
                 </VerticalStackLayout>
             </Border>
         </Grid>

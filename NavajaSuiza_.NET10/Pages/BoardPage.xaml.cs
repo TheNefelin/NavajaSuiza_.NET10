@@ -14,6 +14,8 @@ public partial class BoardPage : ContentPage
     private readonly IServiceProvider _serviceProvider;
     private BoardViewModel? _viewModel;
     private StrokeDrawable? _drawable;
+    private const double ActionMenuWidth = 280;
+    private bool _isMenuBusy;
 
     public BoardPage(IServiceProvider serviceProvider)
     {
@@ -41,6 +43,10 @@ public partial class BoardPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+
+        // El menú lateral no debe quedar abierto al salir de la pizarra.
+        ActionMenuOverlay.IsVisible = false;
+        ActionMenuPanel.TranslationX = ActionMenuWidth;
 
         if (_viewModel is not null)
         {
@@ -176,4 +182,87 @@ public partial class BoardPage : ContentPage
 
     private static bool IsDarkThemeActive() =>
         Application.Current?.RequestedTheme == AppTheme.Dark;
+
+    private void OnMenuClicked(object? sender, EventArgs e) => _ = OpenActionMenuAsync();
+
+    private void OnActionMenuScrimTapped(object? sender, TappedEventArgs e) => _ = CloseActionMenuAsync();
+
+    private async Task OpenActionMenuAsync()
+    {
+        if (_isMenuBusy || ActionMenuOverlay.IsVisible)
+            return;
+
+        _isMenuBusy = true;
+        try
+        {
+            ActionMenuPanel.TranslationX = ActionMenuWidth;
+            ActionMenuOverlay.IsVisible = true;
+            await ActionMenuPanel.TranslateToAsync(0, 0, 200, Easing.CubicOut);
+        }
+        finally
+        {
+            _isMenuBusy = false;
+        }
+    }
+
+    private async Task CloseActionMenuAsync()
+    {
+        if (_isMenuBusy || !ActionMenuOverlay.IsVisible)
+            return;
+
+        _isMenuBusy = true;
+        try
+        {
+            await ActionMenuPanel.TranslateToAsync(ActionMenuWidth, 0, 160, Easing.CubicIn);
+            ActionMenuOverlay.IsVisible = false;
+        }
+        finally
+        {
+            _isMenuBusy = false;
+        }
+    }
+
+    private async void OnMenuClearTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("clear");
+
+    private async void OnMenuUndoTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("undo");
+
+    private async void OnMenuColorsTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("colors");
+
+    private async void OnMenuTextTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("text");
+
+    private async void OnMenuPenTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("pen");
+
+    private async void OnMenuSaveTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("save");
+
+    private async void OnMenuBoardTapped(object? sender, TappedEventArgs e) => await RunMenuActionAsync("board");
+
+    private async Task RunMenuActionAsync(string action)
+    {
+        await CloseActionMenuAsync();
+
+        switch (action)
+        {
+            case "clear":
+                _viewModel?.ClearCommand.Execute(null);
+                break;
+            case "undo":
+                _viewModel?.UndoCommand.Execute(null);
+                break;
+            case "colors":
+                _viewModel?.OpenColorPickerCommand.Execute(null);
+                break;
+            case "text":
+                _viewModel?.ActivateTextModeCommand.Execute(null);
+                break;
+            case "pen":
+                _viewModel?.ActivatePenModeCommand.Execute(null);
+                break;
+            case "save":
+                OnSaveClicked(null, EventArgs.Empty);
+                break;
+            case "board":
+                OnBoardClicked(null, EventArgs.Empty);
+                break;
+        }
+    }
 }

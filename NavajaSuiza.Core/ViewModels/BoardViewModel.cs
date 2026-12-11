@@ -117,6 +117,20 @@ public partial class BoardViewModel : BaseViewModel
     }
 
     [RelayCommand]
+    private void ActivatePenMode()
+    {
+        IsTextModeActive = false;
+        _logger.LogInformation("Board: pen mode");
+    }
+
+    [RelayCommand]
+    private void ActivateTextMode()
+    {
+        IsTextModeActive = true;
+        _logger.LogInformation("Board: text mode on");
+    }
+
+    [RelayCommand]
     private void SetColor(string hex)
     {
         SelectedColor = hex;

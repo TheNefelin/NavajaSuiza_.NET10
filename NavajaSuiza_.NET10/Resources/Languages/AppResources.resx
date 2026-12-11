@@ -510,6 +510,9 @@
   <data name="BoardAddTextText" xml:space="preserve">
     <value>Texto</value>
   </data>
+  <data name="BoardPenText" xml:space="preserve">
+    <value>Lápiz</value>
+  </data>
   <data name="BoardTextModeHintText" xml:space="preserve">
     <value>Modo texto: toca el lienzo para escribir</value>
   </data>
@@ -538,7 +541,7 @@
     <value>Nombre del Grupo de Tareas</value>
   </data>
   <data name="NotesTaskItemPlaceholderText" xml:space="preserve">
-    <value>Nueva tarea</value>
+    <value>Nueva tarea o pegar lista</value>
   </data>
   <data name="NotesAddTaskText" xml:space="preserve">
     <value>Agregar</value>

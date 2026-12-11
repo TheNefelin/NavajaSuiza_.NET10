@@ -510,6 +510,9 @@
   <data name="BoardAddTextText" xml:space="preserve">
     <value>Text</value>
   </data>
+  <data name="BoardPenText" xml:space="preserve">
+    <value>Pen</value>
+  </data>
   <data name="BoardTextModeHintText" xml:space="preserve">
     <value>Text mode: tap the canvas to write</value>
   </data>
@@ -525,7 +528,7 @@
   <data name="NotesCreateTaskText" xml:space="preserve"><value>Create tasks</value></data>
   <data name="NotesEditTaskTitleText" xml:space="preserve"><value>Edit task</value></data>
   <data name="NotesTaskGroupNamePlaceholderText" xml:space="preserve"><value>Task group name</value></data>
-  <data name="NotesTaskItemPlaceholderText" xml:space="preserve"><value>New task</value></data>
+  <data name="NotesTaskItemPlaceholderText" xml:space="preserve"><value>New task or paste a list</value></data>
   <data name="NotesAddTaskText" xml:space="preserve"><value>Add</value></data>
   <data name="NotesImportanceHighText" xml:space="preserve"><value>High</value></data>
   <data name="NotesImportanceMediumText" xml:space="preserve"><value>Medium</value></data>
