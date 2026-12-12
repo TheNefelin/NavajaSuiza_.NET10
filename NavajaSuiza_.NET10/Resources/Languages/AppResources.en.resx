@@ -246,17 +246,11 @@
   <data name="PdfReaderOpenErrorText" xml:space="preserve">
     <value>Could not open the file.</value>
   </data>
-  <data name="PdfReaderConvertingText" xml:space="preserve">
-    <value>Converting to PDF...</value>
-  </data>
   <data name="TextReaderOpenErrorText" xml:space="preserve">
     <value>Could not open the text file.</value>
   </data>
   <data name="TextReaderTooLargeText" xml:space="preserve">
     <value>The file is too large to display (maximum 2 MB).</value>
-  </data>
-  <data name="OpeningFileText" xml:space="preserve">
-    <value>Opening file…</value>
   </data>
   <data name="NotesSearchPlaceholderText" xml:space="preserve">
     <value>Search note...</value>

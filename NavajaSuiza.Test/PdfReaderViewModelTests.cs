@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Moq;
+using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza.Test;
@@ -8,67 +9,68 @@ public class PdfReaderViewModelTests
 {
     private readonly Mock<ILogger<PdfReaderViewModel>> _loggerMock = new();
 
-    private PdfReaderViewModel CreateSut() => new(_loggerMock.Object);
+    private PdfReaderViewModel CreateSut(DocumentSession session) => new(_loggerMock.Object, session);
 
-    private static string CreateTempPdfPath()
+    [Fact]
+    public void Attach_WhenSessionReady_ExposesStreamAndFileName()
     {
-        var name = Guid.NewGuid().ToString("N") + ".pdf";
-        var path = Path.Combine(Path.GetTempPath(), name);
-        File.WriteAllBytes(path, new byte[] { 0x25, 0x50, 0x44, 0x46 });
-        return path;
+        var session = new DocumentSession();
+        using var stream = new MemoryStream([0x25, 0x50, 0x44, 0x46]);
+        session.Complete(stream, "test.pdf");
+
+        var sut = CreateSut(session);
+        sut.Attach();
+
+        Assert.True(sut.IsFileLoaded);
+        Assert.False(sut.IsLoading);
+        Assert.Equal("test.pdf", sut.FileName);
+        Assert.Same(stream, sut.PdfDocumentStream);
     }
 
     [Fact]
-    public void Load_ValidPath_LoadsStreamAndFileName()
+    public void Attach_WhenSessionLoading_IsLoadingWithoutFile()
     {
-        var path = CreateTempPdfPath();
-        var sut = CreateSut();
-        try
-        {
-            sut.Load(path);
+        var session = new DocumentSession();
+        session.BeginLoading("test.pdf");
 
-            Assert.True(sut.IsFileLoaded);
-            Assert.Equal(Path.GetFileName(path), sut.FileName);
-            Assert.NotNull(sut.PdfDocumentStream);
-        }
-        finally
-        {
-            sut.Unload();
-            File.Delete(path);
-        }
-    }
+        var sut = CreateSut(session);
+        sut.Attach();
 
-    [Fact]
-    public void Load_InvalidPath_ResetsState()
-    {
-        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
-        var sut = CreateSut();
-
-        sut.Load(missing);
-
+        Assert.True(sut.IsLoading);
         Assert.False(sut.IsFileLoaded);
-        Assert.Equal(string.Empty, sut.FileName);
-        Assert.Null(sut.PdfDocumentStream);
+        Assert.Equal("test.pdf", sut.FileName);
     }
 
     [Fact]
-    public void Unload_DisposesStreamAndResetsState()
+    public void SessionFailed_RaisesOpenFailed()
     {
-        var path = CreateTempPdfPath();
-        var sut = CreateSut();
-        try
-        {
-            sut.Load(path);
-            Assert.True(sut.IsFileLoaded);
-        }
-        finally
-        {
-            sut.Unload();
-            File.Delete(path);
-        }
+        var session = new DocumentSession();
+        session.BeginLoading("test.pdf");
 
+        var sut = CreateSut(session);
+        var failed = false;
+        sut.OpenFailed += () => failed = true;
+        sut.Attach();
+
+        session.Fail("test.pdf");
+
+        Assert.True(failed);
         Assert.False(sut.IsFileLoaded);
-        Assert.Equal(string.Empty, sut.FileName);
+        Assert.False(sut.IsLoading);
+    }
+
+    [Fact]
+    public void Detach_StopsReactingToSession()
+    {
+        var session = new DocumentSession();
+        var sut = CreateSut(session);
+        sut.Attach();
+        sut.Detach();
+
+        using var stream = new MemoryStream([1, 2, 3]);
+        session.Complete(stream, "test.pdf");
+
         Assert.Null(sut.PdfDocumentStream);
+        Assert.False(sut.IsFileLoaded);
     }
 }

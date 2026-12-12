@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -6,9 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
-using NavajaSuiza_.NET10.Extensions;
-using NavajaSuiza.Core.Interfaces;
-using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.Services;
 
 namespace NavajaSuiza_.NET10;
@@ -34,7 +33,11 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        TryHandleIntent(Intent);
+
+        // En una recreación (rotación, restauración) Android reentrega el intent original:
+        // si se procesara otra vez, se abriría el visor vacío en lugar del menú.
+        if (savedInstanceState is null)
+            TryHandleIntent(Intent);
     }
 
     protected override void OnNewIntent(Intent? intent)
@@ -47,6 +50,9 @@ public class MainActivity : MauiAppCompatActivity
     {
         if (intent?.Action != Intent.ActionView || intent.Data is not global::Android.Net.Uri uri)
             return;
+
+        // Dato ya consumido: evita reprocesarlo si el mismo intent vuelve a llegar.
+        intent.SetData(null);
 
         var shell = Shell.Current;
         if (shell is null || shell.IsLoaded)
@@ -76,79 +82,35 @@ public class MainActivity : MauiAppCompatActivity
         if (services is null)
             return;
 
-        var navigation = services.GetRequiredService<INavigationService>();
+        var coordinator = services.GetRequiredService<DocumentOpenCoordinator>();
 
-        PdfReaderPayload? pdfPayload = null;
-        string? textPath = null;
+        var fileName = ResolveFileName(uri);
+        var cacheKey = ResolveCacheKey(uri, fileName);
 
-        await navigation.PushAsync("LoadingPage");
         try
         {
-            var fileName = ResolveFileName(uri);
-            var path = Path.Combine(FileSystem.CacheDirectory, fileName);
-
-            using (var input = ContentResolver?.OpenInputStream(uri))
+            await coordinator.OpenAsync(cacheKey, fileName, async () =>
             {
+                var path = Path.Combine(FileSystem.CacheDirectory, fileName);
+
+                using var input = ContentResolver?.OpenInputStream(uri);
                 if (input is null)
-                    return;
+                    return null;
 
                 using var output = File.Create(path);
                 if (!await CopyWithLimitAsync(input, output, MaxIncomingBytes))
                 {
                     output.Dispose();
                     File.Delete(path);
-                    await ShowOpenErrorAsync(navigation);
-                    return;
+                    return null;
                 }
-            }
 
-            var documentType = DocumentTypeDetector.Detect(path);
-            switch (documentType)
-            {
-                case DocumentType.Pdf:
-                    pdfPayload = new PdfReaderPayload { Path = path, FileName = fileName };
-                    break;
-
-                case DocumentType.Text:
-                    textPath = path;
-                    break;
-
-                case DocumentType.Docx:
-                case DocumentType.Doc:
-                case DocumentType.Xlsx:
-                case DocumentType.Xls:
-                case DocumentType.Csv:
-                    var converter = services.GetRequiredService<IDocumentPdfConverter>();
-                    var stream = await converter.ConvertToPdfAsync(documentType, path);
-                    pdfPayload = new PdfReaderPayload { Stream = stream, FileName = fileName };
-                    break;
-
-                default:
-                    File.Delete(path);
-                    await ShowOpenErrorAsync(navigation);
-                    break;
-            }
+                return new MaterializedDocument(path, IsTemporary: true);
+            });
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"No se pudo abrir el archivo entrante: {ex.Message}");
-            await ShowOpenErrorAsync(navigation);
-        }
-        finally
-        {
-            try { await navigation.PopAsync(); } catch { }
-        }
-
-        try
-        {
-            if (pdfPayload is not null)
-                await navigation.PushAsync("PdfReaderPage", pdfPayload);
-            else if (textPath is not null)
-                await navigation.PushAsync("TextReaderPage", textPath);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"No se pudo mostrar el archivo entrante: {ex.Message}");
         }
     }
 
@@ -174,6 +136,36 @@ public class MainActivity : MauiAppCompatActivity
         return name;
     }
 
+    /// <summary>
+    /// Clave de caché a partir de los metadatos del proveedor (sin copiar el archivo).
+    /// Sin tamaño disponible se usa una clave única: no se cachea.
+    /// </summary>
+    private string ResolveCacheKey(global::Android.Net.Uri uri, string fileName)
+    {
+        long size = -1;
+        long lastModified = 0;
+
+        using (var cursor = ContentResolver?.Query(uri, null, null, null, null))
+        {
+            if (cursor is not null && cursor.MoveToFirst())
+            {
+                var sizeIndex = cursor.GetColumnIndex("_size");
+                if (sizeIndex >= 0 && !cursor.IsNull(sizeIndex))
+                    size = cursor.GetLong(sizeIndex);
+
+                var modifiedIndex = cursor.GetColumnIndex("last_modified");
+                if (modifiedIndex >= 0 && !cursor.IsNull(modifiedIndex))
+                    lastModified = cursor.GetLong(modifiedIndex);
+            }
+        }
+
+        if (size < 0)
+            return Guid.NewGuid().ToString("N");
+
+        var raw = $"{fileName}|{size}|{lastModified}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw))).ToLowerInvariant();
+    }
+
     private static async Task<bool> CopyWithLimitAsync(Stream input, Stream output, long limit)
     {
         var buffer = new byte[81920];
@@ -190,14 +182,5 @@ public class MainActivity : MauiAppCompatActivity
         }
 
         return true;
-    }
-
-    private static async Task ShowOpenErrorAsync(INavigationService navigation)
-    {
-        var local = LocalizationResourceManager.Instance;
-        await navigation.DisplayAlertAsync(
-            string.Empty,
-            local["PdfReaderOpenErrorText"]?.ToString() ?? string.Empty,
-            local["CommonOkText"]?.ToString() ?? string.Empty);
     }
 }

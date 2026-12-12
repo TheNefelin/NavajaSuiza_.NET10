@@ -246,17 +246,11 @@
   <data name="PdfReaderOpenErrorText" xml:space="preserve">
     <value>Det gick inte att öppna filen.</value>
   </data>
-  <data name="PdfReaderConvertingText" xml:space="preserve">
-    <value>Konverterar till PDF...</value>
-  </data>
   <data name="TextReaderOpenErrorText" xml:space="preserve">
     <value>Det gick inte att öppna textfilen.</value>
   </data>
   <data name="TextReaderTooLargeText" xml:space="preserve">
     <value>Filen är för stor för att visas (max 2 MB).</value>
-  </data>
-  <data name="OpeningFileText" xml:space="preserve">
-    <value>Öppnar fil…</value>
   </data>
   <data name="NotesSearchPlaceholderText" xml:space="preserve">
     <value>Sök anteckning...</value>

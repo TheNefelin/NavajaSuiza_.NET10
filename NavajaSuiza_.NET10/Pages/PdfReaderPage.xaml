@@ -21,6 +21,18 @@
         <syncfusion:SfPdfViewer
             Grid.Row="1"
             x:Name="PdfViewer"
+            IsVisible="{Binding IsFileLoaded}"
             DocumentSource="{Binding PdfDocumentStream}" />
+
+        <ActivityIndicator
+            Grid.Row="1"
+            IsRunning="{Binding IsLoading}"
+            IsVisible="{Binding IsLoading}"
+            Color="{StaticResource MyAccentBlue}"
+            HeightRequest="48"
+            WidthRequest="48"
+            HorizontalOptions="Center"
+            VerticalOptions="Center" />
+
     </Grid>
 </ContentPage>

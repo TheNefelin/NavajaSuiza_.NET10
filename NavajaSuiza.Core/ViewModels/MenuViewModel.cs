@@ -20,7 +20,7 @@ public partial class MenuViewModel : BaseViewModel
     private readonly IDeviceStatusService _deviceStatusService;
     private readonly IFilePickerService _filePickerService;
     private readonly ILanguageService _languageService;
-    private readonly IDocumentPdfConverter _documentPdfConverter;
+    private readonly IDocumentOpenCoordinator _documentOpenCoordinator;
 
     [ObservableProperty]
     public partial string AvailableStorage { get; set; } = NotAvailable;
@@ -37,23 +37,20 @@ public partial class MenuViewModel : BaseViewModel
     [ObservableProperty]
     public partial bool IsDevelopment { get; set; }
 
-    [ObservableProperty]
-    public partial bool IsConverting { get; set; }
-
     public MenuViewModel(
         ILogger<MenuViewModel> logger,
         INavigationService navigationService,
         IDeviceStatusService deviceStatusService,
         IFilePickerService filePickerService,
         ILanguageService languageService,
-        IDocumentPdfConverter documentPdfConverter)
+        IDocumentOpenCoordinator documentOpenCoordinator)
     {
         _logger = logger;
         _navigationService = navigationService;
         _deviceStatusService = deviceStatusService;
         _filePickerService = filePickerService;
         _languageService = languageService;
-        _documentPdfConverter = documentPdfConverter;
+        _documentOpenCoordinator = documentOpenCoordinator;
     }
 
     public void OnPageAppearing()
@@ -133,60 +130,10 @@ public partial class MenuViewModel : BaseViewModel
             if (string.IsNullOrEmpty(path))
                 return;
 
-            var documentType = DocumentTypeDetector.Detect(path);
-
-            PdfReaderPayload payload;
-            switch (documentType)
-            {
-                case DocumentType.Pdf:
-                    payload = new PdfReaderPayload
-                    {
-                        Path = path,
-                        FileName = Path.GetFileName(path)
-                    };
-                    break;
-
-                case DocumentType.Docx:
-                case DocumentType.Xlsx:
-                case DocumentType.Doc:
-                case DocumentType.Xls:
-                case DocumentType.Csv:
-                    IsConverting = true;
-                    try
-                    {
-                        var stream = await _documentPdfConverter.ConvertToPdfAsync(documentType, path);
-                        payload = new PdfReaderPayload
-                        {
-                            Stream = stream,
-                            FileName = Path.GetFileName(path)
-                        };
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error al convertir {Type} a PDF: {Path}", documentType, path);
-                        await _navigationService.DisplayAlertAsync(
-                            string.Empty,
-                            _languageService.GetString("PdfReaderOpenErrorText"),
-                            _languageService.GetString("CommonOkText"));
-                        return;
-                    }
-                    finally
-                    {
-                        IsConverting = false;
-                    }
-
-                    break;
-
-                case DocumentType.Text:
-                    await _navigationService.PushAsync("TextReaderPage", path);
-                    return;
-
-                default:
-                    _logger.LogWarning("Formato no soportado: {Path}", path);
-                    return;
-            }
-
-            await _navigationService.PushAsync("PdfReaderPage", payload);
+            await _documentOpenCoordinator.OpenAsync(
+                DocumentCacheKey.ForFile(path),
+                Path.GetFileName(path),
+                () => Task.FromResult<MaterializedDocument?>(new MaterializedDocument(path)));
         }
         catch (Exception ex)
         {

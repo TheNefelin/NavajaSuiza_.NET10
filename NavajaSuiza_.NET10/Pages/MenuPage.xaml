@@ -207,36 +207,6 @@
                 </Border>
             </VerticalStackLayout>
         </ScrollView>
-
-        <Grid
-            Grid.Row="0"
-            IsVisible="{Binding IsConverting}"
-            BackgroundColor="#80000000"
-            InputTransparent="False">
-            <Border
-                Padding="32"
-                StrokeShape="16"
-                StrokeThickness="0"
-                BackgroundColor="White"
-                HorizontalOptions="Center"
-                VerticalOptions="Center">
-                <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
-                    <ActivityIndicator
-                        IsRunning="{Binding IsConverting}"
-                        IsVisible="{Binding IsConverting}"
-                        Color="{StaticResource MyAccentBlue}"
-                        HeightRequest="48"
-                        WidthRequest="48"
-                        HorizontalOptions="Center"/>
-                    <Label
-                        Text="{extensions:Translate PdfReaderConvertingText}"
-                        FontSize="15"
-                        FontAttributes="Bold"
-                        TextColor="Black"
-                        HorizontalTextAlignment="Center"/>
-                </VerticalStackLayout>
-            </Border>
-        </Grid>
     </Grid>
 
 </ContentPage>
