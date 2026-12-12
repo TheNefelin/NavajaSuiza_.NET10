@@ -142,7 +142,7 @@
     <value>Compartir diagnóstico</value>
   </data>
   <data name="AboutShareAppText" xml:space="preserve">
-    <value>Compartir aplicación</value>
+    <value>Compartir app</value>
   </data>
   <data name="DiagnosticsNoLogTitleText" xml:space="preserve">
     <value>Diagnóstico de Navaja Suiza</value>
@@ -185,9 +185,6 @@
   </data>
   <data name="FlashlightText" xml:space="preserve">
     <value>Linterna</value>
-  </data>
-  <data name="ManualText" xml:space="preserve">
-    <value>Manual</value>
   </data>
   <data name="GuideTitleText" xml:space="preserve">
     <value>Manual de usuario</value>

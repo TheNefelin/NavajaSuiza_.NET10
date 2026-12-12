@@ -392,7 +392,6 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── StatusLevel.cs
 │   │   ├── PositionReading.cs
 │   │   ├── DocumentType.cs
-│   │   ├── PdfReaderPayload.cs
 │   │   ├── MorseSignalSequence.cs
 │   │   ├── NoteInfo.cs
 │   │   ├── PitchResult.cs
@@ -427,7 +426,6 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── GuideViewModel.cs
 │   │   ├── MenuViewModel.cs
 │   │   ├── MetronomeViewModel.cs
-│   │   ├── ManualViewModel.cs
 │   │   ├── NoteEditorViewModel.cs
 │   │   ├── NotesViewModel.cs
 │   │   ├── NotesListItem.cs
@@ -436,7 +434,7 @@ NavajaSuiza_.NET10.slnx
 │   │   ├── TaskItemListItem.cs
 │   │   ├── NotesSection.cs
 │   │   ├── TaskEditorViewModel.cs
-│   │   ├── PdfReaderViewModel.cs
+│   │   ├── ViewerViewModel.cs
 │   │   ├── TextReaderViewModel.cs
 │   │   ├── BoardViewModel.cs
 │   │   ├── ScreenLightViewModel.cs
@@ -536,7 +534,7 @@ NavajaSuiza_.NET10.slnx
 │   ├── NotesViewModelTests.cs
 │   ├── TaskEditorViewModelTests.cs
 │   ├── TaskItemListItemTests.cs
-│   ├── PdfReaderViewModelTests.cs
+│   ├── ViewerViewModelTests.cs
 │   ├── BoardViewModelTests.cs
 │   ├── ScreenLightViewModelTests.cs
 │   ├── StopwatchServiceTests.cs

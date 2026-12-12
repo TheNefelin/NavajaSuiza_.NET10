@@ -253,9 +253,10 @@ El lector de documentos abre y muestra archivos de todo tipo sin salir de la app
 
 ### Cómo se usa
 
-1. Toca **Lector de documentos** en el menú.
-2. Elige el archivo en el selector del sistema.
-3. El documento se abre automáticamente en el visor.
+1. Entra a la pestaña **Visor**.
+2. Toca la lupa **Abrir archivo** y elige el documento en el selector del sistema.
+3. El documento se abre en la misma página (PDF, Excel convertido o texto).
+4. También puedes abrirlo desde el explorador de archivos del dispositivo eligiendo **Navaja Suiza** en "Abrir con".
 
 ### Consejos
 

@@ -7,7 +7,7 @@
 
     <ScrollView>
         <Grid 
-            RowDefinitions="auto,auto,auto,auto,*,auto" 
+            RowDefinitions="auto,auto,auto,*,auto" 
             RowSpacing="20"
             Padding="20">
 
@@ -39,32 +39,39 @@
                 </Grid>
             </Border>
 
+            <!-- Manual y Compartir app: botones lado a lado, como en el menú -->
+            <HorizontalStackLayout 
+                Grid.Row="1"
+                HorizontalOptions="Center"
+                Spacing="8">
+
+                <Button
+                    Text="{extensions:Translate AboutOpenGuideText}"
+                    Command="{Binding OpenGuideCommand}"
+                    ImageSource="icon_manual.png"
+                    FontAttributes="Bold"
+                    FontSize="12"
+                    ContentLayout="Top, 0"
+                    Margin="8,5"
+                    Padding="25,15"
+                    WidthRequest="130"
+                    HeightRequest="130" />
+
+                <Button
+                    Text="{extensions:Translate AboutShareAppText}"
+                    Clicked="OnShareAppClicked"
+                    ImageSource="icon_shared.png"
+                    FontAttributes="Bold"
+                    FontSize="12"
+                    ContentLayout="Top, 0"
+                    Margin="8,5"
+                    Padding="25,15"
+                    WidthRequest="130"
+                    HeightRequest="130" />
+            </HorizontalStackLayout>
+
             <Border 
                 Grid.Row="2"
-                Padding="10" VerticalOptions="Start">
-                
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="10" />
-                </Border.StrokeShape>
-                
-                <VerticalStackLayout Spacing="10" VerticalOptions="Center">
-                    <Label
-                        Text="{extensions:Translate GuideTitleText}"
-                        FontSize="18"
-                        FontAttributes="Bold" />
-
-                    <Button
-                        Text="{extensions:Translate AboutOpenGuideText}"
-                        Command="{Binding OpenGuideCommand}"
-                        CornerRadius="8"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        TextColor="White"
-                        HeightRequest="44" />
-                </VerticalStackLayout>
-            </Border>
-
-            <Border 
-                Grid.Row="3"
                 Padding="10" VerticalOptions="Start">
                 
                 <Border.StrokeShape>
@@ -88,26 +95,7 @@
             </Border>
 
             <Border 
-                Grid.Row="1"
-                Padding="10" VerticalOptions="Start">
-                
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="10" />
-                </Border.StrokeShape>
-                
-                <VerticalStackLayout Spacing="10" VerticalOptions="Center">
-                    <Button
-                        Text="{extensions:Translate AboutShareAppText}"
-                        Clicked="OnShareAppClicked"
-                        CornerRadius="8"
-                        BackgroundColor="{StaticResource MyAccentBlue}"
-                        TextColor="White"
-                        HeightRequest="44" />
-                </VerticalStackLayout>
-            </Border>
-
-            <Border 
-                Grid.Row="4"
+                Grid.Row="3"
                 Padding="10" VerticalOptions="Start">
                 
                 <Border.StrokeShape>
@@ -146,7 +134,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <VerticalStackLayout Grid.Row="5" Spacing="10">
+            <VerticalStackLayout Grid.Row="4" Spacing="10">
                 <Image Source="logo.svg" HeightRequest="100" HorizontalOptions="Center"/>
                 <Label Text="{Binding VersionText}" HorizontalTextAlignment="Center" Opacity="0.7"/>
 

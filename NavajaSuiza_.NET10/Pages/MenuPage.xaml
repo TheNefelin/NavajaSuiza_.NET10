@@ -115,18 +115,7 @@
                         HeightRequest="130" />
 
 
-                    <Button
-                        IsVisible="{Binding IsDevelopment}"
-                        Command="{Binding NavigateToManualCommand}"                    
-                        Text="{extensions:Translate ManualText}"
-                        ImageSource="icon_manual.png"                    
-                        FontAttributes="Bold"
-                        FontSize="12"
-                        ContentLayout="Top, 0" 
-                        Margin="8,5"
-                        Padding="25,15"
-                        WidthRequest="130" 
-                        HeightRequest="130" />
+
                 </FlexLayout>
             
                 <Label Text="{extensions:Translate MenuStatusText}" FontAttributes="Bold" FontSize="20" Padding="20,0"/>

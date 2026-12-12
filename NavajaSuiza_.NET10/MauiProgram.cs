@@ -109,8 +109,6 @@ public static class MauiProgram
             .AddSingleton<AppShell>()
             .AddTransient<MenuViewModel>()
             .AddSingleton<MenuPage>()
-            .AddTransient<ManualViewModel>()
-            .AddSingleton<ManualPage>()
             .AddTransient<AboutViewModel>()
             .AddSingleton<AboutPage>()
             .AddSingleton<IMarkdownToHtmlConverter, MarkdownToHtmlConverter>()

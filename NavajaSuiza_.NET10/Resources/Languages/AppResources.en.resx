@@ -186,9 +186,6 @@
   <data name="FlashlightText" xml:space="preserve">
     <value>Flashlight</value>
   </data>
-  <data name="ManualText" xml:space="preserve">
-    <value>Manual</value>
-  </data>
   <data name="GuideTitleText" xml:space="preserve">
     <value>User manual</value>
   </data>

@@ -28,20 +28,12 @@ public partial class MenuViewModel : BaseViewModel
     [ObservableProperty]
     public partial StatusLevel BatteryStatus { get; set; } = StatusLevel.Unknown;
 
-    [ObservableProperty]
-    public partial bool IsDevelopment { get; set; }
-
     public MenuViewModel(
         INavigationService navigationService,
         IDeviceStatusService deviceStatusService)
     {
         _navigationService = navigationService;
         _deviceStatusService = deviceStatusService;
-
-#if DEBUG
-        // El botón "Manual" del menú solo se muestra en builds de desarrollo.
-        IsDevelopment = true;
-#endif
     }
 
     public void OnPageAppearing()
@@ -110,9 +102,6 @@ public partial class MenuViewModel : BaseViewModel
 
     [RelayCommand]
     private async Task NavigateToFlashlight() => await _navigationService.PushAsync("FlashlightPage");
-
-    [RelayCommand]
-    private async Task NavigateToManual() => await _navigationService.PushAsync("ManualPage");
 
     [RelayCommand]
     private async Task NavigateToNotes() => await _navigationService.PushAsync("NotesPage");

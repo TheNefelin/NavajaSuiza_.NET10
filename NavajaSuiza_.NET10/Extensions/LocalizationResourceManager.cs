@@ -5,7 +5,7 @@ using System.Globalization;
 namespace NavajaSuiza_.NET10.Extensions;
 
 /// <summary>
-/// Add Title="{Binding LocalizationResourceManager[ManualText], Mode=OneWay}"
+/// Add Title="{Binding LocalizationResourceManager[AboutText], Mode=OneWay}"
 /// </summary>
 public class LocalizationResourceManager : INotifyPropertyChanged
 {

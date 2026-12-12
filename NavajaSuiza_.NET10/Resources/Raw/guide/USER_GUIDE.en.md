@@ -253,9 +253,10 @@ The document reader opens and displays all kinds of files without leaving the ap
 
 ### How to use it
 
-1. Tap **Document reader** in the menu.
-2. Pick the file in the system picker.
-3. The document opens automatically in the viewer.
+1. Go to the **Viewer** tab.
+2. Tap the **Open file** magnifier and pick the document in the system picker.
+3. The document opens on the same page (PDF, converted Excel or text).
+4. You can also open it from your device's file manager by choosing **Navaja Suiza** in "Open with".
 
 ### Tips
 

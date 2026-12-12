@@ -881,6 +881,11 @@ Pendiente de definir: ¿conteo solo en primer plano o en segundo plano/cerrada?;
 
 ### 18.4 Visor de PDF (Syncfusion SfPdfViewer)
 
+Entregado (pestaña Visor):
+- **Visor propio en la pestaña "Visor"** (`AppShell`: Menú · Visor · Acerca de). `ViewerPage` + `ViewerViewModel` (Core): lupa "Abrir archivo" (`IFilePickerService`), muestra PDF (`SfPdfViewer`), texto (Editor) u Office/CSV convertido (`IDocumentPdfConverter`) con overlay; sin nombre de archivo. El `SfPdfViewer` se crea de forma diferida (solo cuando hay documento) para que la pestaña vacía abra rápido.
+- **"Abrir con"**: `MainActivity` declara `IntentFilter` `ACTION_VIEW` (PDF/DOC/DOCX/XLS/XLSX/CSV/texto), copia el `content://` a caché (límite 50 MB, nombre saneado) y lo entrega a `IncomingDocumentService`; luego navega a `//ViewerPage`. En una recreación se ignora el intent (`savedInstanceState`).
+- **Visor anterior eliminado**: `PdfReaderPage`, `PdfReaderViewModel`, `PdfReaderPayload`, su botón del menú, el overlay de conversión y sus tests. `TextReaderPage` se mantiene (lo usa el diagnóstico de Acerca de).
+
 Estado: **implementada y verificada en dispositivo real** (Android/Windows build 0 errores; suite total 375 tests; **todas las conversiones y los visores probados en runtime en dispositivo físico**: PDF directo, DOCX, XLSX, CSV→PDF, texto plano y DOC/XLS legacy).
 
 Decisión de alcance:

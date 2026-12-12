@@ -253,9 +253,10 @@ Dokumentläsaren öppnar och visar olika typer av filer utan att du behöver lä
 
 ### Så här använder du den
 
-1. Tryck på **Dokumentläsare** i menyn.
-2. Välj filen i systemets filväljare.
-3. Dokumentet öppnas automatiskt i visaren.
+1. Gå till fliken **Visare**.
+2. Tryck på förstoringsglaset **Öppna fil** och välj dokumentet i systemets filväljare.
+3. Dokumentet öppnas på samma sida (PDF, konverterad Excel eller text).
+4. Du kan också öppna det från enhetens filhanterare genom att välja **Navaja Suiza** i "Öppna med".
 
 ### Tips
 
