@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
-using NavajaSuiza.Core.Services;
 using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza.Test;
@@ -19,26 +18,17 @@ public class MenuViewModelTests
     private readonly Mock<IFilePickerService> _filePickerServiceMock = new();
     private readonly Mock<ILanguageService> _languageServiceMock = new();
     private readonly Mock<IDocumentPdfConverter> _documentPdfConverterMock = new();
-    private readonly Mock<IDocumentCache> _documentCacheMock = new();
-    private readonly DocumentSession _documentSession = new();
 
     private MenuViewModel CreateSut()
     {
         _languageServiceMock.Setup(s => s.GetString(It.IsAny<string>())).Returns(TestString);
-        _navigationServiceMock.Setup(n => n.PopAsync()).Returns(Task.CompletedTask);
         return new MenuViewModel(
             _loggerMock.Object,
             _navigationServiceMock.Object,
             _deviceStatusServiceMock.Object,
             _filePickerServiceMock.Object,
             _languageServiceMock.Object,
-            new DocumentOpenCoordinator(
-                _documentCacheMock.Object,
-                _documentPdfConverterMock.Object,
-                _documentSession,
-                _navigationServiceMock.Object,
-                _languageServiceMock.Object,
-                new Mock<ILogger<DocumentOpenCoordinator>>().Object));
+            _documentPdfConverterMock.Object);
     }
 
     [Fact]
@@ -186,60 +176,7 @@ public class MenuViewModelTests
 
             _filePickerServiceMock.Verify(s => s.PickDocumentAsync(TestString), Times.Once);
             _navigationServiceMock.Verify(
-                s => s.PushAsync("PdfReaderPage", null),
-                Times.Once);
-        }
-        finally
-        {
-            _documentSession.Clear();   // libera el FileStream antes de borrar
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public async Task NavigateToPdfReader_Docx_WhenCached_UsesCacheWithoutConverting()
-    {
-        var path = CreateTempDocxPath();
-        using var cached = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D });
-        try
-        {
-            _filePickerServiceMock.Setup(s => s.PickDocumentAsync(It.IsAny<string>())).ReturnsAsync(path);
-            _documentCacheMock.Setup(c => c.TryGet(It.IsAny<string>())).Returns(cached);
-
-            var vm = CreateSut();
-            await vm.NavigateToPdfReaderCommand.ExecuteAsync(null);
-
-            _documentPdfConverterMock.Verify(
-                s => s.ConvertToPdfAsync(It.IsAny<DocumentType>(), It.IsAny<string>()), Times.Never);
-            _navigationServiceMock.Verify(
-                s => s.PushAsync("PdfReaderPage", null),
-                Times.Once);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public async Task NavigateToPdfReader_Docx_WhenNotCached_StoresConversion()
-    {
-        var path = CreateTempDocxPath();
-        using var converted = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D });
-        try
-        {
-            _filePickerServiceMock.Setup(s => s.PickDocumentAsync(It.IsAny<string>())).ReturnsAsync(path);
-            _documentPdfConverterMock
-                .Setup(s => s.ConvertToPdfAsync(DocumentType.Docx, path))
-                .ReturnsAsync(converted);
-
-            var vm = CreateSut();
-            await vm.NavigateToPdfReaderCommand.ExecuteAsync(null);
-
-            _documentCacheMock.Verify(
-                c => c.Store(It.IsAny<string>(), It.Is<byte[]>(b => b.Length == 5)), Times.Once);
-            _navigationServiceMock.Verify(
-                s => s.PushAsync("PdfReaderPage", null),
+                s => s.PushAsync("PdfReaderPage", It.Is<PdfReaderPayload>(p => p.Path == path && ReferenceEquals(p.Stream, null))),
                 Times.Once);
         }
         finally
@@ -265,7 +202,7 @@ public class MenuViewModelTests
 
             _documentPdfConverterMock.Verify(s => s.ConvertToPdfAsync(DocumentType.Docx, path), Times.Once);
             _navigationServiceMock.Verify(
-                s => s.PushAsync("PdfReaderPage", null),
+                s => s.PushAsync("PdfReaderPage", It.Is<PdfReaderPayload>(p => p.Stream == converted)),
                 Times.Once);
         }
         finally
@@ -275,7 +212,7 @@ public class MenuViewModelTests
     }
 
     [Fact]
-    public async Task NavigateToPdfReader_Docx_ShowsLoadingWhileConverting()
+    public async Task NavigateToPdfReader_Docx_SetsIsConvertingWhileConverting()
     {
         var path = CreateTempDocxPath();
         var tcs = new TaskCompletionSource<Stream>();
@@ -289,13 +226,13 @@ public class MenuViewModelTests
             var vm = CreateSut();
             var commandTask = vm.NavigateToPdfReaderCommand.ExecuteAsync(null);
 
-            _navigationServiceMock.Verify(n => n.PushAsync("PdfReaderPage", null), Times.Once);
-            Assert.Equal(DocumentSessionState.Loading, _documentSession.State);
+            Assert.True(vm.IsConverting);
 
             tcs.SetResult(new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D }));
             await commandTask;
 
-            Assert.Equal(DocumentSessionState.Ready, _documentSession.State);
+            Assert.False(vm.IsConverting);
+            _navigationServiceMock.Verify(s => s.PushAsync("PdfReaderPage", It.IsAny<PdfReaderPayload>()), Times.Once);
         }
         finally
         {
@@ -304,7 +241,7 @@ public class MenuViewModelTests
     }
 
     [Fact]
-    public async Task NavigateToPdfReader_Docx_WhenConversionFails_SessionFails()
+    public async Task NavigateToPdfReader_Docx_WhenConversionFails_DoesNotNavigate()
     {
         var path = CreateTempDocxPath();
         try
@@ -317,7 +254,8 @@ public class MenuViewModelTests
             var vm = CreateSut();
             await vm.NavigateToPdfReaderCommand.ExecuteAsync(null);
 
-            Assert.Equal(DocumentSessionState.Failed, _documentSession.State);
+            Assert.False(vm.IsConverting);
+            _navigationServiceMock.Verify(s => s.PushAsync(It.IsAny<string>(), It.IsAny<PdfReaderPayload>()), Times.Never);
         }
         finally
         {
@@ -334,7 +272,7 @@ public class MenuViewModelTests
         await vm.NavigateToPdfReaderCommand.ExecuteAsync(null);
 
         _filePickerServiceMock.Verify(s => s.PickDocumentAsync(TestString), Times.Once);
-        _navigationServiceMock.Verify(s => s.PushAsync(It.IsAny<string>(), It.IsAny<object>()), Times.Never);
+        _navigationServiceMock.Verify(s => s.PushAsync(It.IsAny<string>(), It.IsAny<PdfReaderPayload>()), Times.Never);
     }
 
     [Fact]
@@ -354,7 +292,7 @@ public class MenuViewModelTests
 
             _documentPdfConverterMock.Verify(s => s.ConvertToPdfAsync(DocumentType.Csv, path), Times.Once);
             _navigationServiceMock.Verify(
-                s => s.PushAsync("PdfReaderPage", null),
+                s => s.PushAsync("PdfReaderPage", It.Is<PdfReaderPayload>(p => p.Stream == converted)),
                 Times.Once);
         }
         finally
@@ -403,7 +341,7 @@ public class MenuViewModelTests
 
             _documentPdfConverterMock.Verify(s => s.ConvertToPdfAsync(documentType, path), Times.Once);
             _navigationServiceMock.Verify(
-                s => s.PushAsync("PdfReaderPage", null),
+                s => s.PushAsync("PdfReaderPage", It.Is<PdfReaderPayload>(p => p.Stream == converted)),
                 Times.Once);
         }
         finally

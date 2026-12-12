@@ -5,7 +5,6 @@ using NavajaSuiza_.NET10.Diagnostics;
 using NavajaSuiza_.NET10.Pages;
 using NavajaSuiza_.NET10.Services.Implementations;
 using NavajaSuiza.Core.Interfaces;
-using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.Services;
 using NavajaSuiza.Core.ViewModels;
 using Syncfusion.Licensing;
@@ -102,9 +101,6 @@ public static class MauiProgram
             .AddSingleton<ITaskGroupsRepository, SqliteTaskGroupsRepository>()
             .AddSingleton<IReminderScheduler, ReminderScheduler>()
             .AddSingleton<IBoardImageExporter, BoardImageExporter>()
-            .AddSingleton<IDocumentCache, FileDocumentCache>()
-            .AddSingleton<DocumentSession>()
-            .AddTransient<IDocumentOpenCoordinator, DocumentOpenCoordinator>()
             .AddSingleton<IFilePickerService, FilePickerService>()
             .AddSingleton<IDocumentPdfConverter, DocumentPdfConverter>()
             ;
