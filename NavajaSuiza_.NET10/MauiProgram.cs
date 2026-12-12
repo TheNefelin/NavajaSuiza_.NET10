@@ -124,6 +124,9 @@ public static class MauiProgram
             .AddSingleton<TunerPage>()
             .AddTransient<MicTunerViewModel>()
             .AddSingleton<MicTunerPage>()
+            .AddTransient<TestViewerViewModel>()
+            .AddSingleton<TestViewerPage>()
+            .AddSingleton<TestIncomingDocumentService>()
             .AddTransient<IPitchDetector, YinPitchDetector>()
             .AddSingleton<IAudioCaptureService, AudioRecordCaptureService>()
             .AddTransient<InstrumentViolinViewModel>()
@@ -152,8 +155,6 @@ public static class MauiProgram
             .AddSingleton<TaskEditorPage>()
             .AddSingleton<BoardViewModel>()
             .AddSingleton<BoardPage>()
-            .AddTransient<PdfReaderViewModel>()
-            .AddTransient<PdfReaderPage>()
             .AddTransient<TextReaderViewModel>()
             .AddTransient<TextReaderPage>()
             ;

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             xmlns:syncfusion="clr-namespace:Syncfusion.Maui.PdfViewer;assembly=Syncfusion.Maui.PdfViewer"
+             xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
+             x:Class="NavajaSuiza_.NET10.Pages.TestViewerPage"
+             x:DataType="viewModels:TestViewerViewModel"
+             Title="{extensions:Translate PdfReaderText}">
+
+    <Grid>
+
+        <ContentView x:Name="PdfHost" IsVisible="{Binding IsPdfMode}" />
+
+        <Editor
+            Text="{Binding TextContent}"
+            IsReadOnly="True"
+            IsSpellCheckEnabled="False"
+            IsTextPredictionEnabled="False"
+            AutoSize="Disabled"
+            IsVisible="{Binding IsTextMode}"
+            BackgroundColor="Transparent" />
+
+        <!-- Lupa principal cuando aún no hay documento (mismas dimensiones que los botones del menú) -->
+        <Button
+            IsVisible="{Binding ShowEmptyOpen}"
+            Text="{extensions:Translate TestViewerOpenFileText}"
+            ImageSource="icon_search.png"
+            ContentLayout="Top, 0"
+            FontAttributes="Bold"
+            FontSize="12"
+            Margin="8,5"
+            Padding="25,15"
+            WidthRequest="130"
+            HeightRequest="130"
+            Command="{Binding PickFileCommand}"
+            HorizontalOptions="Center"
+            VerticalOptions="Center" />
+
+        <!-- Lupa flotante cuando ya hay documento (a la izquierda: no tapa los controles del visor) -->
+        <Button
+            IsVisible="{Binding ShowFloatingOpen}"
+            ImageSource="icon_search.png"
+            Command="{Binding PickFileCommand}"
+            HorizontalOptions="Start"
+            VerticalOptions="Start"
+            Margin="8"
+            Padding="0"
+            WidthRequest="44"
+            HeightRequest="44" />
+
+        <VerticalStackLayout
+            IsVisible="{Binding IsConverting}"
+            Spacing="12"
+            HorizontalOptions="Center"
+            VerticalOptions="Center">
+            <ActivityIndicator
+                IsRunning="{Binding IsConverting}"
+                Color="{StaticResource MyAccentBlue}"
+                HeightRequest="48"
+                WidthRequest="48"
+                HorizontalOptions="Center" />
+            <Label
+                Text="{extensions:Translate PdfReaderConvertingText}"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+        </VerticalStackLayout>
+
+        <Label
+            Text="{Binding ErrorMessage}"
+            IsVisible="{Binding HasError}"
+            TextColor="{StaticResource MyOn}"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+            HorizontalTextAlignment="Center" />
+    </Grid>
+
+</ContentPage>

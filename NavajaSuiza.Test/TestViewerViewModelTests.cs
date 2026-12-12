@@ -1,0 +1,171 @@
+using System.IO.Compression;
+using Microsoft.Extensions.Logging;
+using Moq;
+using NavajaSuiza.Core.Interfaces;
+using NavajaSuiza.Core.Models;
+using NavajaSuiza.Core.Services;
+using NavajaSuiza.Core.ViewModels;
+
+namespace NavajaSuiza.Test;
+
+public class TestViewerViewModelTests
+{
+    private readonly Mock<IFilePickerService> _filePickerMock = new();
+    private readonly Mock<IDocumentPdfConverter> _converterMock = new();
+    private readonly Mock<ILanguageService> _languageMock = new();
+    private readonly Mock<ILogger<TestViewerViewModel>> _loggerMock = new();
+    private readonly TestIncomingDocumentService _incoming = new();
+
+    private TestViewerViewModel CreateSut()
+    {
+        _languageMock.Setup(s => s.GetString(It.IsAny<string>())).Returns("msg");
+        return new TestViewerViewModel(
+            _filePickerMock.Object,
+            _converterMock.Object,
+            _languageMock.Object,
+            _incoming,
+            _loggerMock.Object);
+    }
+
+    private static string CreateTempFile(string extension, string content)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + extension);
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    private static string CreateTempDocx()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
+        using var stream = File.Create(path);
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
+        using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
+        writer.Write("<document/>");
+        return path;
+    }
+
+    [Fact]
+    public async Task OpenAsync_Pdf_SetsPdfMode()
+    {
+        var path = CreateTempFile(".pdf", "%PDF-1.7");
+        var sut = CreateSut();
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsPdfMode);
+            Assert.NotNull(sut.DocumentStream);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Office_ConvertsAndShows()
+    {
+        var path = CreateTempDocx();
+        var sut = CreateSut();
+        _converterMock
+            .Setup(c => c.ConvertToPdfAsync(DocumentType.Docx, path))
+            .ReturnsAsync(new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 }));
+
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsPdfMode);
+            Assert.False(sut.IsConverting);
+            _converterMock.Verify(c => c.ConvertToPdfAsync(DocumentType.Docx, path), Times.Once);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Text_ShowsTextMode()
+    {
+        var path = CreateTempFile(".txt", "contenido de prueba");
+        var sut = CreateSut();
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsTextMode);
+            Assert.False(sut.IsPdfMode);
+            Assert.Equal("contenido de prueba", sut.TextContent);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Unsupported_SetsError()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".bin");
+        File.WriteAllBytes(path, new byte[] { 0x00, 0x01, 0x02, 0x03 });
+        var sut = CreateSut();
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasError);
+            Assert.False(sut.HasDocument);
+            Assert.Equal("msg", sut.ErrorMessage);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task IncomingDocument_OpensAutomatically()
+    {
+        var path = CreateTempFile(".pdf", "%PDF-1.7");
+        var sut = CreateSut();
+        try
+        {
+            _incoming.Set(path);
+            await Task.Delay(50);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsPdfMode);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task PickFile_WithSelection_OpensDocument()
+    {
+        var path = CreateTempFile(".pdf", "%PDF-1.7");
+        var sut = CreateSut();
+        _filePickerMock.Setup(f => f.PickDocumentAsync(It.IsAny<string>())).ReturnsAsync(path);
+        try
+        {
+            await sut.PickFileCommand.ExecuteAsync(null);
+
+            Assert.True(sut.HasDocument);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+}

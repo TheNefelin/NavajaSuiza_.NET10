@@ -23,6 +23,13 @@
              Route="MenuPage" />
 
         <ShellContent
+             x:Name="TestViewerShellContent"
+             Title="{extensions:Translate PdfReaderText}"
+             ContentTemplate="{DataTemplate pages:TestViewerPage}"
+             Icon="icon_file.png"
+             Route="TestViewerPage" />
+
+        <ShellContent
             x:Name="AboutTxt"
             Title="{extensions:Translate AboutText}"
             ContentTemplate="{DataTemplate pages:AboutPage}"
