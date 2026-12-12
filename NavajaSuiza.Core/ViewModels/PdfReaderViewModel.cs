@@ -23,6 +23,9 @@ public partial class PdfReaderViewModel : BaseViewModel
     [ObservableProperty]
     public partial bool IsLoading { get; set; }
 
+    [ObservableProperty]
+    public partial string StatusText { get; set; } = string.Empty;
+
     /// <summary>Se dispara cuando la sesión queda en error (la página avisa y vuelve atrás).</summary>
     public event Action? OpenFailed;
 
@@ -55,6 +58,7 @@ public partial class PdfReaderViewModel : BaseViewModel
     private void Apply()
     {
         FileName = _session.FileName;
+        StatusText = _session.StatusText;
 
         switch (_session.State)
         {

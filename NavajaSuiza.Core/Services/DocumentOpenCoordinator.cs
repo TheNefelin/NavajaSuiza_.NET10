@@ -101,7 +101,7 @@ public sealed class DocumentOpenCoordinator : IDocumentOpenCoordinator
 
     private async Task ConvertAndShowAsync(MaterializedDocument document, string fileName, DocumentType documentType, string cacheKey)
     {
-        _session.BeginLoading(fileName);
+        _session.BeginLoading(fileName, _languageService.GetString("PdfReaderConvertingText"));
         await _navigation.PushAsync("PdfReaderPage");
 
         try

@@ -26,11 +26,15 @@ public partial class DocumentSession : ObservableObject
     [ObservableProperty]
     public partial string FileName { get; set; } = string.Empty;
 
-    public void BeginLoading(string fileName)
+    [ObservableProperty]
+    public partial string StatusText { get; set; } = string.Empty;
+
+    public void BeginLoading(string fileName, string statusText = "")
     {
         PdfStream?.Dispose();
         PdfStream = null;
         FileName = fileName;
+        StatusText = statusText;
         State = DocumentSessionState.Loading;
     }
 
@@ -38,6 +42,7 @@ public partial class DocumentSession : ObservableObject
     {
         PdfStream = stream;
         FileName = fileName;
+        StatusText = string.Empty;
         State = DocumentSessionState.Ready;
     }
 
@@ -46,6 +51,7 @@ public partial class DocumentSession : ObservableObject
         PdfStream?.Dispose();
         PdfStream = null;
         FileName = fileName;
+        StatusText = string.Empty;
         State = DocumentSessionState.Failed;
     }
 
@@ -54,6 +60,7 @@ public partial class DocumentSession : ObservableObject
         PdfStream?.Dispose();
         PdfStream = null;
         FileName = string.Empty;
+        StatusText = string.Empty;
         State = DocumentSessionState.Idle;
     }
 }
