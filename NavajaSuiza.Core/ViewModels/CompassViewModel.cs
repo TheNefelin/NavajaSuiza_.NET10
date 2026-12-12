@@ -19,7 +19,7 @@ public partial class CompassViewModel : BaseViewModel, IDisposable
     private const double DeadbandDegrees = 1.2;
     private const double SmoothingTauSeconds = 0.2;
     private double _smoothedHeading = -1;
-    private double _declinationDegrees;
+    private double _declinationDegrees = 0d;   // en Android lo actualiza UpdateDeclination (GeomagneticField)
     private bool _hasDeclination;
     private long _lastUpdateNanos;
     private double _lastAppliedHeading;

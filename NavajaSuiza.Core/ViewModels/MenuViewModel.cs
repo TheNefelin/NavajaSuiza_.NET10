@@ -54,6 +54,11 @@ public partial class MenuViewModel : BaseViewModel
         _filePickerService = filePickerService;
         _languageService = languageService;
         _documentPdfConverter = documentPdfConverter;
+
+#if DEBUG
+        // El botón "Manual" del menú solo se muestra en builds de desarrollo.
+        IsDevelopment = true;
+#endif
     }
 
     public void OnPageAppearing()
