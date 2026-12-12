@@ -259,6 +259,8 @@ El lector de documentos abre y muestra archivos de todo tipo sin salir de la app
 | CSV | Se detecta el delimitador (coma, punto y coma o tabulación) y se convierte. |
 | Texto (.txt) | Se muestra como texto plano con su nombre de archivo. |
 
+> También puedes abrir un archivo desde el explorador de archivos del dispositivo y elegir **Navaja Suiza** en "Abrir con".
+
 #### Cómo se usa
 
 1. Toca **Lector de documentos** en el menú.
