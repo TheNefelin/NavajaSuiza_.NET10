@@ -249,7 +249,7 @@
   <data name="PdfReaderConvertingText" xml:space="preserve">
     <value>Converting to PDF...</value>
   </data>
-  <data name="TestViewerOpenFileText" xml:space="preserve">
+  <data name="ViewerOpenFileText" xml:space="preserve">
     <value>Open file</value>
   </data>
   <data name="TextReaderOpenErrorText" xml:space="preserve">
@@ -515,9 +515,6 @@
   </data>
   <data name="BoardPenText" xml:space="preserve">
     <value>Pen</value>
-  </data>
-  <data name="BoardTextModeHintText" xml:space="preserve">
-    <value>Text mode: tap the canvas to write</value>
   </data>
   <data name="BoardEnterTextTitle" xml:space="preserve">
     <value>Add text</value>

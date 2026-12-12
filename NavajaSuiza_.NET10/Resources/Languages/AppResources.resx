@@ -249,7 +249,7 @@
   <data name="PdfReaderConvertingText" xml:space="preserve">
     <value>Convirtiendo a PDF...</value>
   </data>
-  <data name="TestViewerOpenFileText" xml:space="preserve">
+  <data name="ViewerOpenFileText" xml:space="preserve">
     <value>Abrir archivo</value>
   </data>
   <data name="TextReaderOpenErrorText" xml:space="preserve">
@@ -515,9 +515,6 @@
   </data>
   <data name="BoardPenText" xml:space="preserve">
     <value>Lápiz</value>
-  </data>
-  <data name="BoardTextModeHintText" xml:space="preserve">
-    <value>Modo texto: toca el lienzo para escribir</value>
   </data>
   <data name="BoardEnterTextTitle" xml:space="preserve">
     <value>Agregar texto</value>

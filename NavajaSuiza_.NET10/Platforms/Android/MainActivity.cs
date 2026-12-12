@@ -79,7 +79,7 @@ public class MainActivity : MauiAppCompatActivity
         if (services is null)
             return;
 
-        var incoming = services.GetRequiredService<TestIncomingDocumentService>();
+        var incoming = services.GetRequiredService<IncomingDocumentService>();
         var fileName = ResolveFileName(uri);
         var path = Path.Combine(FileSystem.CacheDirectory, fileName);
 
@@ -108,7 +108,7 @@ public class MainActivity : MauiAppCompatActivity
         try
         {
             if (Shell.Current is { } shell)
-                await shell.GoToAsync("//TestViewerPage");
+                await shell.GoToAsync("//ViewerPage");
         }
         catch (Exception ex)
         {

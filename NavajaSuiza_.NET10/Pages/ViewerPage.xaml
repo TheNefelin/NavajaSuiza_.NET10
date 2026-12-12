@@ -4,8 +4,8 @@
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
              xmlns:syncfusion="clr-namespace:Syncfusion.Maui.PdfViewer;assembly=Syncfusion.Maui.PdfViewer"
              xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
-             x:Class="NavajaSuiza_.NET10.Pages.TestViewerPage"
-             x:DataType="viewModels:TestViewerViewModel"
+             x:Class="NavajaSuiza_.NET10.Pages.ViewerPage"
+             x:DataType="viewModels:ViewerViewModel"
              Title="{extensions:Translate PdfReaderText}">
 
     <Grid>
@@ -24,7 +24,7 @@
         <!-- Lupa principal cuando aún no hay documento (mismas dimensiones que los botones del menú) -->
         <Button
             IsVisible="{Binding ShowEmptyOpen}"
-            Text="{extensions:Translate TestViewerOpenFileText}"
+            Text="{extensions:Translate ViewerOpenFileText}"
             ImageSource="icon_search.png"
             ContentLayout="Top, 0"
             FontAttributes="Bold"

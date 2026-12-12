@@ -249,7 +249,7 @@
   <data name="PdfReaderConvertingText" xml:space="preserve">
     <value>Konverterar till PDF...</value>
   </data>
-  <data name="TestViewerOpenFileText" xml:space="preserve">
+  <data name="ViewerOpenFileText" xml:space="preserve">
     <value>Öppna fil</value>
   </data>
   <data name="TextReaderOpenErrorText" xml:space="preserve">
@@ -515,9 +515,6 @@
   </data>
   <data name="BoardPenText" xml:space="preserve">
     <value>Penna</value>
-  </data>
-  <data name="BoardTextModeHintText" xml:space="preserve">
-    <value>Textlage: tryck på ytan för att skriva</value>
   </data>
   <data name="BoardEnterTextTitle" xml:space="preserve">
     <value>Lagg text</value>

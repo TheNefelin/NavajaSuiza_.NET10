@@ -4,16 +4,16 @@ using Syncfusion.Maui.PdfViewer;
 
 namespace NavajaSuiza_.NET10.Pages;
 
-public partial class TestViewerPage : ContentPage
+public partial class ViewerPage : ContentPage
 {
-    private readonly TestViewerViewModel _viewModel;
+    private readonly ViewerViewModel _viewModel;
     private SfPdfViewer? _pdfViewer;
 
-    public TestViewerPage(IServiceProvider serviceProvider)
+    public ViewerPage(IServiceProvider serviceProvider)
     {
         InitializeComponent();
 
-        _viewModel = serviceProvider.GetRequiredService<TestViewerViewModel>();
+        _viewModel = serviceProvider.GetRequiredService<ViewerViewModel>();
         BindingContext = _viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
@@ -29,7 +29,7 @@ public partial class TestViewerPage : ContentPage
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(TestViewerViewModel.IsPdfMode))
+        if (e.PropertyName != nameof(ViewerViewModel.IsPdfMode))
             return;
 
         if (!_viewModel.IsPdfMode)
@@ -51,7 +51,7 @@ public partial class TestViewerPage : ContentPage
             return;
 
         _pdfViewer = new SfPdfViewer { BindingContext = _viewModel };
-        _pdfViewer.SetBinding(SfPdfViewer.DocumentSourceProperty, nameof(TestViewerViewModel.DocumentStream));
+        _pdfViewer.SetBinding(SfPdfViewer.DocumentSourceProperty, nameof(ViewerViewModel.DocumentStream));
         PdfHost.Content = _pdfViewer;
     }
 }

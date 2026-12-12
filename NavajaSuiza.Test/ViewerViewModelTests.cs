@@ -8,18 +8,18 @@ using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza.Test;
 
-public class TestViewerViewModelTests
+public class ViewerViewModelTests
 {
     private readonly Mock<IFilePickerService> _filePickerMock = new();
     private readonly Mock<IDocumentPdfConverter> _converterMock = new();
     private readonly Mock<ILanguageService> _languageMock = new();
-    private readonly Mock<ILogger<TestViewerViewModel>> _loggerMock = new();
-    private readonly TestIncomingDocumentService _incoming = new();
+    private readonly Mock<ILogger<ViewerViewModel>> _loggerMock = new();
+    private readonly IncomingDocumentService _incoming = new();
 
-    private TestViewerViewModel CreateSut()
+    private ViewerViewModel CreateSut()
     {
         _languageMock.Setup(s => s.GetString(It.IsAny<string>())).Returns("msg");
-        return new TestViewerViewModel(
+        return new ViewerViewModel(
             _filePickerMock.Object,
             _converterMock.Object,
             _languageMock.Object,

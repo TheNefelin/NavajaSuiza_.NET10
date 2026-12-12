@@ -9,17 +9,7 @@
 <VerticalStackLayout
             Grid.Row="0"
             Spacing="4"
-            Padding="10,0">
-
-            <Grid HeightRequest="20">
-                <Label
-                    Text="{extensions:Translate BoardTextModeHintText}"
-                    FontSize="14"
-                    FontAttributes="Bold"
-                    IsVisible="{Binding IsTextModeActive}"
-                    VerticalOptions="Start"
-                    TextColor="{StaticResource MyAccentOrange}" />
-            </Grid>
+            Padding="10,10,10,0">
 
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                 <Label

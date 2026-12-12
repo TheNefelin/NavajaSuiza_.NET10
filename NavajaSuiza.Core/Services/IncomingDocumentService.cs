@@ -4,7 +4,7 @@ namespace NavajaSuiza.Core.Services;
 /// Puente para documentos entrantes ("Abrir con") del visor Test. Si la página
 /// ya está suscrita se procesa al momento; si no, queda pendiente hasta que aparezca.
 /// </summary>
-public sealed class TestIncomingDocumentService
+public sealed class IncomingDocumentService
 {
     private string? _pendingPath;
 

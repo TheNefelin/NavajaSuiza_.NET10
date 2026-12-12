@@ -11,14 +11,14 @@ namespace NavajaSuiza.Core.ViewModels;
 /// Visor nuevo e independiente del existente: todo ocurre en la misma página (elegir, convertir
 /// y mostrar), sin navegación push/pop y sin mostrar el nombre del documento.
 /// </summary>
-public partial class TestViewerViewModel : BaseViewModel
+public partial class ViewerViewModel : BaseViewModel
 {
     private const int MaxTextBytes = 2 * 1024 * 1024;
 
     private readonly IFilePickerService _filePickerService;
     private readonly IDocumentPdfConverter _converter;
     private readonly ILanguageService _languageService;
-    private readonly ILogger<TestViewerViewModel> _logger;
+    private readonly ILogger<ViewerViewModel> _logger;
 
     [ObservableProperty]
     public partial Stream? DocumentStream { get; set; }
@@ -53,12 +53,12 @@ public partial class TestViewerViewModel : BaseViewModel
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    public TestViewerViewModel(
+    public ViewerViewModel(
         IFilePickerService filePickerService,
         IDocumentPdfConverter converter,
         ILanguageService languageService,
-        TestIncomingDocumentService incomingDocumentService,
-        ILogger<TestViewerViewModel> logger)
+        IncomingDocumentService incomingDocumentService,
+        ILogger<ViewerViewModel> logger)
     {
         _filePickerService = filePickerService;
         _converter = converter;
