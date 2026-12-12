@@ -72,7 +72,7 @@ public class MainActivity : MauiAppCompatActivity
         shell.Loaded += OnLoaded;
     }
 
-    /// <summary>Copia el archivo entrante a caché, lo entrega al visor Test y navega a esa pestaña.</summary>
+    /// <summary>Navega a la pestaña Visor, copia el archivo entrante a caché y se lo entrega.</summary>
     private async Task ForwardAsync(global::Android.Net.Uri uri)
     {
         var services = IPlatformApplication.Current?.Services;
@@ -80,31 +80,8 @@ public class MainActivity : MauiAppCompatActivity
             return;
 
         var incoming = services.GetRequiredService<IncomingDocumentService>();
-        var fileName = ResolveFileName(uri);
-        var path = Path.Combine(FileSystem.CacheDirectory, fileName);
 
-        try
-        {
-            using var input = ContentResolver?.OpenInputStream(uri);
-            if (input is null)
-                return;
-
-            using var output = File.Create(path);
-            if (!await CopyWithLimitAsync(input, output, MaxIncomingBytes))
-            {
-                output.Dispose();
-                File.Delete(path);
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"No se pudo copiar el archivo entrante: {ex.Message}");
-            return;
-        }
-
-        incoming.Set(path);
-
+        // Primero la pestaña Visor: el menú no debe verse mientras se prepara el archivo.
         try
         {
             if (Shell.Current is { } shell)
@@ -114,6 +91,38 @@ public class MainActivity : MauiAppCompatActivity
         {
             System.Diagnostics.Debug.WriteLine($"No se pudo abrir la pestaña Visor: {ex.Message}");
         }
+
+        var fileName = ResolveFileName(uri);
+        incoming.BeginPreparing(fileName);
+
+        var path = Path.Combine(FileSystem.CacheDirectory, fileName);
+
+        try
+        {
+            using var input = ContentResolver?.OpenInputStream(uri);
+            if (input is null)
+            {
+                incoming.BeginPreparing(string.Empty);
+                return;
+            }
+
+            using var output = File.Create(path);
+            if (!await CopyWithLimitAsync(input, output, MaxIncomingBytes))
+            {
+                output.Dispose();
+                File.Delete(path);
+                incoming.BeginPreparing(string.Empty);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"No se pudo copiar el archivo entrante: {ex.Message}");
+            incoming.BeginPreparing(string.Empty);
+            return;
+        }
+
+        incoming.Set(path);
     }
 
     private string ResolveFileName(global::Android.Net.Uri uri)

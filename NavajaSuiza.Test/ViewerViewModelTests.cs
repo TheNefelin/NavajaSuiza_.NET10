@@ -131,6 +131,57 @@ public class ViewerViewModelTests
     }
 
     [Fact]
+    public async Task OpenPdfWhileConverting_KeepsPdfAndClearsConverting()
+    {
+        var excel = CreateTempDocx();
+        var pdf = CreateTempFile(".pdf", "%PDF-1.7");
+        var tcs = new TaskCompletionSource<Stream>();
+        var sut = CreateSut();
+        _converterMock.Setup(c => c.ConvertToPdfAsync(DocumentType.Docx, excel)).Returns(tcs.Task);
+
+        try
+        {
+            var converting = sut.OpenAsync(excel);
+            Assert.True(sut.IsConverting);
+
+            await sut.OpenAsync(pdf);
+            Assert.False(sut.IsConverting);
+            Assert.True(sut.IsPdfMode);
+            var pdfStream = sut.DocumentStream;
+
+            tcs.SetResult(new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 }));
+            await converting;
+
+            // La conversión vieja no debe pisar el PDF abierto después.
+            Assert.Same(pdfStream, sut.DocumentStream);
+            Assert.False(sut.IsConverting);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(excel);
+            File.Delete(pdf);
+        }
+    }
+
+    [Fact]
+    public void Preparing_HidesBothButtons()
+    {
+        var sut = CreateSut();
+
+        _incoming.BeginPreparing("archivo.pdf");
+
+        Assert.True(sut.IsPreparing);
+        Assert.False(sut.ShowEmptyOpen);
+        Assert.False(sut.ShowFloatingOpen);
+
+        _incoming.BeginPreparing(string.Empty);
+
+        Assert.False(sut.IsPreparing);
+        Assert.True(sut.ShowEmptyOpen);
+    }
+
+    [Fact]
     public async Task IncomingDocument_OpensAutomatically()
     {
         var path = CreateTempFile(".pdf", "%PDF-1.7");

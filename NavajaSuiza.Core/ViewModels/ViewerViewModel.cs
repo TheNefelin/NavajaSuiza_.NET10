@@ -19,6 +19,7 @@ public partial class ViewerViewModel : BaseViewModel
     private readonly IDocumentPdfConverter _converter;
     private readonly ILanguageService _languageService;
     private readonly ILogger<ViewerViewModel> _logger;
+    private int _openGeneration;
 
     [ObservableProperty]
     public partial Stream? DocumentStream { get; set; }
@@ -42,14 +43,19 @@ public partial class ViewerViewModel : BaseViewModel
     public partial bool IsConverting { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyOpen))]
+    [NotifyPropertyChangedFor(nameof(ShowFloatingOpen))]
+    public partial bool IsPreparing { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorMessage { get; set; } = string.Empty;
 
     public bool IsPdfMode => HasDocument && !IsTextMode;
 
-    public bool ShowEmptyOpen => !HasDocument && !IsConverting;
+    public bool ShowEmptyOpen => !HasDocument && !IsConverting && !IsPreparing;
 
-    public bool ShowFloatingOpen => HasDocument && !IsConverting;
+    public bool ShowFloatingOpen => HasDocument && !IsConverting && !IsPreparing;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
@@ -66,6 +72,10 @@ public partial class ViewerViewModel : BaseViewModel
         _logger = logger;
 
         incomingDocumentService.DocumentReceived += path => _ = OpenAsync(path);
+        incomingDocumentService.DocumentPreparing += fileName =>
+        {
+            IsPreparing = !string.IsNullOrEmpty(fileName);
+        };
 
         // Documento recibido antes de que existiera esta página ("Abrir con").
         if (incomingDocumentService.Take() is string pending)
@@ -92,12 +102,17 @@ public partial class ViewerViewModel : BaseViewModel
 
     public async Task OpenAsync(string path)
     {
+        var generation = ++_openGeneration;
+
         try
         {
             ErrorMessage = string.Empty;
+            IsPreparing = false;
+            IsConverting = false;
             UnloadDocument();
 
-            switch (DocumentTypeDetector.Detect(path))
+            var documentType = DocumentTypeDetector.Detect(path);
+            switch (documentType)
             {
                 case DocumentType.Text:
                     await LoadTextAsync(path);
@@ -117,14 +132,23 @@ public partial class ViewerViewModel : BaseViewModel
                     IsConverting = true;
                     try
                     {
-                        DocumentStream = await _converter.ConvertToPdfAsync(
-                            DocumentTypeDetector.Detect(path), path);
+                        var stream = await _converter.ConvertToPdfAsync(documentType, path);
+
+                        // Si mientras convertíamos se abrió otro documento, este resultado se descarta.
+                        if (generation != _openGeneration)
+                        {
+                            stream.Dispose();
+                            return;
+                        }
+
+                        DocumentStream = stream;
                         IsTextMode = false;
                         HasDocument = true;
                     }
                     finally
                     {
-                        IsConverting = false;
+                        if (generation == _openGeneration)
+                            IsConverting = false;
                     }
 
                     break;

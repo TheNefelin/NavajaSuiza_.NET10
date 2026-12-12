@@ -8,7 +8,12 @@ public sealed class IncomingDocumentService
 {
     private string? _pendingPath;
 
+    /// <summary>Se dispara al empezar a preparar un archivo; con nombre vacío indica que se canceló.</summary>
+    public event Action<string>? DocumentPreparing;
+
     public event Action<string>? DocumentReceived;
+
+    public void BeginPreparing(string fileName) => DocumentPreparing?.Invoke(fileName);
 
     public void Set(string path)
     {
