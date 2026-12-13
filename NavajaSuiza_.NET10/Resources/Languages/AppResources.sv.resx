@@ -327,6 +327,12 @@
   <data name="TunerPermissionDeniedText" xml:space="preserve">
     <value>Mikrofonåtkomst krävs för att använda stämmaren.</value>
   </data>
+  <data name="TunerSensitivityText" xml:space="preserve">
+    <value>Känslighet</value>
+  </data>
+  <data name="TunerSensitivityHintText" xml:space="preserve">
+    <value>-40 dBFS rekommenderas; sänk för svagare toner</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
@@ -11,7 +12,10 @@ public partial class MicTunerViewModel : BaseViewModel
     private const int SampleRate = 44100;        // frecuencia de captura del micrófono (Hz)
     private const int WindowSize = 8192;         // muestras por ventana de análisis (~186 ms a 44.1 kHz)
     private const int HopSize = 2048;            // muestras entre análisis (~46 ms)
-    private const double SilenceRms = 0.01;      // umbral de silencio por RMS (≈ -40 dBFS)
+    public const string SensitivityPreferenceKey = "mic_tuner_sensitivity_db";
+    public const double MinSensitivityDb = -60;
+    public const double MaxSensitivityDb = -20;
+    private const double DefaultSensitivityDb = -40;   // dBFS; RMS equivalente ≈ 0.01
     private const double MinClarity = 0.5;       // claridad mínima de YIN para aceptar la lectura (0..1)
     private const int CentsDeadZone = 3;         // desviación menor a esto se muestra centrada (0 cents)
     private const int HoldMilliseconds = 100;    // retención de la última lectura para evitar parpadeo
@@ -19,6 +23,8 @@ public partial class MicTunerViewModel : BaseViewModel
     private readonly IPitchDetector _pitchDetector;
     private readonly IAudioCaptureService _audioCapture;
     private readonly ILogger<MicTunerViewModel> _logger;
+    private readonly IPreferencesService _preferences;
+    private double _silenceRms;   // umbral de silencio derivado de SensitivityDb
     private readonly float[] _ring = new float[WindowSize];
     private readonly float[] _window = new float[WindowSize];
     private readonly PitchSmoother _smoother = new(3);
@@ -30,6 +36,26 @@ public partial class MicTunerViewModel : BaseViewModel
     private int _lastRawMidi = int.MinValue;
     private long _lastDetectionMs;
     private bool _hasReading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SensitivityText))]
+    public partial double SensitivityDb { get; set; }
+
+    public string SensitivityText => $"{SensitivityDb:0} dBFS";
+
+    partial void OnSensitivityDbChanged(double value)
+    {
+        _silenceRms = Math.Pow(10, value / 20);
+        _preferences.SetDouble(SensitivityPreferenceKey, value);
+    }
+
+    [RelayCommand]
+    private void DecreaseSensitivity() =>
+        SensitivityDb = Math.Clamp(SensitivityDb - 1, MinSensitivityDb, MaxSensitivityDb);
+
+    [RelayCommand]
+    private void IncreaseSensitivity() =>
+        SensitivityDb = Math.Clamp(SensitivityDb + 1, MinSensitivityDb, MaxSensitivityDb);
 
     [ObservableProperty]
     public partial string Note { get; set; } = "--";
@@ -49,11 +75,15 @@ public partial class MicTunerViewModel : BaseViewModel
     public MicTunerViewModel(
         IPitchDetector pitchDetector,
         IAudioCaptureService audioCapture,
+        IPreferencesService preferences,
         ILogger<MicTunerViewModel> logger)
     {
         _pitchDetector = pitchDetector;
         _audioCapture = audioCapture;
         _logger = logger;
+        _preferences = preferences;
+
+        SensitivityDb = _preferences.GetDouble(SensitivityPreferenceKey, DefaultSensitivityDb);
     }
 
     public async Task StartListeningAsync()
@@ -123,7 +153,7 @@ public partial class MicTunerViewModel : BaseViewModel
         }
 
         var rms = Math.Sqrt(energy / WindowSize);
-        if (rms < SilenceRms)
+        if (rms < _silenceRms)
         {
             HoldOrClear();
             return;

@@ -48,6 +48,58 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Label
+                Text="{extensions:Translate TunerSensitivityText}"
+                FontSize="14"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+                <Label
+                    Grid.Column="0"
+                    Text="-60"
+                    FontSize="12"
+                    Opacity="0.5"
+                    VerticalOptions="Center" />
+                <Button
+                    Grid.Column="1"
+                    Text="‹"
+                    Command="{Binding DecreaseSensitivityCommand}"
+                    FontSize="20"
+                    WidthRequest="44"
+                    HeightRequest="44"
+                    Padding="0"
+                    VerticalOptions="Center" />
+                <Label
+                    Grid.Column="2"
+                    Text="{Binding SensitivityText}"
+                    FontSize="24"
+                    FontAttributes="Bold"
+                    HorizontalTextAlignment="Center"
+                    VerticalOptions="Center" />
+                <Button
+                    Grid.Column="3"
+                    Text="›"
+                    Command="{Binding IncreaseSensitivityCommand}"
+                    FontSize="20"
+                    WidthRequest="44"
+                    HeightRequest="44"
+                    Padding="0"
+                    VerticalOptions="Center" />
+                <Label
+                    Grid.Column="4"
+                    Text="-20"
+                    FontSize="12"
+                    Opacity="0.5"
+                    VerticalOptions="Center" />
+            </Grid>
+
+            <Label
+                Text="{extensions:Translate TunerSensitivityHintText}"
+                FontSize="11"
+                Opacity="0.5"
+                HorizontalTextAlignment="Center" />
+
         </VerticalStackLayout>
     </ScrollView>
 

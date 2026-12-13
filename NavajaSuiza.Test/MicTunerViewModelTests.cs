@@ -12,17 +12,22 @@ public class MicTunerViewModelTests
     private const int WindowSize = 8192;
 
     private readonly Mock<IAudioCaptureService> _captureMock = new();
+    private readonly Mock<IPreferencesService> _preferencesMock = new();
     private readonly Mock<ILogger<MicTunerViewModel>> _loggerMock = new();
 
-    private MicTunerViewModel CreateSut(Action<Action<short[], int>> onStarted)
+    private MicTunerViewModel CreateSut(Action<Action<short[], int>> onStarted, double sensitivityDb = -40)
     {
+        _preferencesMock
+            .Setup(p => p.GetDouble(MicTunerViewModel.SensitivityPreferenceKey, It.IsAny<double>()))
+            .Returns(sensitivityDb);
+
         _captureMock.Setup(c => c.StopAsync()).Returns(Task.CompletedTask);
         _captureMock
             .Setup(c => c.StartAsync(It.IsAny<int>(), It.IsAny<Action<short[], int>>()))
             .Callback<int, Action<short[], int>>((_, callback) => onStarted(callback))
             .ReturnsAsync(true);
 
-        return new MicTunerViewModel(new YinPitchDetector(), _captureMock.Object, _loggerMock.Object);
+        return new MicTunerViewModel(new YinPitchDetector(), _captureMock.Object, _preferencesMock.Object, _loggerMock.Object);
     }
 
     private static short[] Tone(double frequency, int count = WindowSize)
@@ -32,6 +37,46 @@ public class MicTunerViewModelTests
             samples[i] = (short)(0.5 * short.MaxValue * Math.Sin(2 * Math.PI * frequency * i / SampleRate));
 
         return samples;
+    }
+
+    [Fact]
+    public void Sensitivity_LoadsFromPreferences()
+    {
+        var sut = CreateSut(_ => { }, sensitivityDb: -55);
+
+        Assert.Equal(-55, sut.SensitivityDb);
+        Assert.Equal("-55 dBFS", sut.SensitivityText);
+    }
+
+    [Fact]
+    public void Sensitivity_Change_Persists()
+    {
+        var sut = CreateSut(_ => { });
+
+        sut.SensitivityDb = -30;
+
+        _preferencesMock.Verify(
+            p => p.SetDouble(MicTunerViewModel.SensitivityPreferenceKey, -30), Times.AtLeastOnce);
+    }
+
+    [Fact]
+    public void Sensitivity_Increase_AddsOne()
+    {
+        var sut = CreateSut(_ => { });
+
+        sut.IncreaseSensitivityCommand.Execute(null);
+
+        Assert.Equal(-39, sut.SensitivityDb);
+    }
+
+    [Fact]
+    public void Sensitivity_Decrease_ClampsAtMinimum()
+    {
+        var sut = CreateSut(_ => { }, sensitivityDb: -60);
+
+        sut.DecreaseSensitivityCommand.Execute(null);
+
+        Assert.Equal(-60, sut.SensitivityDb);
     }
 
     [Fact]

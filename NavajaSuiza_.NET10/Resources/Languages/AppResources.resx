@@ -327,6 +327,12 @@
   <data name="TunerPermissionDeniedText" xml:space="preserve">
     <value>Se necesita acceso al micrófono para usar el afinador.</value>
   </data>
+  <data name="TunerSensitivityText" xml:space="preserve">
+    <value>Sensibilidad</value>
+  </data>
+  <data name="TunerSensitivityHintText" xml:space="preserve">
+    <value>-40 dBFS recomendado; baja el valor para notas más suaves</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>
