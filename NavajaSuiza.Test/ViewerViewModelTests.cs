@@ -165,6 +165,16 @@ public class ViewerViewModelTests
     }
 
     [Fact]
+    public void PreparingBeforeViewModel_KeepsPreparingState()
+    {
+        _incoming.BeginPreparing("archivo.pdf");
+
+        var sut = CreateSut();
+
+        Assert.True(sut.IsPreparing);
+    }
+
+    [Fact]
     public void Preparing_HidesBothButtons()
     {
         var sut = CreateSut();

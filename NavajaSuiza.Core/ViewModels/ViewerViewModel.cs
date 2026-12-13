@@ -77,6 +77,10 @@ public partial class ViewerViewModel : BaseViewModel
             IsPreparing = !string.IsNullOrEmpty(fileName);
         };
 
+        // Si el aviso llegó antes de que existiera este ViewModel, se toma el estado actual.
+        if (incomingDocumentService.PreparingFileName is not null)
+            IsPreparing = true;
+
         // Documento recibido antes de que existiera esta página ("Abrir con").
         if (incomingDocumentService.Take() is string pending)
             _ = OpenAsync(pending);
