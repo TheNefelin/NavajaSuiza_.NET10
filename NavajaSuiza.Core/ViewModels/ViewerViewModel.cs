@@ -39,9 +39,11 @@ public partial class ViewerViewModel : BaseViewModel
     public partial bool IsTextMode { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyOpen))]
+    [NotifyPropertyChangedFor(nameof(IsBusyView))]
     [NotifyPropertyChangedFor(nameof(ShowFloatingOpen))]
     public partial bool IsConverting { get; set; }
+
+    public bool IsBusyView => IsConverting || IsRendering;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmptyOpen))]
@@ -49,6 +51,7 @@ public partial class ViewerViewModel : BaseViewModel
     public partial bool IsPreparing { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusyView))]
     [NotifyPropertyChangedFor(nameof(ShowFloatingOpen))]
     public partial bool IsRendering { get; set; }
 

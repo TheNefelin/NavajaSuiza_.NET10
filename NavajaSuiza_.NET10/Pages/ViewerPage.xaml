@@ -50,18 +50,19 @@
             HeightRequest="44" />
 
         <VerticalStackLayout
-            IsVisible="{Binding IsConverting}"
+            IsVisible="{Binding IsBusyView}"
             Spacing="12"
             HorizontalOptions="Center"
             VerticalOptions="Center">
             <ActivityIndicator
-                IsRunning="{Binding IsConverting}"
+                IsRunning="{Binding IsBusyView}"
                 Color="{StaticResource MyAccentBlue}"
                 HeightRequest="48"
                 WidthRequest="48"
                 HorizontalOptions="Center" />
             <Label
                 Text="{extensions:Translate PdfReaderConvertingText}"
+                IsVisible="{Binding IsConverting}"
                 FontAttributes="Bold"
                 HorizontalOptions="Center" />
         </VerticalStackLayout>
