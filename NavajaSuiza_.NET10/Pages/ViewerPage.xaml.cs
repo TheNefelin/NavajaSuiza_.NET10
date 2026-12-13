@@ -52,6 +52,8 @@ public partial class ViewerPage : ContentPage
 
         _pdfViewer = new SfPdfViewer { BindingContext = _viewModel };
         _pdfViewer.SetBinding(SfPdfViewer.DocumentSourceProperty, nameof(ViewerViewModel.DocumentStream));
+        _pdfViewer.DocumentLoaded += (_, _) => _viewModel.MarkDocumentRendered();
+        _pdfViewer.DocumentLoadFailed += (_, _) => _viewModel.MarkDocumentLoadFailed();
         PdfHost.Content = _pdfViewer;
     }
 }

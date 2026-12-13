@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -48,6 +49,10 @@ public partial class ViewerViewModel : BaseViewModel
     public partial bool IsPreparing { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFloatingOpen))]
+    public partial bool IsRendering { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorMessage { get; set; } = string.Empty;
 
@@ -55,7 +60,7 @@ public partial class ViewerViewModel : BaseViewModel
 
     public bool ShowEmptyOpen => !HasDocument && !IsConverting && !IsPreparing;
 
-    public bool ShowFloatingOpen => HasDocument && !IsConverting && !IsPreparing;
+    public bool ShowFloatingOpen => HasDocument && !IsConverting && !IsPreparing && !IsRendering;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
@@ -107,15 +112,20 @@ public partial class ViewerViewModel : BaseViewModel
     public async Task OpenAsync(string path)
     {
         var generation = ++_openGeneration;
+        var stopwatch = Stopwatch.StartNew();
 
         try
         {
+            _logger.LogInformation("Visor: preparando {FileName}", Path.GetFileName(path));
+
             ErrorMessage = string.Empty;
             IsPreparing = false;
             IsConverting = false;
             UnloadDocument();
 
             var documentType = DocumentTypeDetector.Detect(path);
+            _logger.LogInformation("Visor: tipo {DocumentType} ({Ms} ms)", documentType, stopwatch.ElapsedMilliseconds);
+
             switch (documentType)
             {
                 case DocumentType.Text:
@@ -123,6 +133,7 @@ public partial class ViewerViewModel : BaseViewModel
                     break;
 
                 case DocumentType.Pdf:
+                    IsRendering = true;
                     DocumentStream = File.OpenRead(path);
                     IsTextMode = false;
                     HasDocument = true;
@@ -137,16 +148,19 @@ public partial class ViewerViewModel : BaseViewModel
                     try
                     {
                         var stream = await _converter.ConvertToPdfAsync(documentType, path);
+                        _logger.LogInformation("Visor: conversion lista ({Ms} ms)", stopwatch.ElapsedMilliseconds);
 
                         // Si mientras convertíamos se abrió otro documento, este resultado se descarta.
                         if (generation != _openGeneration)
                         {
+                            _logger.LogInformation("Visor: resultado descartado (se abrió otro documento)");
                             stream.Dispose();
                             return;
                         }
 
                         DocumentStream = stream;
                         IsTextMode = false;
+                        IsRendering = true;
                         HasDocument = true;
                     }
                     finally
@@ -162,12 +176,28 @@ public partial class ViewerViewModel : BaseViewModel
                     ErrorMessage = _languageService.GetString("PdfReaderOpenErrorText");
                     break;
             }
+
+            _logger.LogInformation("Visor: documento listo ({Ms} ms)", stopwatch.ElapsedMilliseconds);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al abrir el documento {Path}", path);
             ErrorMessage = _languageService.GetString("PdfReaderOpenErrorText");
         }
+    }
+
+    partial void OnIsPreparingChanged(bool value) =>
+        _logger.LogInformation("Visor: preparando={Value}", value);
+
+    partial void OnIsConvertingChanged(bool value) =>
+        _logger.LogInformation("Visor: convirtiendo={Value}", value);
+
+    public void MarkDocumentRendered() => IsRendering = false;
+
+    public void MarkDocumentLoadFailed()
+    {
+        IsRendering = false;
+        ErrorMessage = _languageService.GetString("PdfReaderOpenErrorText");
     }
 
     public void UnloadDocument()
@@ -177,6 +207,7 @@ public partial class ViewerViewModel : BaseViewModel
         TextContent = string.Empty;
         HasDocument = false;
         IsTextMode = false;
+        IsRendering = false;
     }
 
     private async Task LoadTextAsync(string path)

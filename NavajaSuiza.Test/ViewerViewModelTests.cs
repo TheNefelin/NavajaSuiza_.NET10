@@ -165,6 +165,30 @@ public class ViewerViewModelTests
     }
 
     [Fact]
+    public async Task OpenAsync_Pdf_HidesFloatingButtonUntilRendered()
+    {
+        var path = CreateTempFile(".pdf", "%PDF-1.7");
+        var sut = CreateSut();
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsRendering);
+            Assert.False(sut.ShowFloatingOpen);
+
+            sut.MarkDocumentRendered();
+
+            Assert.True(sut.ShowFloatingOpen);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void PreparingBeforeViewModel_KeepsPreparingState()
     {
         _incoming.BeginPreparing("archivo.pdf");

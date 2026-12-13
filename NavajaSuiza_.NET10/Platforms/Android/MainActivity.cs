@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
@@ -80,6 +81,9 @@ public class MainActivity : MauiAppCompatActivity
             return;
 
         var incoming = services.GetRequiredService<IncomingDocumentService>();
+        var logger = services.GetService<ILoggerFactory>()?.CreateLogger("MainActivity");
+
+        logger?.LogInformation("Abrir con: intent {Action} data={Uri}", Intent?.Action, uri);
 
         // Primero la pestaña Visor: el menú no debe verse mientras se prepara el archivo.
         try
@@ -89,19 +93,22 @@ public class MainActivity : MauiAppCompatActivity
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"No se pudo abrir la pestaña Visor: {ex.Message}");
+            logger?.LogWarning(ex, "Abrir con: no se pudo abrir la pestaña Visor");
         }
 
         var fileName = ResolveFileName(uri);
         incoming.BeginPreparing(fileName);
+        logger?.LogInformation("Abrir con: preparando {FileName}", fileName);
 
         var path = Path.Combine(FileSystem.CacheDirectory, fileName);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
         try
         {
             using var input = ContentResolver?.OpenInputStream(uri);
             if (input is null)
             {
+                logger?.LogWarning("Abrir con: no se pudo abrir el stream de {FileName}", fileName);
                 incoming.BeginPreparing(string.Empty);
                 return;
             }
@@ -111,17 +118,19 @@ public class MainActivity : MauiAppCompatActivity
             {
                 output.Dispose();
                 File.Delete(path);
+                logger?.LogWarning("Abrir con: archivo mayor al límite, {FileName}", fileName);
                 incoming.BeginPreparing(string.Empty);
                 return;
             }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"No se pudo copiar el archivo entrante: {ex.Message}");
+            logger?.LogWarning(ex, "Abrir con: copia fallida {FileName}", fileName);
             incoming.BeginPreparing(string.Empty);
             return;
         }
 
+        logger?.LogInformation("Abrir con: copia {Ms} ms", stopwatch.ElapsedMilliseconds);
         incoming.Set(path);
     }
 
