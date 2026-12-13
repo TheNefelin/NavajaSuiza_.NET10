@@ -114,6 +114,7 @@ Además del afinador de referencia, la app incluye un afinador que **escucha** t
 
 - El audio se procesa en el dispositivo: no se guarda ni se envía.
 - Si no detecta el instrumento, toca más fuerte o acércate al micrófono.
+- Ajusta la **sensibilidad** con las flechas ‹ › si no detecta notas suaves (−40 dBFS recomendado; más negativo = más sensible).
 - La nota se muestra con su octava (por ejemplo E2, A2, G3).
 
 ---
