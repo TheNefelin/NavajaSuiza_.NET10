@@ -404,7 +404,7 @@ Todos los servicios están registrados en `MauiProgram.cs` e inyectados por DI.
 
 ### 6.6 Afinador por micrófono (`MicTunerPage`)
 - Detecta la nota real que suena por el micrófono (cromático, ~30–1500 Hz): YIN con autocorrelación vía FFT (`Fft`, `YinPitchDetector`), mapeo a nota + cents (`NoteMapper`) y mediana deslizante (`PitchSmoother`).
-- `MicTunerViewModel`: anillo de 8192 muestras, hop 2048, gate por RMS (`SilenceRms` = 0.01), claridad mínima (`MinClarity` = 0.5), zona muerta (`CentsDeadZone` = 3), retención de 100 ms y publicación a UI vía `SynchronizationContext`.
+- `MicTunerViewModel`: anillo de 8192 muestras, hop 2048, gate por RMS derivado de `SensitivityDb` (−40 dBFS por defecto, ajustable con ‹ › y persistido vía `IPreferencesService`), claridad mínima (`MinClarity` = 0.5), zona muerta (`CentsDeadZone` = 3), retención de 100 ms y publicación a UI vía `SynchronizationContext`.
 - Captura en Android con `AudioRecordCaptureService` (`AudioRecord` mono PCM16, `Unprocessed` con fallback a `Mic`, serializado con `SemaphoreSlim`), permiso `RECORD_AUDIO`; auto-inicio al entrar y vuelta atrás si se rechaza.
 - La aguja (`TunerGaugeView`) anima el movimiento y el color por cents sale de `TuningState` vía `TunerPalette`.
 - Es adicional al afinador de referencia por instrumentos (`TunerPage`), que **emite** audio; este **escucha**.

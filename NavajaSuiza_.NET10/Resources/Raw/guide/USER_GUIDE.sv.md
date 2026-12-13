@@ -106,6 +106,7 @@ Förutom referensstämmaren har appen en stämmare som **lyssnar** på ditt inst
 
 - Ljudet bearbetas på enheten: det sparas inte och skickas inte.
 - Om instrumentet inte identifieras, knäpp hårdare eller flytta dig närmare mikrofonen.
+- Justera **känsligheten** med pilarna ‹ › om svaga toner inte identifieras (−40 dBFS rekommenderas; mer negativt = känsligare).
 - Tonen visas med sin oktav (till exempel E2, A2, G3).
 
 ---

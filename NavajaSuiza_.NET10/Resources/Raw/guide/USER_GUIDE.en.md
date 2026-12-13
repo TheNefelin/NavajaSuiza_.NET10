@@ -106,6 +106,7 @@ Besides the reference tuner, the app includes a tuner that **listens** to your i
 
 - Audio is processed on the device: it is not stored or sent.
 - If your instrument is not detected, pluck harder or move closer to the microphone.
+- Adjust the **sensitivity** with the ‹ › arrows if quiet notes are not detected (−40 dBFS recommended; more negative = more sensitive).
 - The note is shown with its octave (for example E2, A2, G3).
 
 ---
