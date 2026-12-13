@@ -222,10 +222,15 @@ public partial class ViewerViewModel : BaseViewModel
     partial void OnIsConvertingChanged(bool value) =>
         _logger.LogInformation("Visor: convirtiendo={Value}", value);
 
-    public void MarkDocumentRendered() => IsRendering = false;
+    public void MarkDocumentRendered()
+    {
+        _logger.LogInformation("Visor: render completo");
+        IsRendering = false;
+    }
 
     public void MarkDocumentLoadFailed()
     {
+        _logger.LogWarning("Visor: render fallido");
         IsRendering = false;
         ErrorMessage = _languageService.GetString("PdfReaderOpenErrorText");
     }
