@@ -125,6 +125,7 @@ public static class MauiProgram
             .AddTransient<ViewerViewModel>()
             .AddSingleton<ViewerPage>()
             .AddSingleton<IncomingDocumentService>()
+            .AddSingleton<IDocumentCache, FileDocumentCache>()
             .AddTransient<IPitchDetector, YinPitchDetector>()
             .AddSingleton<IAudioCaptureService, AudioRecordCaptureService>()
             .AddTransient<InstrumentViolinViewModel>()

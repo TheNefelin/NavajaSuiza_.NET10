@@ -883,6 +883,9 @@ Pendiente de definir: ¿conteo solo en primer plano o en segundo plano/cerrada?;
 
 Entregado (pestaña Visor):
 - **Visor propio en la pestaña "Visor"** (`AppShell`: Menú · Visor · Acerca de). `ViewerPage` + `ViewerViewModel` (Core): lupa "Abrir archivo" (`IFilePickerService`), muestra PDF (`SfPdfViewer`), texto (Editor) u Office/CSV convertido (`IDocumentPdfConverter`) con overlay; sin nombre de archivo. El `SfPdfViewer` se crea de forma diferida (solo cuando hay documento) para que la pestaña vacía abra rápido.
+- **Caché de conversiones**: `IDocumentCache` (Core) + `DocumentCacheKey` (SHA-256 del contenido) + `FileDocumentCache` (MAUI; directorio de caché del sistema, tope 25 MB, 7 días, desalojo LRU). `ViewerViewModel` consulta antes de convertir Office/CSV y guarda el PDF resultante. Medido en A11: la segunda apertura del mismo Excel pasó de ~62 s a ~0,3 s.
+- **Estado de render**: `IsRendering` se activa al entregar el stream y se apaga con `SfPdfViewer.DocumentLoaded` (o `DocumentLoadFailed`, que muestra error); `IsBusyView` mantiene el spinner durante conversión y render. La lupa aparece solo con el documento cargado.
+- **Tiempos medidos (A11, Release)**: carga de PDF en el visor 6–10 s; conversión XLSX ~62 s; copia de un archivo entrante 1–2 s.
 - **"Abrir con"**: `MainActivity` declara `IntentFilter` `ACTION_VIEW` (PDF/DOC/DOCX/XLS/XLSX/CSV/texto), copia el `content://` a caché (límite 50 MB, nombre saneado) y lo entrega a `IncomingDocumentService`; luego navega a `//ViewerPage`. En una recreación se ignora el intent (`savedInstanceState`).
 - **Visor anterior eliminado**: `PdfReaderPage`, `PdfReaderViewModel`, `PdfReaderPayload`, su botón del menú, el overlay de conversión y sus tests. `TextReaderPage` se mantiene (lo usa el diagnóstico de Acerca de).
 

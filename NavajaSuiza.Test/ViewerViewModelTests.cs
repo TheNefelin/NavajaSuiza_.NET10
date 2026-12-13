@@ -14,6 +14,7 @@ public class ViewerViewModelTests
     private readonly Mock<IDocumentPdfConverter> _converterMock = new();
     private readonly Mock<ILanguageService> _languageMock = new();
     private readonly Mock<ILogger<ViewerViewModel>> _loggerMock = new();
+    private readonly Mock<IDocumentCache> _cacheMock = new();
     private readonly IncomingDocumentService _incoming = new();
 
     private ViewerViewModel CreateSut()
@@ -24,6 +25,7 @@ public class ViewerViewModelTests
             _converterMock.Object,
             _languageMock.Object,
             _incoming,
+            _cacheMock.Object,
             _loggerMock.Object);
     }
 
@@ -56,6 +58,52 @@ public class ViewerViewModelTests
             Assert.True(sut.HasDocument);
             Assert.True(sut.IsPdfMode);
             Assert.NotNull(sut.DocumentStream);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Office_WhenCached_UsesCachedPdfWithoutConverting()
+    {
+        var path = CreateTempDocx();
+        using var cached = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+        var sut = CreateSut();
+        _cacheMock.Setup(c => c.TryGet(It.IsAny<string>())).Returns(cached);
+
+        try
+        {
+            await sut.OpenAsync(path);
+
+            _converterMock.Verify(
+                c => c.ConvertToPdfAsync(It.IsAny<DocumentType>(), It.IsAny<string>()), Times.Never);
+            Assert.True(sut.HasDocument);
+            Assert.Same(cached, sut.DocumentStream);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Office_WhenNotCached_StoresConversion()
+    {
+        var path = CreateTempDocx();
+        var sut = CreateSut();
+        _converterMock
+            .Setup(c => c.ConvertToPdfAsync(DocumentType.Docx, path))
+            .ReturnsAsync(new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 }));
+
+        try
+        {
+            await sut.OpenAsync(path);
+
+            _cacheMock.Verify(c => c.Store(It.IsAny<string>(), It.Is<byte[]>(b => b.Length == 4)), Times.Once);
         }
         finally
         {
@@ -162,6 +210,18 @@ public class ViewerViewModelTests
             File.Delete(excel);
             File.Delete(pdf);
         }
+    }
+
+    [Fact]
+    public void Converting_RaisesShowEmptyOpenChanged()
+    {
+        var sut = CreateSut();
+        var raised = new List<string?>();
+        sut.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        sut.IsConverting = true;
+
+        Assert.Contains(nameof(ViewerViewModel.ShowEmptyOpen), raised);
     }
 
     [Fact]

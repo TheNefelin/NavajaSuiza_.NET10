@@ -20,6 +20,7 @@ public partial class ViewerViewModel : BaseViewModel
     private readonly IDocumentPdfConverter _converter;
     private readonly ILanguageService _languageService;
     private readonly ILogger<ViewerViewModel> _logger;
+    private readonly IDocumentCache _cache;
     private int _openGeneration;
 
     [ObservableProperty]
@@ -40,6 +41,7 @@ public partial class ViewerViewModel : BaseViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusyView))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyOpen))]
     [NotifyPropertyChangedFor(nameof(ShowFloatingOpen))]
     public partial bool IsConverting { get; set; }
 
@@ -72,12 +74,14 @@ public partial class ViewerViewModel : BaseViewModel
         IDocumentPdfConverter converter,
         ILanguageService languageService,
         IncomingDocumentService incomingDocumentService,
+        IDocumentCache cache,
         ILogger<ViewerViewModel> logger)
     {
         _filePickerService = filePickerService;
         _converter = converter;
         _languageService = languageService;
         _logger = logger;
+        _cache = cache;
 
         incomingDocumentService.DocumentReceived += path => _ = OpenAsync(path);
         incomingDocumentService.DocumentPreparing += fileName =>
@@ -150,21 +154,44 @@ public partial class ViewerViewModel : BaseViewModel
                     IsConverting = true;
                     try
                     {
-                        var stream = await _converter.ConvertToPdfAsync(documentType, path);
-                        _logger.LogInformation("Visor: conversion lista ({Ms} ms)", stopwatch.ElapsedMilliseconds);
+                        var cacheKey = DocumentCacheKey.ForFile(path);
+                        var cached = _cache.TryGet(cacheKey);
 
-                        // Si mientras convertíamos se abrió otro documento, este resultado se descarta.
-                        if (generation != _openGeneration)
+                        if (cached is not null)
                         {
-                            _logger.LogInformation("Visor: resultado descartado (se abrió otro documento)");
-                            stream.Dispose();
-                            return;
+                            _logger.LogInformation("Visor: cache reutilizado ({Ms} ms)", stopwatch.ElapsedMilliseconds);
+                            DocumentStream = cached;
+                            IsTextMode = false;
+                            IsRendering = true;
+                            HasDocument = true;
                         }
+                        else
+                        {
+                            var stream = await _converter.ConvertToPdfAsync(documentType, path);
+                            _logger.LogInformation("Visor: conversion lista ({Ms} ms)", stopwatch.ElapsedMilliseconds);
 
-                        DocumentStream = stream;
-                        IsTextMode = false;
-                        IsRendering = true;
-                        HasDocument = true;
+                            // Si mientras convertíamos se abrió otro documento, este resultado se descarta.
+                            if (generation != _openGeneration)
+                            {
+                                _logger.LogInformation("Visor: resultado descartado (se abrió otro documento)");
+                                stream.Dispose();
+                                return;
+                            }
+
+                            // Se guarda para que reabrir el mismo documento sea instantáneo.
+                            var position = stream.Position;
+                            using (var buffer = new MemoryStream())
+                            {
+                                await stream.CopyToAsync(buffer);
+                                stream.Position = position;
+                                _cache.Store(cacheKey, buffer.ToArray());
+                            }
+
+                            DocumentStream = stream;
+                            IsTextMode = false;
+                            IsRendering = true;
+                            HasDocument = true;
+                        }
                     }
                     finally
                     {
