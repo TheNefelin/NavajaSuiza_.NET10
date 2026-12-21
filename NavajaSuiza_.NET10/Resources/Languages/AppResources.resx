@@ -333,6 +333,45 @@
   <data name="TunerSensitivityHintText" xml:space="preserve">
     <value>-40 dBFS recomendado; baja el valor para notas más suaves</value>
   </data>
+  <data name="TotpText" xml:space="preserve">
+    <value>Códigos 2FA</value>
+  </data>
+  <data name="TotpEmptyText" xml:space="preserve">
+    <value>Aún no hay cuentas. Agrega una con el botón de abajo.</value>
+  </data>
+  <data name="TotpAddText" xml:space="preserve">
+    <value>Agregar cuenta</value>
+  </data>
+  <data name="TotpAddIssuerPromptText" xml:space="preserve">
+    <value>Servicio (ej. GitHub)</value>
+  </data>
+  <data name="TotpAddAccountPromptText" xml:space="preserve">
+    <value>Cuenta (ej. correo)</value>
+  </data>
+  <data name="TotpAddSecretPromptText" xml:space="preserve">
+    <value>Secreto (Base32)</value>
+  </data>
+  <data name="TotpDeleteTitleText" xml:space="preserve">
+    <value>Eliminar cuenta</value>
+  </data>
+  <data name="TotpDeleteConfirmationText" xml:space="preserve">
+    <value>¿Eliminar esta cuenta 2FA?</value>
+  </data>
+  <data name="TotpErrorTitleText" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="TotpErrorLoadText" xml:space="preserve">
+    <value>No se pudieron cargar las cuentas 2FA.</value>
+  </data>
+  <data name="TotpInvalidSecretText" xml:space="preserve">
+    <value>El secreto no es Base32 válido.</value>
+  </data>
+  <data name="TotpPastePromptText" xml:space="preserve">
+    <value>Pega el otpauth:// o el secreto (Base32)</value>
+  </data>
+  <data name="TotpQrInvalidText" xml:space="preserve">
+    <value>No se pudo leer el código QR.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>

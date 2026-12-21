@@ -116,6 +116,9 @@ public partial class MenuViewModel : BaseViewModel
     private async Task NavigateToMicTuner() => await _navigationService.PushAsync("MicTunerPage");
 
     [RelayCommand]
+    private async Task NavigateToTotp() => await _navigationService.PushAsync("TotpPage");
+
+    [RelayCommand]
     private async Task NavigateToMetronome() => await _navigationService.PushAsync("MetronomePage");
 
     [RelayCommand]

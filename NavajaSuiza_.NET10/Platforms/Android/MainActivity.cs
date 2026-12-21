@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
+using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Services;
 
 namespace NavajaSuiza_.NET10;
@@ -23,6 +24,7 @@ namespace NavajaSuiza_.NET10;
 [IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault, Intent.CategoryOpenable }, DataScheme = "content", DataMimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
 [IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault, Intent.CategoryOpenable }, DataScheme = "content", DataMimeType = "text/csv")]
 [IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault, Intent.CategoryOpenable }, DataScheme = "content", DataMimeType = "text/plain")]
+[IntentFilter(new[] { Intent.ActionView }, Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable }, DataScheme = "otpauth")]
 public class MainActivity : MauiAppCompatActivity
 {
     private const long MaxIncomingBytes = 50 * 1024 * 1024;
@@ -54,7 +56,7 @@ public class MainActivity : MauiAppCompatActivity
         var shell = Shell.Current;
         if (shell is null || shell.IsLoaded)
         {
-            _ = ForwardAsync(uri);
+            _ = HandleUriAsync(uri);
             return;
         }
 
@@ -67,10 +69,55 @@ public class MainActivity : MauiAppCompatActivity
         {
             shell.Loaded -= OnLoaded;
             _shellHookAttached = false;
-            _ = ForwardAsync(uri);
+            _ = HandleUriAsync(uri);
         }
 
         shell.Loaded += OnLoaded;
+    }
+
+    private async Task HandleUriAsync(global::Android.Net.Uri uri)
+    {
+        // Un QR de 2FA llega como otpauth://totp/... desde la cámara u otra app.
+        if (string.Equals(uri.Scheme, "otpauth", StringComparison.OrdinalIgnoreCase))
+        {
+            await AddTotpAsync(uri.ToString());
+            return;
+        }
+
+        await ForwardAsync(uri);
+    }
+
+    private async Task AddTotpAsync(string otpauth)
+    {
+        var services = IPlatformApplication.Current?.Services;
+        if (services is null)
+            return;
+
+        var navigation = services.GetRequiredService<INavigationService>();
+        var language = services.GetRequiredService<ILanguageService>();
+
+        try
+        {
+            if (!OtpauthUri.TryParse(otpauth, out var account))
+            {
+                await navigation.DisplayAlertAsync(
+                    string.Empty,
+                    language.GetString("TotpQrInvalidText"),
+                    language.GetString("CommonOkText"));
+                return;
+            }
+
+            await services.GetRequiredService<ITotpAccountRepository>().AddAsync(account);
+            await navigation.PushAsync("TotpPage");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"No se pudo agregar la cuenta 2FA: {ex.Message}");
+            await navigation.DisplayAlertAsync(
+                string.Empty,
+                language.GetString("TotpQrInvalidText"),
+                language.GetString("CommonOkText"));
+        }
     }
 
     /// <summary>Navega a la pestaña Visor, copia el archivo entrante a caché y se lo entrega.</summary>

@@ -1,0 +1,199 @@
+using Microsoft.Extensions.Logging;
+using Moq;
+using NavajaSuiza.Core.Interfaces;
+using NavajaSuiza.Core.Models;
+using NavajaSuiza.Core.ViewModels;
+
+namespace NavajaSuiza.Test;
+
+public class TotpViewModelTests
+{
+    private sealed class FakeRepository : ITotpAccountRepository
+    {
+        public List<TotpAccount> Accounts { get; } = [];
+
+        public Task<List<TotpAccount>> GetAllAsync() => Task.FromResult(Accounts.ToList());
+
+        public Task AddAsync(TotpAccount account)
+        {
+            Accounts.Add(account);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(TotpAccount account)
+        {
+            Accounts.Remove(account);
+            return Task.CompletedTask;
+        }
+    }
+
+    private readonly FakeRepository _repository = new();
+    private readonly Mock<INavigationService> _navigationMock = new();
+    private readonly Mock<ILanguageService> _languageMock = new();
+    private readonly Mock<ILogger<TotpViewModel>> _loggerMock = new();
+
+    private TotpViewModel CreateSut()
+    {
+        _languageMock.Setup(s => s.GetString(It.IsAny<string>())).Returns("msg");
+        return new TotpViewModel(_repository, _navigationMock.Object, _languageMock.Object, _loggerMock.Object);
+    }
+
+    private static TotpAccount Account(string issuer = "GitHub") => new()
+    {
+        Issuer = issuer,
+        AccountName = "dev@example.com",
+        Secret = "JBSWY3DPEHPK3PXP"
+    };
+
+    [Fact]
+    public async Task AddAsync_SecretThatDecodesToNothing_AlertsAndDoesNotSave()
+    {
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            await sut.AddAsync("Zoho", "yo@example.com", "A");
+
+            Assert.Empty(_repository.Accounts);
+            _navigationMock.Verify(
+                n => n.DisplayAlertAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
+                Times.Once);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task OnAppearing_WithBrokenAccount_StillLoadsTheValidOnes()
+    {
+        _repository.Accounts.Add(new TotpAccount { Issuer = "Roto", Secret = "A" });
+        _repository.Accounts.Add(Account());
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            Assert.Equal(2, sut.Accounts.Count);
+            Assert.Equal("------", sut.Accounts[0].Code);
+            Assert.Equal(6, sut.Accounts[1].Code.Length);
+            Assert.InRange(sut.Accounts[1].Progress, 0, 1);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task OnAppearing_LoadsAccountsAndGeneratesCodes()
+    {
+        _repository.Accounts.Add(Account());
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            var item = Assert.Single(sut.Accounts);
+            Assert.True(sut.HasAccounts);
+            Assert.Equal(6, item.Code.Length);
+            Assert.InRange(item.SecondsRemaining, 1, 30);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task AddAsync_ValidSecret_SavesAndReloads()
+    {
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            await sut.AddAsync("Zoho", "yo@example.com", "JBSWY3DPEHPK3PXP");
+
+            Assert.Single(_repository.Accounts);
+            Assert.Single(sut.Accounts);
+            Assert.Equal("Zoho", _repository.Accounts[0].Issuer);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task AddAsync_InvalidSecret_AlertsAndDoesNotSave()
+    {
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            await sut.AddAsync("Zoho", "yo@example.com", "MZXW6$TB");
+
+            Assert.Empty(_repository.Accounts);
+            _navigationMock.Verify(
+                n => n.DisplayAlertAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
+                Times.Once);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task Delete_WhenConfirmed_RemovesAccount()
+    {
+        _repository.Accounts.Add(Account());
+        _navigationMock
+            .Setup(n => n.DisplayAlertConfirmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(true);
+
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+            var item = sut.Accounts[0];
+
+            await sut.DeleteCommand.ExecuteAsync(item);
+
+            Assert.Empty(_repository.Accounts);
+            Assert.Empty(sut.Accounts);
+            Assert.False(sut.HasAccounts);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task Delete_WhenCancelled_KeepsAccount()
+    {
+        _repository.Accounts.Add(Account());
+        _navigationMock
+            .Setup(n => n.DisplayAlertConfirmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(false);
+
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            await sut.DeleteCommand.ExecuteAsync(sut.Accounts[0]);
+
+            Assert.Single(_repository.Accounts);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+}

@@ -333,6 +333,45 @@
   <data name="TunerSensitivityHintText" xml:space="preserve">
     <value>-40 dBFS rekommenderas; sänk för svagare toner</value>
   </data>
+  <data name="TotpText" xml:space="preserve">
+    <value>2FA-koder</value>
+  </data>
+  <data name="TotpEmptyText" xml:space="preserve">
+    <value>Inga konton ännu. Lägg till ett med knappen nedan.</value>
+  </data>
+  <data name="TotpAddText" xml:space="preserve">
+    <value>Lägg till konto</value>
+  </data>
+  <data name="TotpAddIssuerPromptText" xml:space="preserve">
+    <value>Tjänst (t.ex. GitHub)</value>
+  </data>
+  <data name="TotpAddAccountPromptText" xml:space="preserve">
+    <value>Konto (t.ex. e-post)</value>
+  </data>
+  <data name="TotpAddSecretPromptText" xml:space="preserve">
+    <value>Hemlighet (Base32)</value>
+  </data>
+  <data name="TotpDeleteTitleText" xml:space="preserve">
+    <value>Ta bort konto</value>
+  </data>
+  <data name="TotpDeleteConfirmationText" xml:space="preserve">
+    <value>Ta bort detta 2FA-konto?</value>
+  </data>
+  <data name="TotpErrorTitleText" xml:space="preserve">
+    <value>Fel</value>
+  </data>
+  <data name="TotpErrorLoadText" xml:space="preserve">
+    <value>Det gick inte att ladda 2FA-kontona.</value>
+  </data>
+  <data name="TotpInvalidSecretText" xml:space="preserve">
+    <value>Hemligheten är inte giltig Base32.</value>
+  </data>
+  <data name="TotpPastePromptText" xml:space="preserve">
+    <value>Klistra in otpauth:// eller hemligheten (Base32)</value>
+  </data>
+  <data name="TotpQrInvalidText" xml:space="preserve">
+    <value>Det gick inte att läsa QR-koden.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>
