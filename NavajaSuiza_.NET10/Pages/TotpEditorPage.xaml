@@ -12,7 +12,7 @@
 
             <Entry Text="{Binding Issuer}" Placeholder="{extensions:Translate TotpAddIssuerPromptText}" />
             <Entry Text="{Binding AccountName}" Placeholder="{extensions:Translate TotpAddAccountPromptText}" />
-            <Entry Text="{Binding Secret}" Placeholder="{extensions:Translate TotpAddSecretPromptText}" IsPassword="True" />
+            <Entry Text="{Binding Secret}" Placeholder="{extensions:Translate TotpAddSecretPromptText}" />
 
             <Border Padding="16"
                     StrokeShape="Rectangle"

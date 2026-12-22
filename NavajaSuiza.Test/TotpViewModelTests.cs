@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
+using NavajaSuiza.Core.Services;
 using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza.Test;
@@ -65,7 +66,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 
@@ -86,7 +87,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 
@@ -106,8 +107,59 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
+    }
+
+    [Fact]
+    public async Task CreateBackup_WithAccounts_CanBeRestored()
+    {
+        _repository.Accounts.Add(Account());
+        var sut = CreateSut();
+        await sut.OnAppearingAsync();
+
+        var backup = sut.CreateBackup("clave-segura");
+
+        Assert.NotNull(backup);
+        Assert.True(TotpBackup.TryDecrypt(backup!, "clave-segura", out var restored));
+        Assert.Single(restored);
+    }
+
+    [Fact]
+    public void CreateBackup_WithoutAccounts_ReturnsNull()
+    {
+        var sut = CreateSut();
+
+        Assert.Null(sut.CreateBackup("clave-segura"));
+    }
+
+    [Fact]
+    public async Task ImportAsync_RestoresAccounts()
+    {
+        var backup = TotpBackup.Encrypt(
+            new[]
+            {
+                Account("GitHub"),
+                new TotpAccount { Issuer = "Zoho", AccountName = "otro", Secret = "MZXW6YTBOI======" }
+            },
+            "clave-segura");
+
+        var sut = CreateSut();
+
+        var added = await sut.ImportAsync(backup, "clave-segura");
+
+        Assert.Equal(2, added);
+        Assert.Equal(2, _repository.Accounts.Count);
+    }
+
+    [Fact]
+    public async Task ImportAsync_WithWrongPassword_ReturnsMinusOne()
+    {
+        var backup = TotpBackup.Encrypt(new[] { Account() }, "clave-segura");
+        var sut = CreateSut();
+
+        Assert.Equal(-1, await sut.ImportAsync(backup, "otra"));
+        Assert.Empty(_repository.Accounts);
     }
 
     [Fact]
@@ -129,7 +181,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 
@@ -149,7 +201,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 
@@ -170,7 +222,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 
@@ -196,7 +248,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 
@@ -219,7 +271,7 @@ public class TotpViewModelTests
         }
         finally
         {
-            sut.OnDisappearing();
+            sut.Refresh();
         }
     }
 }

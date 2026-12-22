@@ -367,3 +367,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# agent-baseline: respaldos de instalacion
+.baseline-backup/
+
+# agent-baseline: adaptadores de descubrimiento (generados)
+.agents/skills/
+.clinerules/
+.claude/skills/
+.kilocode/

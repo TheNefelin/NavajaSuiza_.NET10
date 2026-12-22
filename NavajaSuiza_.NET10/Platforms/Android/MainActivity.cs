@@ -107,12 +107,13 @@ public class MainActivity : MauiAppCompatActivity
                 return;
             }
 
-            await services.GetRequiredService<ITotpAccountRepository>().AddAsync(account);
+            // Primero la lista: al guardar o cancelar el formulario se vuelve a ella.
             await navigation.PushAsync("TotpPage");
+            await navigation.PushAsync("TotpEditorPage", account);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"No se pudo agregar la cuenta 2FA: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"No se pudo abrir la cuenta 2FA: {ex.Message}");
             await navigation.DisplayAlertAsync(
                 string.Empty,
                 language.GetString("TotpQrInvalidText"),

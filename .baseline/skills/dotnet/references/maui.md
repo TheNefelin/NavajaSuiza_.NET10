@@ -1,449 +1,6 @@
-# SKILL: .NET (C#) — Patrón Senior (transversal)
+# MAUI (clientes .NET multiplataforma)
 
-Guía de referencia para construir APIs REST en **.NET (ASP.NET Core) + Dapper + SQL Server** siguiendo una arquitectura y convenciones senior validadas en producción (`WebApiCore`, Clean Architecture). Es **transversal**: los ejemplos son genéricos (auth, CRUD, manejo de errores, configuración) y aplican a cualquier dominio. Cubre también buenas prácticas para clientes **MAUI** (MVVM) porque comparten las mismas reglas de C#, seguridad y testing.
-
-Este archivo es un **skill**: se lee para replicar el patrón en cualquier proyecto .NET nuevo. No es una receta dogmática; es la lista de decisiones que convierten un CRUD simple en un backend mantenible, seguro y desplegable.
-
----
-
-## 1. ¿Por qué este patrón es SENIOR?
-
-Porque resuelve los problemas que matan a las APIs .NET cuando crecen, con decisiones **justificadas**, no por moda:
-
-| Decisión | Problema que resuelve |
-|----------|----------------------|
-| **Clean Architecture por capas** (`Domain` → `Application` → `Infrastructure` → `API`) | Dependencias en una sola dirección; la API no conoce repositorios, los servicios no conocen Dapper. Cambiar de ORM o de BD no toca la capa de aplicación |
-| **Envelope uniforme `ApiResponse<T>`** | Toda respuesta (éxito y error) tiene el mismo contrato `{isSuccess, statusCode, message, data, errors}`. El frontend tiene un solo patrón de consumo |
-| **`GlobalExceptionHandler` → 500 genérico + `ProblemDetails`** | El detalle real de la excepción va al log, nunca al cliente. Sin fuga de stack traces ni internos |
-| **Fail-fast de configuración** | Config inválida (connection string faltante, CORS vacío, JWT sin sección) → excepción al arrancar, no fallas en runtime difíciles de diagnosticar |
-| **Connection string por entorno** (`Development` → `SqlServer`, resto → `SqlServerWeb`) | El mismo código corre en local y en producción sin tocar el repositorio; la config correcta la decide el entorno |
-| **JWT identifica + `ApiKey` global** | Separa "quién puede llamar a la API" (ApiKey del origen, validada contra BD) de "quién es el usuario" (JWT) |
-| **Rate limiting por cliente (`X-Forwarded-For` → IP)** | Protección de fuerza bruta que no bloquea a todos los usuarios por igual |
-| **Contraseñas con PBKDF2 (KDF)** | Hash seguro con salt e iteraciones configurables; nunca almacenar texto plano ni MD5/SHA simples |
-| **Stored Procedures + Dapper** | La lógica de datos vive en la BD (reutilizable, auditable); Dapper es simple y sin magic strings del ORM |
-| **Tests de integración con BD real** | Validan el flujo completo (DTO → SP → respuesta) contra la base real, no contra mocks que mienten |
-| **Sin secretos en el código** | Connection strings, claves JWT y ApiKeys van en configuración/secrets del entorno, nunca hardcodeadas ni en el repo |
-
----
-
-## 2. Stack recomendado
-
-| Capa | Tecnología | Nota |
-|------|-----------|------|
-| API | ASP.NET Core (net8/net9/net10 según contexto) | Web API con Controllers, no minimal API para CRUD corporativo |
-| ORM | **Dapper** + `System.Data.SqlClient` | Ligero, explícito, sin tracking |
-| BD | SQL Server + Stored Procedures | Lógica de datos en la BD |
-| Auth | JWT (Microsoft.AspNetCore.Authentication.JwtBearer) + ApiKey propio | Filter/attr |
-| Rate limiting | ASP.NET Core RateLimiter | Fixed window + partition por IP |
-| Logs | ILogger + GlobalExceptionHandler | Sin librería de terceros necesaria |
-| Tests | xUnit + WebApplicationFactory | Integración contra BD real |
-| Serialización | System.Text.Json | CamelCase, sin ciclos |
-| Documentación | Swagger/Swashbuckle | Versionado compatible (ver §9) |
-
----
-
-## 3. Estructura de carpetas (Clean Architecture)
-
-```
-WebApiCore.sln
-├── WebApiCore.Domain/          # Modelos, DTOs, entidades (sin dependencias)
-│   └── Models/                 # e.g. ApiResponse<T>, User, LoginRequest
-├── WebApiCore.Application/     # Servicios y lógica de negocio
-│   └── Services/               # e.g. UserService, AuthService
-├── WebApiCore.Infrastructure/  # Acceso a datos (Dapper, context, SPs)
-│   ├── Repositories/
-│   ├── Context/                # IDapperContext
-│   └── Mappings/
-└── WebApiCore/                 # API (Program.cs, Controllers, Filters)
-    ├── Controllers/
-    ├── Filters/                # ApiKeyOperationFilter, AuthorizeOperationFilter, GlobalExceptionHandler
-    ├── Middleware/
-    ├── Models/
-    └── appsettings.json        # + appsettings.{Environment}.json
-```
-
-Reglas de dependencia (una sola dirección):
-- `Domain` no conoce a nadie.
-- `Application` conoce a `Domain`.
-- `Infrastructure` conoce a `Application` (y `Domain`).
-- `WebApiCore` (API) conoce a todos, pero **nadie la conoce a ella**.
-
-**Anti-patrón clásico**: un solo proyecto `WebApiCore` con `Models/Repositories/Services/Controllers` todos juntos. Funciona el primer año; luego las dependencias se mezclan y migrar de ORM o de BD rompe todo.
-
----
-
-## 4. Capa de datos (Dapper + SPs)
-
-### Contexto (IDapperContext)
-
-```csharp
-public interface IDapperContext
-{
-    string ConnectionString { get; }
-}
-```
-
-Implementación que toma la connection string del entorno activo:
-
-```csharp
-public class DapperContext : IDapperContext
-{
-    public string ConnectionString { get; }
-
-    public DapperContext(IConfiguration config, IHostEnvironment env)
-    {
-        // Fail-fast: si falta, la API no arranca.
-        var conn = env.IsDevelopment()
-            ? config.GetConnectionString("SqlServer")
-            : config.GetConnectionString("SqlServerWeb");
-
-        if (string.IsNullOrWhiteSpace(conn))
-            throw new InvalidOperationException("No se encontró ConnectionStrings:SqlServer/SqlServerWeb");
-        ConnectionString = conn;
-    }
-}
-```
-
-### Stored Procedures con contrato de respuesta (SqlResponse)
-
-Cada SP devuelve un resultado con `IsSuccess`, `StatusCode` y `Message` para que la capa de aplicación sepa si la operación fue exitosa sin adivinar:
-
-```sql
--- Patrón de SP de escritura
-CREATE PROCEDURE Auth_Login
-    @Email NVARCHAR(100),
-    @PasswordHash NVARCHAR(500),
-    @IsSuccess BIT OUTPUT,
-    @StatusCode INT OUTPUT,
-    @Message NVARCHAR(500) OUTPUT
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM Auth_Users WHERE Email = @Email)
-    BEGIN
-        SET @IsSuccess = 0; SET @StatusCode = 400;
-        SET @Message = N'Usuario o contraseña incorrecta'; RETURN;
-    END
-    -- validar hash...
-END
-```
-
-### Uso desde repositorio
-
-```csharp
-public async Task<LoginResult?> GetUserAsync(string email, string passwordHash)
-{
-    using var connection = new SqlConnection(_context.ConnectionString);
-    var p = new DynamicParameters();
-    p.Add("@Email", email);
-    p.Add("@PasswordHash", passwordHash);
-    p.Add("@IsSuccess", dbType: DbType.Boolean, direction: ParameterDirection.Output);
-    p.Add("@StatusCode", dbType: DbType.Int32, direction: ParameterDirection.Output);
-    p.Add("@Message", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
-
-    await connection.ExecuteAsync("Auth_Login", p, commandType: CommandType.StoredProcedure);
-
-    var isSuccess = p.Get<bool>("@IsSuccess");
-    if (!isSuccess)
-        return new LoginResult(false, p.Get<int>("@StatusCode"), p.Get<string>("@Message"));
-
-    // segunda consulta para datos del usuario...
-    return new LoginResult(true, 200, "OK", user);
-}
-```
-
-**Regla**: los repositorios reciben datos ya procesados (por ejemplo, el `passwordHash` calculado en Application); la capa de datos no aplica lógica de negocio.
-
----
-
-## 5. Contrato uniforme de respuesta (Envelope)
-
-Toda respuesta HTTP pasa por el mismo envelope. Esto estabiliza el contrato con el frontend:
-
-```csharp
-public class ApiResponse<T>
-{
-    public bool IsSuccess { get; set; }
-    public int StatusCode { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public T? Data { get; set; }
-    public List<string>? Errors { get; set; }
-}
-```
-
-Controladores lo usan siempre, sin excepciones:
-
-```csharp
-[HttpGet("{id}")]
-public async Task<IActionResult> GetById(int id)
-{
-    var user = await _userService.GetByIdAsync(id);
-    if (user is null)
-        return NotFound(new ApiResponse<object> { IsSuccess = false, StatusCode = 404, Message = "No encontrado" });
-
-    return Ok(new ApiResponse<UserDto> { IsSuccess = true, StatusCode = 200, Message = "OK", Data = user });
-}
-```
-
-### Tabla de códigos coherente
-
-| Caso | HTTP | Envelope |
-|------|------|----------|
-| Éxito | 200/201 | `IsSuccess=true` |
-| Entrada inválida (modelo/validación) | 400 | `IsSuccess=false`, `Errors` |
-| No autenticado | 401 | `IsSuccess=false` |
-| Sin permiso | 403 | `IsSuccess=false` |
-| No existe | 404 | `IsSuccess=false` |
-| Límite de peticiones excedido | 429 | `IsSuccess=false` |
-| Error interno | 500 | `IsSuccess=false`, mensaje genérico |
-
-**Anti-patrón**: devolver en unos endpoints `{data: ...}` directo y en otros un `string` de error o `ProblemDetails` crudo. El frontend termina con `if (status === 400) ... else if (typeof res === 'string') ...`.
-
----
-
-## 6. Manejo de errores global
-
-### `GlobalExceptionHandler`
-
-Un solo manejador central captura excepciones no controladas, las **loguea** y responde 500 genérico:
-
-```csharp
-public class GlobalExceptionHandler : IExceptionHandler
-{
-    public async ValueTask<bool> TryHandleAsync(HttpContext ctx, Exception ex, CancellationToken ct)
-    {
-        _logger.LogError(ex, "Error no controlado");
-        var response = new ApiResponse<object>
-        {
-            IsSuccess = false,
-            StatusCode = 500,
-            Message = "Ha ocurrido un error interno."
-        };
-        ctx.Response.StatusCode = 500;
-        ctx.Response.ContentType = "application/json";
-        await ctx.Response.WriteAsJsonAsync(response, ct);
-        return true;
-    }
-}
-```
-
-Registro:
-
-```csharp
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-// ...
-app.UseExceptionHandler();
-```
-
-### Error de modelo (400) uniforme
-
-```csharp
-builder.Services.AddControllers()
-    .ConfigureApiBehaviorOptions(opts =>
-    {
-        opts.InvalidModelStateResponseFactory = ctx =>
-        {
-            var errors = ctx.ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-            return new BadRequestObjectResult(new ApiResponse<object>
-            {
-                IsSuccess = false, StatusCode = 400,
-                Message = "Datos de entrada inválidos.", Errors = errors
-            });
-        };
-    });
-```
-
-**Regla**: el mensaje de 500 es genérico para el cliente; el detalle real va al log. Nunca `ex.Message` en una respuesta 500.
-
----
-
-## 7. Autenticación y autorización
-
-### Contraseñas (PBKDF2)
-
-```csharp
-public static string HashPassword(string password)
-{
-    byte[] salt = RandomNumberGenerator.GetBytes(16);
-    byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
-        password, salt, 10000, HashAlgorithmName.SHA256, 32);
-    return Convert.ToBase64String(salt) + ":" + Convert.ToBase64String(hash);
-}
-```
-
-**Nunca**: texto plano, MD5, SHA1, o el mismo hash para todos los usuarios (sin salt).
-
-### JWT
-
-```csharp
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(opts =>
-    {
-        opts.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true, ValidateAudience = true,
-            ValidateLifetime = true, ClockSkew = TimeSpan.Zero,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(config["JWT:Key"]!)),
-            ValidIssuer = config["JWT:Issuer"],
-            ValidAudience = config["JWT:Audience"]
-        };
-        // 401 uniforme si falla el token
-        opts.Events = new JwtBearerEvents
-        {
-            OnChallenge = ctx =>
-            {
-                ctx.HandleResponse();
-                ctx.Response.StatusCode = 401;
-                ctx.Response.ContentType = "application/json";
-                return ctx.Response.WriteAsJsonAsync(new ApiResponse<object>
-                { IsSuccess = false, StatusCode = 401, Message = "No autorizado." });
-            }
-        };
-    });
-```
-
-### ApiKey global (separada del JWT)
-
-El origen (Swagger, Postman, frontend) envía la ApiKey configurada en BD (`Mae_Config`). Se valida en un filtro de acción:
-
-```csharp
-public class ApiKeyFilter : IAsyncActionFilter
-{
-    public async Task OnActionExecutionAsync(ActionExecutingContext ctx, ActionExecutionDelegate next)
-    {
-        if (!ctx.HttpContext.Request.Headers.TryGetValue("X-Api-Key", out var apiKey))
-        {
-            ctx.Result = new UnauthorizedObjectResult(new ApiResponse<object>
-                { IsSuccess = false, StatusCode = 401, Message = "ApiKey requerida." });
-            return;
-        }
-        // comparar contra el valor almacenado en BD (Mae_Config) de forma segura
-        var stored = await _configService.GetAsync("ApiKey");
-        if (!CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(apiKey!),
-                Encoding.UTF8.GetBytes(stored)))
-        {
-            ctx.Result = new UnauthorizedObjectResult(/* 401 uniforme */);
-            return;
-        }
-        await next();
-    }
-}
-```
-
-**Regla**: la ApiKey viaja en header, **nunca en la query string** (queda en logs del servidor y del proxy).
-
----
-
-## 8. Rate limiting y CORS
-
-### Rate limiting por cliente
-
-```csharp
-builder.Services.AddRateLimiter(opts =>
-{
-    opts.RejectionStatusCode = 429;
-    opts.AddFixedWindowLimiter("fixed", lim =>
-    {
-        lim.PermitLimit = 10;
-        lim.Window = TimeSpan.FromMinutes(1);
-        lim.QueueLimit = 0;
-        lim.PartitionKey = PartitionKey.Get<HttpContext>(ctx =>
-        {
-            // detrás de proxy/load balancer
-            var fwd = ctx.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-            return string.IsNullOrWhiteSpace(fwd)
-                ? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"
-                : fwd;
-        });
-    });
-});
-// ...
-app.UseRateLimiter();
-// en controladores sensibles:
-[EnableRateLimiting("fixed")]
-```
-
-**Anti-patrón**: rate limit global sin partición por IP → un solo usuario abusivo bloquea a todos, o la regla no aplica tras un proxy porque todos llegan con la IP del balanceador.
-
-### CORS (allow-list explícita)
-
-```csharp
-var cors = config.GetSection("Cors").Get<string[]>() ?? Array.Empty<string>();
-builder.Services.AddCors(o => o.AddPolicy("Default", p =>
-    p.WithOrigins(cors).AllowAnyHeader().AllowAnyMethod()));
-```
-
-**Regla**: `WithOrigins` con lista explícita. **Nunca** `SetIsOriginAllowed(_ => true)` ni `AllowAnyOrigin()` en producción, salvo API pública documentada.
-
----
-
-## 9. Configuración y fail-fast
-
-`appsettings.json` (producción) y `appsettings.Development.json` (local) por separado:
-
-```json
-{
-  "ConnectionStrings": {
-    "SqlServer": "Server=LOCAL;Database=...;Integrated Security=True",
-    "SqlServerWeb": "Server=...;Database=...;User Id=...;Password=...;TrustServerCertificate=True"
-  },
-  "JWT": { "Key": "...", "Issuer": "...", "Audience": "...", "ExpireMinutes": 60 },
-  "Cors": [ "https://origen-frontend" ],
-  "RateLimit": { "PermitLimit": 10, "WindowMinutes": 1 }
-}
-```
-
-Fail-fast: validar la config requerida **al arrancar**, no al primer request:
-
-```csharp
-if (string.IsNullOrWhiteSpace(config["JWT:Key"])) throw new InvalidOperationException("JWT:Key no configurada");
-```
-
-**Regla de oro**: un servidor que arranca con config inválida es un bug silencioso; uno que lanza excepción es un bug evidente.
-
-**Nunca** commitear `appsettings.json` con secretos reales. Usar `.env`/secrets del proveedor o variables de entorno y mantener en el repo una plantilla `appsettings.Example.json`.
-
----
-
-## 10. Swagger / OpenAPI (compatibilidad de versiones)
-
-La versión de Swashbuckle define la API de `Microsoft.OpenApi`:
-
-| Swashbuckle | Microsoft.OpenApi | Nota |
-|-------------|-------------------|------|
-| 6.x | 1.x | `OpenApiSchema`, `OpenApiReference` (legado, aún válido) |
-| 9.x | 1.x | Igual que 6.x pero más actualizada |
-| 10.x | **2.x** | **Breaking**: `OpenApiSchema` no existe, `Type` es `JsonSchemaType?`, `OpenApiReference` eliminado |
-
-### Ejemplo de filter compatible (OpenApi 2.x, Swashbuckle 10+)
-
-```csharp
-// en OpenApi 2.x el namespace Microsoft.OpenApi.Models fue reemplazado por Microsoft.OpenApi
-var schemeRef = new OpenApiSecuritySchemeReference("Bearer");
-operation.Security = [new OpenApiSecurityRequirement { { schemeRef, new List<string>() } }];
-// para OpenApi 1.x (6.x/9.x) se usaba:
-//   new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-```
-
-Endpoint de Swagger en `Program.cs` — usar **ruta absoluta** para evitar problemas tras proxies/host virtuales:
-
-```csharp
-app.UseSwagger();
-app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WebApiCore v1"));
-```
-
-**Gotchas reales detectados**:
-- Si `index.html`/`index.js` de Swagger se sirven con `Cache-Control` largo, el navegador cachea la UI vieja y muestra errores como *"does not specify a valid version field"* aunque el JSON sea válido. Probar con **Ctrl+Shift+R** (hard reload) o incógnito antes de concluir que el spec está roto.
-- Validar el spec en `/swagger/v1/swagger.json` directamente, no la página HTML.
-- Si Swashbuckle 9.x da problemas de render (UI rota en producción), **bajar a 6.6.2** es una solución validada que conserva todo el spec.
-
----
+> Referencia de la skill `dotnet`. Se lee solo cuando el trabajo involucra una app MAUI (MVVM, DI, Shell, navegación, sensores, Android, publicación en Play). Aplican las mismas reglas de C# y seguridad que en la API.
 
 ## 11. MAUI (clientes .NET multiplataforma)
 
@@ -503,9 +60,9 @@ private async void OnActionClicked(object? sender, EventArgs e)
 
 ### 11.1 Lifecycle de MAUI Shell
 
-El orden de vida de una Page en MAUI Shell es:
+El camino habitual es:
 
-```
+```text
 Constructor → OnNavigatedTo → OnAppearing
         ↑                         ↓
         |                   (page visible)
@@ -513,25 +70,30 @@ Constructor → OnNavigatedTo → OnAppearing
         ←←←←←←←← OnDisappearing (page hidden)
 ```
 
-**Regla crítica**: `OnAppearing` se ejecuta DESPUÉS de `OnNavigatedTo`. Cualquier lógica que dependa del BindingContext debe ir en `OnNavigatedTo`, no en `OnAppearing`.
+**Regla crítica**: ese orden **no es un contrato**. Cambia entre push, pop, modal y plataforma, y una página puede recibir `OnAppearing` sin un `OnNavigatedTo` nuevo. No pongas lógica que dependa del orden: inicializa de forma **idempotente** desde ambos con un guard.
 
 ```csharp
-// CORRECTO
+private bool _initialized;
+
 protected override void OnNavigatedTo(NavigatedToEventArgs args)
 {
     base.OnNavigatedTo(args);
-    BindingContext = _serviceProvider.GetRequiredService<MyViewModel>();
-    // Inicializar servicios aquí, donde BindingContext ya existe
+    // No recrees el VM si el evento puede repetirse: conserva el existente.
+    BindingContext ??= _serviceProvider.GetRequiredService<MyViewModel>();
+    InitializeOnce();
 }
 
-// INCORRECTO — BindingContext puede ser null
 protected override void OnAppearing()
 {
     base.OnAppearing();
-    if (BindingContext is MyViewModel vm)
-    {
-        vm.Initialize(); // BindingContext no seteado aún
-    }
+    InitializeOnce();
+}
+
+private void InitializeOnce()
+{
+    if (_initialized || BindingContext is not MyViewModel vm) return;
+    _initialized = true;
+    vm.Initialize();
 }
 ```
 
@@ -628,6 +190,8 @@ public partial class DetailPage : ContentPage
 }
 ```
 
+> Si la página se reutiliza, `OnNavigatedTo` puede repetirse: conserva el VM existente (`BindingContext ??= ...`) e inicializa con guard; no lo reemplaces en cada evento.
+
 ### 11.4 DI en Pages: IServiceProvider pattern vs Constructor DI
 
 **Opción A — IServiceProvider pattern** (cuando el VM es Transient y la Page es Singleton):
@@ -719,7 +283,7 @@ En XAML, bindear desde el Page:
 
 Aplica a CUALQUIER app MAUI nueva — una app de notas, un password manager, un toolkit. Dividir siempre en dos proyectos:
 
-```
+```text
 MiApp.Core/                   # Class Library (net10.0, sin MAUI)
 ├── Interfaces/               # Contratos de servicios (testables)
 ├── Models/                   # Modelos de dominio
@@ -784,6 +348,30 @@ public void Stop()
 ```
 
 **Ventajas de `PeriodicTimer`**: async-aware, cancellation nativo, sin threads adicionales, se detiene limpiamente con `CancellationToken`.
+
+**Timer de UI vs timer de fondo**: si el tick actualiza bindings o controles, usa `IDispatcherTimer` de la página (`Dispatcher.CreateTimer()`), que corre en el hilo de UI. `PeriodicTimer` es correcto para trabajo de fondo; si desde ahí tocas UI, haz el marshaling con `MainThread` y detén el loop en `OnDisappearing`.
+
+```csharp
+private IDispatcherTimer _uiTimer;
+
+protected override void OnAppearing()
+{
+    base.OnAppearing();
+    if (_uiTimer is null)
+    {
+        _uiTimer = Dispatcher.CreateTimer();
+        _uiTimer.Interval = TimeSpan.FromSeconds(1);
+        _uiTimer.Tick += (_, _) => UpdateUI();
+    }
+    _uiTimer.Start();
+}
+
+protected override void OnDisappearing()
+{
+    _uiTimer?.Stop();
+    base.OnDisappearing();
+}
+```
 
 **Matiz de precisión — NO compensa deriva**: `PeriodicTimer` espera el intervalo **desde que terminó el tick anterior**, por lo que la deriva se acumula (el delay se mide desde el fin de procesar cada tick, incluyendo marshaling). Para secuencias rítmicas que deben ser exactas (metrónomo, secuenciadores) no basta: programar contra **tiempos absolutos** con reloj monotónico:
 
@@ -1005,23 +593,24 @@ static string ToNotificationKey(ReminderKind kind, int id) => $"{kind}:{id}";   
 
 ### 11.18 Publicación y métrica DEX de Google Play (ofuscación/R8)
 
-Google Play anunció un requisito de calidad técnica: las apps con **>10 MB de DEX sin comprimir** (juegos >50 MB) deben lograr **≥25% de `optimization`, `shrinking` y `obfuscation` del código DEX** ("DEX code optimisation"). Puntos validados para .NET MAUI:
+Google Play exige una métrica de calidad técnica: las apps con **>10 MB de DEX sin comprimir** (juegos >50 MB) deben lograr **≥25% de `optimization`, `shrinking` y `obfuscation` del código DEX** ("DEX code optimisation"). Puntos validados para .NET MAUI:
 
-- **Plazo**: aplica desde el **15 de febrero de 2027**. Hasta entonces Play Console muestra advertencia informativa que **no bloquea** subidas ni revisión (incluida la pista de internal testing); no indica un defecto funcional.
-- **Cuándo aplica**: apps con **≥10 MB DEX sin comprimir**. Verificar DEX por bundle en **App bundle explorer**: DEX sin comprimir + % `optimization` + `shrinking` + `obfuscation`. En el check de línea de comandos: `unzip -l app.aab` y sumar `classes*.dex`. Play Console verifica DEX, no assemblies .NET.
-- **Sí se puede corregir desde el proyecto en `.NET for Android`.** La afirmación anterior ("`.NET for Android` fija R8 con `-dontobfuscate`; no hay propiedad; límite `dotnet/android#12535`; `.NET 11` no lo resuelve") **está desactualizada.** Microsoft Learn + releases `dotnet/android` verifican que hay propiedades:
+- **Plazo**: aplica desde el **15 de febrero de 2027**. Hasta entonces Play Console muestra una advertencia informativa que **no bloquea** subidas ni revisión (incluida la pista de internal testing); no indica un defecto funcional.
+- **Cuándo aplica**: apps con **≥10 MB de DEX sin comprimir**. Verificar por bundle en **App bundle explorer**: DEX sin comprimir + % de `optimization`, `shrinking` y `obfuscation`. Por línea de comandos: `unzip -l app.aab` y sumar el tamaño sin comprimir de `classes*.dex`. Play Console verifica DEX, no assemblies .NET.
+- **Sí se puede corregir desde el proyecto** en .NET for Android: hay propiedades MSBuild (Microsoft Learn y releases de `dotnet/android`):
   ```xml
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
     <AndroidLinkTool>r8</AndroidLinkTool>
     <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
   </PropertyGroup>
   ```
-- **`AndroidLinkTool`.** Valid value `r8` (or `proguard`). Con `r8`, `.NET for Android` usa `proguard-android-optimize.txt` + R8. 
-- **`AndroidR8ObfuscationMode`.** `.NET 10` **default `disabled`.** `private-members` preserva nombres de clases/interfaces y miembros público/protegido; permite obfuscar **miembros privados + package-private**; **R8 optimization habilitada.** **No** desactiva **shrinking.** **No** es `full`. **`.NET 11`** por defecto `private-members` cuando R8 está habilitado (aquí `.NET 11`, Android `37.2.29`; app `net10.0-android`, Release). 
-- **Soporte**: `.NET 10` + `.NET for Android` **36.1.118+**, o **`.NET 11`.** 
-- **Verificación real** (no prometer 25%): `dotnet build -c Release`; inspect `mapping.txt`; rebuild; subir AAB nuevo; comprobar `optimization`, `shrinking`, `obfuscation`, cada ≥25%, en **App bundle explorer**. `AndroidCreateProguardMappingFile` + `AndroidProguardMappingFile`: `mapping.txt`, automático incluido en `.aab`. 
-- **Alcance**: aplica a **Java bytecode (DEX)**, **no** a assemblies managed `.NET`. Conflictos a verificar: `ProguardConfiguration`, `ProguardConfigFiles`, `AndroidCreateProguardMappingFile`, `AndroidProguardMappingFile`, `AndroidLinkTool`, `AndroidR8ObfuscationMode`, custom proguard. 
-- **Acción correcta hoy**: aplicar props si no hay conflictos; re-test Release; re-subir AAB; revisar Play Console. 
+- **`AndroidLinkTool`**: valores `r8` o `proguard`. Con `r8`, .NET for Android usa `proguard-android-optimize.txt` + R8.
+- **`AndroidR8ObfuscationMode`**: en **.NET 10 el default es `disabled`**. `private-members` conserva nombres de clases/interfaces y miembros públicos/protegidos, y permite ofuscar **miembros privados + package-private**; con R8 la optimización queda habilitada. **No** desactiva **shrinking** y **no** equivale a `full`. En **.NET 11** el default es `private-members` cuando R8 está habilitado.
+- **Soporte**: .NET 10 + .NET for Android **36.1.118+**, o **.NET 11**.
+- **Verificación real** (no prometer 25%): `dotnet build -c Release`; inspeccionar `mapping.txt`; rebuild; subir un AAB nuevo; comprobar en **App bundle explorer** que `optimization`, `shrinking` y `obfuscation` alcanzan cada uno ≥25%. `AndroidCreateProguardMappingFile` + `AndroidProguardMappingFile` generan el `mapping.txt`, incluido automáticamente en el `.aab`.
+- **Alcance**: aplica a **Java bytecode (DEX)**, **no** a assemblies managed .NET. Conflictos a verificar: `ProguardConfiguration`, `ProguardConfigFiles`, `AndroidCreateProguardMappingFile`, `AndroidProguardMappingFile`, `AndroidLinkTool`, `AndroidR8ObfuscationMode` y ProGuard personalizado.
+- **Riesgo reportado**: con `private-members`, las keep rules generadas pueden omitir campos Java bound y provocar `NoSuchFieldError` en runtime (`dotnet/android#13266`). Probar en dispositivo real, no solo que compile.
+- **Acción correcta hoy**: aplicar las propiedades si no hay conflictos; re-test en Release; re-subir el AAB; revisar Play Console.
 - **No confundir** con otras métricas de app quality sí accionables y exigibles hoy: targetSdk 36, soporte 64-bit y alineación a 16 KB pages.
 
 ### 11.19 Publicación: minSdkVersion ≥ 24 (protección automática de Play)
@@ -1033,78 +622,34 @@ Google Play anunció un requisito de calidad técnica: las apps con **>10 MB de 
 
 ---
 
-## 12. Tests
+## Antes de declarar una feature de UI terminada
 
-- **xUnit + `WebApplicationFactory<T>`** para tests de integración de la API.
-- Probar **contra BD real** (o instancia de prueba) para validar DTO → SP → respuesta completa.
-- Verificar el **envelope**: `IsSuccess`, `StatusCode`, `Message` correctos para éxito, 400, 401, 404, 429 y 500.
-- No mockear repositorios para probar la API: el valor está en el flujo real.
-- Comando: `dotnet run --project NavajaSuiza.Test/NavajaSuiza.Test.csproj` (no ejecutar sin autorización del usuario según las reglas del repo). La suite usa xUnit.net v3 con runner in-process; `dotnet test` no es compatible con el SDK de .NET 10.
+Auditoría estática: `x:DataType` en cada `DataTemplate`; inicialización idempotente y orden de lifecycle; timers de fondo sin tocar bindings; persistencia (¿sobrevive a reinstalar/actualizar?); carreras (recargas concurrentes); navegación (¿se reutiliza la misma página/VM?).
 
----
+Antes de perseguir un bug de runtime, instrumenta los puntos de estado con `ILogger` (sin secretos ni PII) y quita el ruido al cerrar. En el reporte, separa lo garantizado por código de lo que solo se verifica en dispositivo.
 
-## 13. Checklist final
+## Checklist MAUI
 
-- [ ] Estructura Clean Architecture con dependencias en una sola dirección.
-- [ ] Envelope `ApiResponse<T>` en **todas** las respuestas (éxito y error).
-- [ ] `GlobalExceptionHandler` central: log + 500 genérico, sin fuga de internos.
-- [ ] 400 uniforme vía `InvalidModelStateResponseFactory`.
-- [ ] Contraseñas con PBKDF2 + salt + iteraciones configurables.
-- [ ] JWT con `ClockSkew=0`, issuer/audience validados, key desde config.
-- [ ] ApiKey en header (nunca en query string) validada contra BD.
-- [ ] Rate limiting particionado por IP con `X-Forwarded-For`.
-- [ ] CORS con allow-list explícita; sin `AllowAnyOrigin` en producción.
-- [ ] Fail-fast de configuración al arrancar.
-- [ ] No secretos hardcodeados ni en el repo.
-- [ ] Swagger con ruta absoluta y versión de Swashbuckle compatible con OpenApi (6.x/9.x vs 10.x).
-- [ ] `dotnet build` sin errores ni warnings.
-- [ ] Tests de integración cubriendo los códigos del envelope.
-- [ ] Verificación real en runtime (navegador/Swagger) tras el deploy; no basta que compile.
-- [ ] Documentar decisiones relevantes en `DEVELOPMENT.md` del proyecto.
-- [ ] MAUI: ViewModels Transientes, Pages Singleton, VM resuelto en `OnNavigatedTo` o constructor DI con state service.
-- [ ] MAUI: Lógica de inicialización en `OnNavigatedTo`, no en `OnAppearing`.
-- [ ] MAUI: Components con BindableProperty, nunca Service Locator.
-- [ ] MAUI: `PeriodicTimer` en vez de `System.Timers.Timer`.
-- [ ] MAUI: `IValueConverter` con Binding directo en vez de DataTriggers para estado visual.
-- [ ] MAUI: Guard `IsBusy` en comandos de navegación para prevenir re-entrancy.
-- [ ] MAUI: `OnNavigatedTo` síncrono; fire-and-forget con try/catch si hay async, nunca `async void`.
-- [ ] MAUI: Unsubscribe de eventos de sensores antes de Stop() y en cleanup para evitar callbacks post-destrucción.
-- [ ] MAUI: Localización con resx + markup; una clave nueva se agrega en TODOS los idiomas a la vez.
-- [ ] MAUI: Versión solo en `.csproj` (Display + Build); leída con `AppInfo`; subir `ApplicationVersion` en cada publicación.
-- [ ] MAUI: Audio — efectos/clics por APIs de baja latencia (SoundPool/SystemSound); música por `MediaElement`.
-- [ ] MAUI: Colores y estilos con `AppThemeBinding` (claro/oscuro desde el origen).
-- [ ] MAUI: Permisos Android mínimos; usar APIs de plataforma sin permisos protegidos (batería con `BatteryManager`/`BatteryProperty`, no con `Battery.Default` + `BATTERY_STATS`); revisar el manifest fusionado.
-- [ ] MAUI: Empaquetado Android con `RuntimeIdentifiers` (`AndroidSupportedAbis` obsoleta en .NET 10); validar ABI en dispositivo real con `ro.product.cpu.abi` (cuidado con 32-bit).
-- [ ] MAUI: Barras del sistema en Android resueltas con opt-out de edge-to-edge (`windowOptOutEdgeToEdgeEnforcement` en `Maui.MainTheme`) + color de barras `#243042` definido en el tema (`statusBarColor`/`navigationBarColor`), sin llamadas runtime (evita el aviso de Play de APIs obsoletas); botones de diálogos de fecha/hora vía handler, sin tocar `colorAccent` (§11.16).
-- [ ] MAUI: Recordatorios programados con IDs scopeados por tipo de entidad en requestCode/id de notificación (`(kind << 24) | id`), cancelación al borrar y permiso `POST_NOTIFICATIONS` antes de agendar (§11.17).
-- [ ] Publicación: advertencia de ofuscación/DEX de Play **no corregible** en .NET MAUI (límite del toolchain); ignorar hasta feb-2027 y verificar el resto de métricas accionables (targetSdk, 64-bit, 16 KB pages) (§11.18).
+- [ ] ViewModels Transientes, Pages Singleton, VM resuelto en `OnNavigatedTo` o constructor DI con state service; no se recrea si la página se reutiliza.
+- [ ] Inicialización idempotente desde `OnNavigatedTo` y `OnAppearing` con guard; nunca depende del orden.
+- [ ] Components con BindableProperty, nunca Service Locator.
+- [ ] `IDispatcherTimer` para timers de UI; `PeriodicTimer` solo para fondo y con marshaling a `MainThread`.
+- [ ] `IValueConverter` con Binding directo en vez de DataTriggers para estado visual.
+- [ ] Guard `IsBusy` en comandos de navegación para prevenir re-entrancy.
+- [ ] `OnNavigatedTo` síncrono; fire-and-forget con try/catch si hay async, nunca `async void`.
+- [ ] `DataTemplate` con `x:DataType` del ítem (bindings compilados).
+- [ ] `SecureStorage`: se verifica leyendo de vuelta; no asumas que se borra al reinstalar.
+- [ ] Campos de secreto usables: pegar permitido o botón mostrar/ocultar.
+- [ ] Recargas de colecciones serializadas (`SemaphoreSlim`), sin carreras.
+- [ ] `CollectionView` nunca dentro de `ScrollView`.
+- [ ] Unsubscribe de eventos de sensores antes de Stop() y en cleanup para evitar callbacks post-destrucción.
+- [ ] Localización con resx + markup; una clave nueva se agrega en TODOS los idiomas a la vez.
+- [ ] Versión solo en `.csproj` (Display + Build); leída con `AppInfo`; subir `ApplicationVersion` en cada publicación.
+- [ ] Audio — efectos/clics por APIs de baja latencia (SoundPool/SystemSound); música por `MediaElement`.
+- [ ] Colores y estilos con `AppThemeBinding` (claro/oscuro desde el origen).
+- [ ] Permisos Android mínimos; usar APIs de plataforma sin permisos protegidos (batería con `BatteryManager`/`BatteryProperty`, no con `Battery.Default` + `BATTERY_STATS`); revisar el manifest fusionado.
+- [ ] Empaquetado Android con `RuntimeIdentifiers` (`AndroidSupportedAbis` obsoleta en .NET 10); validar ABI en dispositivo real con `ro.product.cpu.abi` (cuidado con 32-bit).
+- [ ] Barras del sistema en Android resueltas con opt-out de edge-to-edge (`windowOptOutEdgeToEdgeEnforcement` en `Maui.MainTheme`) + color de barras `#243042` definido en el tema (`statusBarColor`/`navigationBarColor`), sin llamadas runtime (evita el aviso de Play de APIs obsoletas); botones de diálogos de fecha/hora vía handler, sin tocar `colorAccent` (§11.16).
+- [ ] Recordatorios programados con IDs scopeados por tipo de entidad en requestCode/id de notificación (`(kind << 24) | id`), cancelación al borrar y permiso `POST_NOTIFICATIONS` antes de agendar (§11.17).
+- [ ] Publicación: aplicar `AndroidLinkTool=r8` + `AndroidR8ObfuscationMode=private-members` (mín. .NET 10 + Android 36.1.118) y verificar DEX ≥25% en App bundle explorer; probar en dispositivo (§11.18).
 - [ ] Publicación: Play Protect exige `minSdkVersion ≥ 24`; se controla con `SupportedOSPlatformVersion` (solo android), no con targetSdk (§11.19).
-
----
-
-## 14. Anti-patrones generales (resumen rápido)
-
-| Anti-patrón | Solución |
-|-------------|----------|
-| Todo en un solo proyecto API | Clean Architecture por capas |
-| Respuestas HTTP inconsistentes | Envelope único `ApiResponse<T>` |
-| `ex.Message` al cliente en 500 | Log + mensaje genérico |
-| Config inválida detectada en runtime | Fail-fast al arrancar |
-| Secretos en el código/repo | Config/secrets del entorno |
-| `AllowAnyOrigin` / `SetIsOriginAllowed(_=>true)` | Allow-list explícita |
-| Hash sin salt o MD5/SHA para contraseñas | PBKDF2 con salt (KDF) |
-| Fire-and-forget / `async void` | `async Task` + manejo central |
-| `async void OnNavigatedTo` con await de sensores | Síncrono + fire-and-forget con try/catch |
-| `catch {}` vacío | Log + estado visible en UI |
-| `HttpClient` nuevo por llamada | Singleton inyectado |
-| SSL bypass en el cliente | Trust del SO; nunca `_ => true` |
-| Migrar de versión sin revisar breaking changes | Verificar matriz de versiones (p.ej. OpenApi 2.x) antes del upgrade |
-
----
-
-## 15. Referencias del patrón validado
-
-- **Repo de referencia**: `WebApiCore` (Clean Architecture + Dapper + JWT + ApiKey + rate limit + envelope) — deployado y operativo.
-- **Migration .NET 10**: `PasswordManager_.NET10` — port del mismo patrón con OpenApi 2.x (Swashbuckle 10.x).
-- **Config de despliegue**: connection string de producción por entorno, fail-fast, CORS por allow-list.
-- **Documentación**: ver `DEVELOPMENT.md` del proyecto para decisiones de diseño y alternativas descartadas.

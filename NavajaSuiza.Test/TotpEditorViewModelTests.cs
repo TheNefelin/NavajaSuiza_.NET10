@@ -25,6 +25,33 @@ public class TotpEditorViewModelTests
     }
 
     [Fact]
+    public void Initialize_WithParameter_PrefillsFields()
+    {
+        _navigationMock
+            .Setup(n => n.TakeNavigationParameter())
+            .Returns(new TotpAccount { Issuer = "GitHub", AccountName = "dev", Secret = "JBSWY3DPEHPK3PXP" });
+
+        var sut = CreateSut();
+        sut.Initialize();
+
+        Assert.Equal("GitHub", sut.Issuer);
+        Assert.Equal("dev", sut.AccountName);
+        Assert.Equal("JBSWY3DPEHPK3PXP", sut.Secret);
+    }
+
+    [Fact]
+    public void Initialize_WithoutParameter_LeavesEmpty()
+    {
+        _navigationMock.Setup(n => n.TakeNavigationParameter()).Returns((object?)null);
+        var sut = CreateSut();
+
+        sut.Initialize();
+
+        Assert.Equal(string.Empty, sut.Issuer);
+        Assert.Equal(string.Empty, sut.Secret);
+    }
+
+    [Fact]
     public async Task Save_ValidSecret_AddsAndPops()
     {
         _repositoryMock.Setup(r => r.AddAsync(It.IsAny<TotpAccount>())).ReturnsAsync(true);
@@ -78,21 +105,15 @@ public class TotpEditorViewModelTests
     }
 
     [Fact]
-    public void OnAppearing_WithValidSecret_ShowsPreview()
+    public void RefreshPreview_WithValidSecret_ShowsPreview()
     {
         var sut = CreateSut();
         sut.Secret = "JBSWY3DPEHPK3PXP";
-        try
-        {
-            sut.OnAppearing();
 
-            Assert.Equal(6, sut.PreviewCode.Length);
-            Assert.InRange(sut.SecondsRemaining, 1, 30);
-            Assert.InRange(sut.PreviewProgress, 0, 1);
-        }
-        finally
-        {
-            sut.OnDisappearing();
-        }
+        sut.RefreshPreview();
+
+        Assert.Equal(6, sut.PreviewCode.Length);
+        Assert.InRange(sut.SecondsRemaining, 1, 30);
+        Assert.InRange(sut.PreviewProgress, 0, 1);
     }
 }

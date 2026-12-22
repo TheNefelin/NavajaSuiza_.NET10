@@ -84,9 +84,14 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         return JsonSerializer.Deserialize<List<TotpAccount>>(json, JsonOptions) ?? [];
     }
 
-    private Task WriteAsync(List<TotpAccount> accounts)
+    private async Task WriteAsync(List<TotpAccount> accounts)
     {
         var json = JsonSerializer.Serialize(accounts, JsonOptions);
-        return _secureStorage.SetAsync(StorageKey, json);
+        await _secureStorage.SetAsync(StorageKey, json);
+
+        // Verifica que el almacenamiento conservó el dato (el Keystore puede fallar en silencio).
+        var stored = await _secureStorage.GetAsync(StorageKey);
+        if (!string.Equals(stored, json, StringComparison.Ordinal))
+            throw new InvalidOperationException("El almacenamiento seguro no conservó los datos 2FA.");
     }
 }

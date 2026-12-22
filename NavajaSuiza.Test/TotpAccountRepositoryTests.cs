@@ -102,6 +102,23 @@ public class TotpAccountRepositoryTests
     }
 
     [Fact]
+    public async Task Add_WhenStorageDoesNotPersist_Throws()
+    {
+        var sut = new TotpAccountRepository(new SilentFailSecureStorage());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.AddAsync(Account()));
+    }
+
+    private sealed class SilentFailSecureStorage : ISecureStorageService
+    {
+        public Task<string?> GetAsync(string key) => Task.FromResult<string?>(null);
+
+        public Task SetAsync(string key, string value) => Task.CompletedTask;
+
+        public bool Remove(string key) => true;
+    }
+
+    [Fact]
     public async Task GetAll_WithCorruptedJson_Throws()
     {
         await _storage.SetAsync(TotpAccountRepository.StorageKey, "{esto no es json");

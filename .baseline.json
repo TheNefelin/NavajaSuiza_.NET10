@@ -1,0 +1,41 @@
+{
+    "schemaVersion":  1,
+    "baselineVersion":  "0.8.4",
+    "mode":  "local",
+    "installedAt":  "2026-12-22T19:15:08.1457540-03:00",
+    "skills":  [
+                   "memoria",
+                   "dotnet",
+                   "sql",
+                   "github-actions"
+               ],
+    "targets":  [
+                    "none"
+                ],
+    "targetFileCreated":  false,
+    "targetPermissionsAdded":  false,
+    "targetFiles":  [
+
+                    ],
+    "files":  {
+                  ".baseline/AGENTS.md":  "2DCCECEB76A79CB9C61CD556EBC2988D2FA5B2ED35E58CAE931004E4D6ADB074",
+                  ".baseline/skills/dotnet/references/auth.md":  "307A807D998690777E862F209A338E412525DBCC20CE77B1CF6DD043F43572C8",
+                  ".baseline/skills/dotnet/references/configuracion.md":  "D4631C0807BDA93323A5A058457722F0B4E3C1D8290E0EAA22EE83EC886A138A",
+                  ".baseline/skills/dotnet/references/dapper.md":  "9051AFA1505F6DC704FA756211F92E6CED5C37FF3EBB13C60A1D71BAE446CF08",
+                  ".baseline/skills/dotnet/references/efcore.md":  "594B0B7B2F0FEB557C5FD3DAD4E9B3C119C7CD34B87F6455AD24C05D32DCE927",
+                  ".baseline/skills/dotnet/references/errores.md":  "01FD185F851940CFB8D919A3B147BD6761366079B57B19999721C32FC6EB1D72",
+                  ".baseline/skills/dotnet/references/maui.md":  "32E89F6768EB72A35D7F47D190E33FC4BDB85BB53805E92C042A7D8CC9C7FAAE",
+                  ".baseline/skills/dotnet/references/microsoft-skills.md":  "E47CA1CE939571041E2D527057FA963A26C4D84EE18F5FACB8BE5F30F7D3EF4D",
+                  ".baseline/skills/dotnet/references/msbuild.md":  "BDB2187C651ED96A205B8A11483A017205F8F91CCBBF5E5BE360A945DEF7B706",
+                  ".baseline/skills/dotnet/references/rate-limiting-cors.md":  "9CBD8C081D42792C188A8821B000FB24C963D0261F4BDDC1AB8F1647F9879CF2",
+                  ".baseline/skills/dotnet/references/swagger.md":  "7B8427C3DEDA289038365F1A26787C34B7E122D46C23C17621E67A824B431BC9",
+                  ".baseline/skills/dotnet/references/testing.md":  "3EC0C439BDD8D3FC1E03C8387D4CE2660580607E8206C5D5CD502109A1E9D731",
+                  ".baseline/skills/dotnet/SKILL.md":  "8664C5A6BBB9A7C3C3F45E74369A20CD821EB645D61D42835D2066D4C5DCC59C",
+                  ".baseline/skills/github-actions/SKILL.md":  "FBD0720F10B622A36A7341435AC84FB432D446DCF6B3547F605726B10CA05EF1",
+                  ".baseline/skills/memoria/SKILL.md":  "929E9B06B577A7CF71021C0EED501EBF35627BAE11DDB5E9A9EE946FF8D4D1D4",
+                  ".baseline/skills/sql/references/postgresql.md":  "F689F4AA1EE0D14AFFD515BEC22E57097C7A0B10926588796CE4DC2F6C868B61",
+                  ".baseline/skills/sql/references/sqlserver.md":  "3449E00C46571D958871EC60CBAE4D1AEE2D026F8BCA3B36A249BF7B87826629",
+                  ".baseline/skills/sql/SKILL.md":  "369582F6F359FA5FA75A8407C63E874DF0B62D2388B6B0C90C1FDD5F47C027E8",
+                  ".baseline/VERSION":  "CF6A05DB55C83ECDF0B3323BE40D441E20F4BBD3860A3F4104A9DAB70FBAE161"
+              }
+}

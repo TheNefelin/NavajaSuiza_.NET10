@@ -381,6 +381,33 @@
   <data name="TotpPreviewText" xml:space="preserve">
     <value>Förhandsgranskning</value>
   </data>
+  <data name="TotpExportText" xml:space="preserve">
+    <value>Exportera</value>
+  </data>
+  <data name="TotpImportText" xml:space="preserve">
+    <value>Importera</value>
+  </data>
+  <data name="TotpBackupPasswordText" xml:space="preserve">
+    <value>Lösenord för säkerhetskopia</value>
+  </data>
+  <data name="TotpBackupPasswordConfirmText" xml:space="preserve">
+    <value>Upprepa lösenordet</value>
+  </data>
+  <data name="TotpBackupPasswordMismatchText" xml:space="preserve">
+    <value>Lösenorden matchar inte.</value>
+  </data>
+  <data name="TotpBackupSavedText" xml:space="preserve">
+    <value>Säkerhetskopia sparad.</value>
+  </data>
+  <data name="TotpBackupEmptyText" xml:space="preserve">
+    <value>Inga konton att exportera.</value>
+  </data>
+  <data name="TotpImportDoneText" xml:space="preserve">
+    <value>Konton importerade: {0}</value>
+  </data>
+  <data name="TotpImportFailedText" xml:space="preserve">
+    <value>Det gick inte att importera (ogiltigt lösenord eller fil).</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

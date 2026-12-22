@@ -16,14 +16,22 @@ public partial class TotpViewModel : BaseViewModel
     private readonly ILanguageService _languageService;
     private readonly ILogger<TotpViewModel> _logger;
 
-    private CancellationTokenSource? _refreshCts;
-    private SynchronizationContext? _uiContext;
     private readonly SemaphoreSlim _reloadGate = new(1, 1);
 
     public ObservableCollection<TotpAccountItem> Accounts { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial bool HasAccounts { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasListError))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    public partial string ListError { get; set; } = string.Empty;
+
+    public bool HasListError => !string.IsNullOrEmpty(ListError);
+
+    public bool IsEmpty => !HasAccounts && !HasListError;
 
     public TotpViewModel(
         ITotpAccountRepository repository,
@@ -39,16 +47,7 @@ public partial class TotpViewModel : BaseViewModel
 
     public async Task OnAppearingAsync()
     {
-        _uiContext = SynchronizationContext.Current;
         await ReloadAsync();
-        StartRefreshLoop();
-    }
-
-    public void OnDisappearing()
-    {
-        _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
-        _refreshCts = null;
     }
 
     public Task AddAsync(string issuer, string accountName, string secret) =>
@@ -112,6 +111,30 @@ public partial class TotpViewModel : BaseViewModel
     [RelayCommand]
     private async Task AddAccountAsync() => await _navigationService.PushAsync("TotpEditorPage");
 
+    /// <summary>Respaldo cifrado de las cuentas visibles, o null si no hay ninguna.</summary>
+    public byte[]? CreateBackup(string password)
+    {
+        var accounts = Accounts.Select(a => a.Account).ToList();
+        return accounts.Count == 0 ? null : TotpBackup.Encrypt(accounts, password);
+    }
+
+    /// <summary>Restaura un respaldo. Devuelve cuántas cuentas se agregaron, o -1 si no se pudo descifrar.</summary>
+    public async Task<int> ImportAsync(byte[] data, string password)
+    {
+        if (!TotpBackup.TryDecrypt(data, password, out var restored))
+            return -1;
+
+        var added = 0;
+        foreach (var account in restored)
+        {
+            if (await _repository.AddAsync(account))
+                added++;
+        }
+
+        await ReloadAsync();
+        return added;
+    }
+
     private async Task ReloadAsync()
     {
         // OnAppearing puede repetirse (p. ej. al cerrar cada diálogo): sin serializar,
@@ -119,22 +142,22 @@ public partial class TotpViewModel : BaseViewModel
         await _reloadGate.WaitAsync();
         try
         {
+            ListError = string.Empty;
+
             var accounts = await _repository.GetAllAsync();
+            _logger.LogInformation("2FA: {Count} cuentas cargadas", accounts.Count);
 
             Accounts.Clear();
             foreach (var account in accounts)
                 Accounts.Add(new TotpAccountItem(account));
 
-            RefreshCodes();
+            Refresh();
             HasAccounts = Accounts.Count > 0;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al cargar las cuentas 2FA");
-            await _navigationService.DisplayAlertAsync(
-                _languageService.GetString("TotpErrorTitleText"),
-                _languageService.GetString("TotpErrorLoadText"),
-                _languageService.GetString("CommonOkText"));
+            ListError = _languageService.GetString("TotpErrorLoadText");
         }
         finally
         {
@@ -142,7 +165,7 @@ public partial class TotpViewModel : BaseViewModel
         }
     }
 
-    private void RefreshCodes()
+    public void Refresh()
     {
         var now = DateTimeOffset.Now;
 
@@ -163,48 +186,6 @@ public partial class TotpViewModel : BaseViewModel
                 item.Code = "------";
             }
         }
-    }
-
-    private void StartRefreshLoop()
-    {
-        _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
-        _refreshCts = new CancellationTokenSource();
-
-        _ = RunRefreshAsync(_refreshCts.Token);
-    }
-
-    private async Task RunRefreshAsync(CancellationToken token)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        try
-        {
-            while (await timer.WaitForNextTickAsync(token))
-            {
-                try
-                {
-                    Post(RefreshCodes);
-                }
-                catch (Exception ex)
-                {
-                    // El bucle debe sobrevivir a un fallo puntual de refresco.
-                    _logger.LogError(ex, "Error al refrescar los códigos 2FA");
-                }
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Salida normal al abandonar la página.
-        }
-    }
-
-    private void Post(Action action)
-    {
-        var context = _uiContext;
-        if (context is null || SynchronizationContext.Current == context)
-            action();
-        else
-            context.Post(_ => action(), null);
     }
 
     private Task ShowInvalidSecretAsync() =>

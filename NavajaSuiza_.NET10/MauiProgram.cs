@@ -129,7 +129,7 @@ public static class MauiProgram
             .AddSingleton<ISecureStorageService, SecureStorageService>()
             .AddSingleton<ITotpAccountRepository, TotpAccountRepository>()
             .AddTransient<TotpViewModel>()
-            .AddSingleton<TotpPage>()
+            .AddTransient<TotpPage>()
             .AddTransient<TotpEditorViewModel>()
             .AddTransient<TotpEditorPage>()
             .AddSingleton<IDocumentCache, FileDocumentCache>()

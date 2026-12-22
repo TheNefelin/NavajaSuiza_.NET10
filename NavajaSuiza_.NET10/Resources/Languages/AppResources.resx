@@ -381,6 +381,33 @@
   <data name="TotpPreviewText" xml:space="preserve">
     <value>Vista previa</value>
   </data>
+  <data name="TotpExportText" xml:space="preserve">
+    <value>Exportar</value>
+  </data>
+  <data name="TotpImportText" xml:space="preserve">
+    <value>Importar</value>
+  </data>
+  <data name="TotpBackupPasswordText" xml:space="preserve">
+    <value>Contraseña del respaldo</value>
+  </data>
+  <data name="TotpBackupPasswordConfirmText" xml:space="preserve">
+    <value>Repite la contraseña</value>
+  </data>
+  <data name="TotpBackupPasswordMismatchText" xml:space="preserve">
+    <value>Las contraseñas no coinciden.</value>
+  </data>
+  <data name="TotpBackupSavedText" xml:space="preserve">
+    <value>Respaldo guardado.</value>
+  </data>
+  <data name="TotpBackupEmptyText" xml:space="preserve">
+    <value>No hay cuentas para exportar.</value>
+  </data>
+  <data name="TotpImportDoneText" xml:space="preserve">
+    <value>Cuentas importadas: {0}</value>
+  </data>
+  <data name="TotpImportFailedText" xml:space="preserve">
+    <value>No se pudo importar (contraseña o archivo inválidos).</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>

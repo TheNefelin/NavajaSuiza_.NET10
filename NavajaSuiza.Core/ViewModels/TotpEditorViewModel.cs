@@ -15,9 +15,6 @@ public partial class TotpEditorViewModel : BaseViewModel
     private readonly ILanguageService _languageService;
     private readonly ILogger<TotpEditorViewModel> _logger;
 
-    private CancellationTokenSource? _previewCts;
-    private SynchronizationContext? _uiContext;
-
     [ObservableProperty]
     public partial string Issuer { get; set; } = string.Empty;
 
@@ -48,23 +45,47 @@ public partial class TotpEditorViewModel : BaseViewModel
         _logger = logger;
     }
 
-    public void OnAppearing()
+    public void Initialize()
     {
-        _uiContext = SynchronizationContext.Current;
-        _previewCts?.Cancel();
-        _previewCts?.Dispose();
-        _previewCts = new CancellationTokenSource();
-        _ = RunPreviewAsync(_previewCts.Token);
+        // Si viene de un QR/otpauth abre el formulario prellenado para revisar antes de guardar.
+        if (_navigationService.TakeNavigationParameter() is not TotpAccount account)
+            return;
+
+        Issuer = account.Issuer;
+        AccountName = account.AccountName;
+        Secret = account.Secret;
     }
 
-    public void OnDisappearing()
-    {
-        _previewCts?.Cancel();
-        _previewCts?.Dispose();
-        _previewCts = null;
-    }
+    partial void OnSecretChanged(string value) => RefreshPreview();
 
-    partial void OnSecretChanged(string value) => UpdatePreview();
+    /// <summary>Actualiza la vista previa; la página la llama cada segundo en el hilo de UI.</summary>
+    public void RefreshPreview()
+    {
+        var now = DateTimeOffset.Now;
+
+        try
+        {
+            var account = new TotpAccount
+            {
+                Secret = Secret.Trim().ToUpperInvariant(),
+                Digits = 6,
+                Period = 30
+            };
+
+            PreviewCode = TotpService.GenerateCode(account, now);
+
+            var remaining = TotpService.SecondsRemaining(now, account.Period);
+            SecondsRemaining = remaining;
+            PreviewProgress = 1 - remaining / (double)account.Period;
+        }
+        catch (Exception)
+        {
+            // Secreto incompleto o inválido: no hay vista previa.
+            PreviewCode = "------";
+            SecondsRemaining = 0;
+            PreviewProgress = 0;
+        }
+    }
 
     [RelayCommand]
     private async Task SaveAsync()
@@ -101,6 +122,7 @@ public partial class TotpEditorViewModel : BaseViewModel
                 return;
             }
 
+            _logger.LogInformation("2FA: cuenta guardada {Issuer}", account.Issuer);
             await _navigationService.PopAsync();
         }
         catch (Exception ex)
@@ -115,59 +137,6 @@ public partial class TotpEditorViewModel : BaseViewModel
 
     [RelayCommand]
     private async Task CancelAsync() => await _navigationService.PopAsync();
-
-    private async Task RunPreviewAsync(CancellationToken token)
-    {
-        UpdatePreview();
-
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        try
-        {
-            while (await timer.WaitForNextTickAsync(token))
-                Post(UpdatePreview);
-        }
-        catch (OperationCanceledException)
-        {
-            // Salida normal al salir de la página.
-        }
-    }
-
-    private void UpdatePreview()
-    {
-        var now = DateTimeOffset.Now;
-
-        try
-        {
-            var account = new TotpAccount
-            {
-                Secret = Secret.Trim().ToUpperInvariant(),
-                Digits = 6,
-                Period = 30
-            };
-
-            PreviewCode = TotpService.GenerateCode(account, now);
-
-            var remaining = TotpService.SecondsRemaining(now, account.Period);
-            SecondsRemaining = remaining;
-            PreviewProgress = 1 - remaining / (double)account.Period;
-        }
-        catch (Exception)
-        {
-            // Secreto incompleto o inválido: no hay vista previa.
-            PreviewCode = "------";
-            SecondsRemaining = 0;
-            PreviewProgress = 0;
-        }
-    }
-
-    private void Post(Action action)
-    {
-        var context = _uiContext;
-        if (context is null || SynchronizationContext.Current == context)
-            action();
-        else
-            context.Post(_ => action(), null);
-    }
 
     private Task ShowInvalidAsync() =>
         _navigationService.DisplayAlertAsync(

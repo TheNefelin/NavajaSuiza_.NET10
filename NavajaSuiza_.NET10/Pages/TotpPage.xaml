@@ -8,18 +8,24 @@
              x:DataType="viewModels:TotpViewModel"
              Title="{extensions:Translate TotpText}">
 
-    <Grid RowDefinitions="*,Auto" Padding="16" RowSpacing="10">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{extensions:Translate TotpExportText}" Clicked="OnExportClicked" />
+        <ToolbarItem Text="{extensions:Translate TotpImportText}" Clicked="OnImportClicked" />
+    </ContentPage.ToolbarItems>
 
-        <CollectionView Grid.Row="0" ItemsSource="{Binding Accounts}" SelectionMode="None">
-            <CollectionView.EmptyView>
-                <Label Text="{extensions:Translate TotpEmptyText}"
-                       HorizontalTextAlignment="Center"
-                       VerticalOptions="Center"
-                       Padding="20,40"
-                       Opacity="0.6" />
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="10">
+
+        <Label Grid.Row="0"
+               Text="{Binding ListError}"
+               IsVisible="{Binding HasListError}"
+               TextColor="{StaticResource MyOn}"
+               HorizontalTextAlignment="Center"
+               FontSize="13" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Accounts}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="viewModels:TotpAccountItem">
                     <Border Margin="0,4"
                             Padding="12"
                             StrokeShape="Rectangle"
@@ -64,10 +70,19 @@
                         </Grid>
                     </Border>
                 </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+            </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </ScrollView>
 
-        <Button Grid.Row="1"
+        <Label Grid.Row="1"
+               Text="{extensions:Translate TotpEmptyText}"
+               IsVisible="{Binding IsEmpty}"
+               HorizontalTextAlignment="Center"
+               VerticalOptions="Center"
+               Padding="20,40"
+               Opacity="0.6" />
+
+        <Button Grid.Row="2"
                 Text="{extensions:Translate TotpAddText}"
                 Command="{Binding AddAccountCommand}"
                 BackgroundColor="{StaticResource MyAccentBlue}"
