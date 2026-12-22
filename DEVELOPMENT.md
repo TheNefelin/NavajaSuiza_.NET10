@@ -961,3 +961,18 @@ Prueba en dispositivos físicos: instalar APK/MSIX, validar Visor de PDF (§18.4
 Cuidado §16: no eliminar datos compartidos; aislamiento en tests.
 
 Nota de estado (§15.2): la sección §18.4 quedó deduplicada en esta fase (una sola ocurrencia; antes figuraba duplicada 4 veces).
+
+---
+
+## 20. Códigos 2FA (TOTP)
+
+Feature accesible desde Menú → Códigos 2FA (`TotpPage`), en desarrollo.
+
+- **Motor**: `TotpService` (RFC 6238 sobre HOTP RFC 4226) con HMAC-SHA1/256/512, truncado dinámico y `SecondsRemaining`; `Base32` (RFC 4648) sin dependencias. Validado con los vectores oficiales de ambos RFC.
+- **Modelo**: `TotpAccount` (emisor, cuenta, secreto Base32, algoritmo, dígitos, periodo) y `TotpAlgorithm`.
+- **Almacenamiento**: `ISecureStorageService`/`SecureStorageService` (`SecureStorage`, Keystore en Android); `TotpAccountRepository` guarda la lista como JSON bajo `totp_accounts`. Un JSON corrupto lanza excepción en vez de pisarse con vacío.
+- **Deduplicación**: `AddAsync` devuelve `false` si ya existe una cuenta con el mismo secreto.
+- **UI**: `TotpViewModel`/`TotpAccountItem` (lista con código y cuenta atrás por segundo, refresco con `PeriodicTimer` + `SynchronizationContext`, recargas serializadas con `SemaphoreSlim`); `TotpPage` (lista y botón +) y `TotpEditorPage`/`TotpEditorViewModel` (alta con vista previa del código).
+- **Importación**: `OtpauthUri.TryParse` lee `otpauth://totp/...`; `MainActivity` registra el esquema `otpauth` para que un QR escaneado con la cámara abra la cuenta.
+- **Pendiente**: escáner QR dentro de la app (requiere una librería de códigos de barras) y respaldo cifrado (exportar/importar).
+- **Tests**: vectores RFC de TOTP y Base32, `OtpauthUri`, repositorio, `TotpViewModel` y `TotpEditorViewModel`.
