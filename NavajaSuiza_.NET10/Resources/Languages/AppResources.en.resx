@@ -408,6 +408,15 @@
   <data name="TotpImportFailedText" xml:space="preserve">
     <value>Could not import (invalid password or file).</value>
   </data>
+  <data name="TotpScanText" xml:space="preserve">
+    <value>Scan QR</value>
+  </data>
+  <data name="TotpShowCodesText" xml:space="preserve">
+    <value>Show codes</value>
+  </data>
+  <data name="TotpWarningText" xml:space="preserve">
+    <value>If you uninstall the app or format your phone you will lose your secrets: export a backup.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Screen Light</value>
   </data>

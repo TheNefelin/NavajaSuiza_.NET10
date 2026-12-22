@@ -408,6 +408,15 @@
   <data name="TotpImportFailedText" xml:space="preserve">
     <value>Det gick inte att importera (ogiltigt lösenord eller fil).</value>
   </data>
+  <data name="TotpScanText" xml:space="preserve">
+    <value>Skanna QR</value>
+  </data>
+  <data name="TotpShowCodesText" xml:space="preserve">
+    <value>Visa koder</value>
+  </data>
+  <data name="TotpWarningText" xml:space="preserve">
+    <value>Om du avinstallerar appen eller formaterar telefonen förlorar du dina hemligheter: exportera en säkerhetskopia.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

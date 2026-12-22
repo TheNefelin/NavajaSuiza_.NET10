@@ -408,6 +408,15 @@
   <data name="TotpImportFailedText" xml:space="preserve">
     <value>No se pudo importar (contraseña o archivo inválidos).</value>
   </data>
+  <data name="TotpScanText" xml:space="preserve">
+    <value>Escanear QR</value>
+  </data>
+  <data name="TotpShowCodesText" xml:space="preserve">
+    <value>Ver códigos</value>
+  </data>
+  <data name="TotpWarningText" xml:space="preserve">
+    <value>Si desinstalas la app o formateas el teléfono perderás tus secretos: exporta un respaldo.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>

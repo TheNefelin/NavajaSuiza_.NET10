@@ -4,91 +4,76 @@
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
              xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
              x:Class="NavajaSuiza_.NET10.Pages.TotpPage"
-             x:Name="TotpPageRoot"
-             x:DataType="viewModels:TotpViewModel"
+             x:DataType="viewModels:TotpHubViewModel"
              Title="{extensions:Translate TotpText}">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="{extensions:Translate TotpExportText}" Clicked="OnExportClicked" />
-        <ToolbarItem Text="{extensions:Translate TotpImportText}" Clicked="OnImportClicked" />
-    </ContentPage.ToolbarItems>
+    <!-- SpaceBetween: acciones principales arriba, mensaje al centro, acciones secundarias abajo -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20" RowSpacing="20">
 
-    <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="10">
+        <FlexLayout
+            Grid.Row="0"
+            Wrap="Wrap"
+            JustifyContent="Center"
+            Padding="0,20">
 
-        <Label Grid.Row="0"
-               Text="{Binding ListError}"
-               IsVisible="{Binding HasListError}"
-               TextColor="{StaticResource MyOn}"
-               HorizontalTextAlignment="Center"
-               FontSize="13" />
+            <Button
+                Text="{extensions:Translate TotpShowCodesText}"
+                ImageSource="totp_2fa_list.png"
+                Command="{Binding ShowCodesCommand}"
+                FontAttributes="Bold"
+                FontSize="12"
+                ContentLayout="Top, 0"
+                Margin="8,5"
+                Padding="25,15"
+                WidthRequest="130"
+                HeightRequest="130" />
 
-        <ScrollView Grid.Row="1">
-            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Accounts}">
-            <BindableLayout.ItemTemplate>
-                <DataTemplate x:DataType="viewModels:TotpAccountItem">
-                    <Border Margin="0,4"
-                            Padding="12"
-                            StrokeShape="Rectangle"
-                            StrokeThickness="1"
-                            Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+            <Button
+                Text="{extensions:Translate TotpScanText}"
+                ImageSource="totp_2fa_qr.png"
+                IsEnabled="False"
+                FontAttributes="Bold"
+                FontSize="12"
+                ContentLayout="Top, 0"
+                Margin="8,5"
+                Padding="25,15"
+                WidthRequest="130"
+                HeightRequest="130" />
+        </FlexLayout>
 
-                            <Label Grid.Row="0" Grid.Column="0"
-                                   Text="{Binding DisplayName}"
-                                   FontSize="14"
-                                   FontAttributes="Bold"
-                                   LineBreakMode="TailTruncation" />
+        <Label
+            Grid.Row="1"
+            Text="{extensions:Translate TotpWarningText}"
+            TextColor="{StaticResource MyOn}"
+            FontSize="12"
+            VerticalOptions="Center"
+            HorizontalTextAlignment="Center" />
 
-                            <Label Grid.Row="1" Grid.Column="0"
-                                   Text="{Binding Code}"
-                                   FontSize="32"
-                                   FontAttributes="Bold"
-                                   CharacterSpacing="4"
-                                   TextColor="{StaticResource MyAccentBlue}" />
-
-                            <ProgressBar Grid.Row="2" Grid.Column="0"
-                                         Progress="{Binding Progress}"
-                                         ProgressColor="{StaticResource MyAccentBlue}" />
-
-                            <Label Grid.Row="3" Grid.Column="0"
-                                   Text="{Binding SecondsRemaining, StringFormat='{}{0}s'}"
-                                   FontSize="11"
-                                   Opacity="0.6" />
-
-                            <Button Grid.Row="0" Grid.Column="1" Grid.RowSpan="4"
-                                    ImageSource="icon_delete.png"
-                                    BackgroundColor="{StaticResource MyOn}"
-                                    CornerRadius="8"
-                                    Padding="8"
-                                    BorderWidth="0"
-                                    WidthRequest="44"
-                                    HeightRequest="44"
-                                    VerticalOptions="Center"
-                                    Command="{Binding BindingContext.DeleteCommand, Source={x:Reference TotpPageRoot}}"
-                                    CommandParameter="{Binding .}" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </BindableLayout.ItemTemplate>
-            </VerticalStackLayout>
-        </ScrollView>
-
-        <Label Grid.Row="1"
-               Text="{extensions:Translate TotpEmptyText}"
-               IsVisible="{Binding IsEmpty}"
-               HorizontalTextAlignment="Center"
-               VerticalOptions="Center"
-               Padding="20,40"
-               Opacity="0.6" />
-
-        <Button Grid.Row="2"
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Button
                 Text="{extensions:Translate TotpAddText}"
                 Command="{Binding AddAccountCommand}"
                 BackgroundColor="{StaticResource MyAccentBlue}"
                 TextColor="White"
-                CornerRadius="12"
-                HeightRequest="48" />
+                CornerRadius="8"
+                HeightRequest="44" />
+
+            <Button
+                Text="{extensions:Translate TotpImportText}"
+                Clicked="OnImportClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="44" />
+
+            <Button
+                Text="{extensions:Translate TotpExportText}"
+                Clicked="OnExportClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="44" />
+        </VerticalStackLayout>
     </Grid>
 
 </ContentPage>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
+             x:Class="NavajaSuiza_.NET10.Pages.TotpListPage"
+             x:Name="TotpListPageRoot"
+             x:DataType="viewModels:TotpViewModel"
+             Title="{extensions:Translate TotpText}">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="10">
+
+        <Label Grid.Row="0"
+               Text="{Binding ListError}"
+               IsVisible="{Binding HasListError}"
+               TextColor="{StaticResource MyOn}"
+               HorizontalTextAlignment="Center"
+               FontSize="13" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Accounts}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:TotpAccountItem">
+                        <Border Margin="0,4"
+                                Padding="12"
+                                StrokeShape="Rectangle"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+
+                                <Label Grid.Row="0" Grid.Column="0"
+                                       Text="{Binding DisplayName}"
+                                       FontSize="14"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="TailTruncation" />
+
+                                <Label Grid.Row="1" Grid.Column="0"
+                                       Text="{Binding Code}"
+                                       FontSize="32"
+                                       FontAttributes="Bold"
+                                       CharacterSpacing="4"
+                                       TextColor="{StaticResource MyAccentBlue}" />
+
+                                <ProgressBar Grid.Row="2" Grid.Column="0"
+                                             Progress="{Binding Progress}"
+                                             ProgressColor="{StaticResource MyAccentBlue}" />
+
+                                <Label Grid.Row="3" Grid.Column="0"
+                                       Text="{Binding SecondsRemaining, StringFormat='{}{0}s'}"
+                                       FontSize="11"
+                                       Opacity="0.6" />
+
+                                <Button Grid.Row="0" Grid.Column="1" Grid.RowSpan="4"
+                                        ImageSource="icon_delete.png"
+                                        BackgroundColor="{StaticResource MyOn}"
+                                        CornerRadius="8"
+                                        Padding="8"
+                                        BorderWidth="0"
+                                        WidthRequest="44"
+                                        HeightRequest="44"
+                                        VerticalOptions="Center"
+                                        Command="{Binding BindingContext.DeleteCommand, Source={x:Reference TotpListPageRoot}}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Label Grid.Row="1"
+               Text="{extensions:Translate TotpEmptyText}"
+               IsVisible="{Binding IsEmpty}"
+               HorizontalTextAlignment="Center"
+               VerticalOptions="Center"
+               Padding="20,40"
+               Opacity="0.6" />
+
+        <Button Grid.Row="2"
+                Text="{extensions:Translate TotpAddText}"
+                Command="{Binding AddAccountCommand}"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="48" />
+    </Grid>
+
+</ContentPage>

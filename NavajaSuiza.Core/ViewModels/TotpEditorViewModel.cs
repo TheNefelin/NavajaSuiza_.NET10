@@ -33,6 +33,10 @@ public partial class TotpEditorViewModel : BaseViewModel
     [ObservableProperty]
     public partial double PreviewProgress { get; set; }
 
+    /// <summary>Cuando el formulario viene de un QR/otpauth, los campos no se editan.</summary>
+    [ObservableProperty]
+    public partial bool IsLocked { get; set; }
+
     public TotpEditorViewModel(
         ITotpAccountRepository repository,
         INavigationService navigationService,
@@ -54,6 +58,7 @@ public partial class TotpEditorViewModel : BaseViewModel
         Issuer = account.Issuer;
         AccountName = account.AccountName;
         Secret = account.Secret;
+        IsLocked = true;
     }
 
     partial void OnSecretChanged(string value) => RefreshPreview();

@@ -40,6 +40,19 @@ public class TotpEditorViewModelTests
     }
 
     [Fact]
+    public void Initialize_WithParameter_LocksFields()
+    {
+        _navigationMock
+            .Setup(n => n.TakeNavigationParameter())
+            .Returns(new TotpAccount { Secret = "JBSWY3DPEHPK3PXP" });
+        var sut = CreateSut();
+
+        sut.Initialize();
+
+        Assert.True(sut.IsLocked);
+    }
+
+    [Fact]
     public void Initialize_WithoutParameter_LeavesEmpty()
     {
         _navigationMock.Setup(n => n.TakeNavigationParameter()).Returns((object?)null);

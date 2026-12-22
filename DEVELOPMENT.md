@@ -23,14 +23,16 @@
 
 | Fecha | Estado | Decisión | Motivo | Alternativas descartadas |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-22 | Aceptado | 2FA: TOTP (RFC 6238) en Core y secretos en `SecureStorage` | Lógica testeable y datos cifrados en reposo | Guardar los secretos en archivo plano |
+| 2026-12-22 | Aceptado | Respaldo JSON cifrado (AES-GCM + PBKDF2) reimportable | Se puede restaurar tras formatear y no queda en claro | PDF/XML como respaldo |
+| 2026-12-22 | Aceptado | Refresco de UI con `Dispatcher.StartTimer` de la página | Evita timers de fondo actualizando bindings | `PeriodicTimer` en la VM |
 
 `Estado`: **Aceptado** (vigente), **Propuesto** (aún sin aprobar) o **Pendiente** (por confirmar).
 
 ## Estado
 
-- [ ] ...
-- **Siguiente paso:** ...
+- [x] 2FA: motor TOTP/Base32, almacenamiento seguro, hub, lista con cuenta atrás, editor con vista previa, respaldo cifrado (exportar/importar) e importación `otpauth` por cámara.
+- **Siguiente paso:** escáner QR dentro de la app (requiere autorizar una librería de códigos de barras).
 
 ## Migración al catálogo (2026-12-22)
 
@@ -40,11 +42,13 @@
 
 ## Pendientes
 
-- ...
+- Escáner QR in-app para 2FA (dependencia por autorizar).
+- Enmascarar la contraseña del respaldo (hoy `DisplayPromptAsync` no la oculta).
 
 ## Problemas conocidos
 
-- ...
+- Conversión XLSX→PDF ~62 s en el A11 (Syncfusion); la caché evita repetirla.
+- La lupa del 2FA puede verse un instante si el visor no reporta el render.
 
 ## Deuda técnica
 
