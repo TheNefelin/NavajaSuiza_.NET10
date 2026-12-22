@@ -27,11 +27,11 @@ public class TotpAccountRepositoryTests
 
     private TotpAccountRepository CreateSut() => new(_storage);
 
-    private static TotpAccount Account(string issuer = "GitHub", string account = "dev@example.com") => new()
+    private static TotpAccount Account(string issuer = "GitHub", string account = "dev@example.com", string secret = "JBSWY3DPEHPK3PXP") => new()
     {
         Issuer = issuer,
         AccountName = account,
-        Secret = "JBSWY3DPEHPK3PXP"
+        Secret = secret
     };
 
     [Fact]
@@ -61,7 +61,7 @@ public class TotpAccountRepositoryTests
         var sut = CreateSut();
 
         await sut.AddAsync(Account());
-        await sut.AddAsync(Account("Zoho", "otro@example.com"));
+        await sut.AddAsync(Account("Zoho", "otro@example.com", "MZXW6YTBOI======"));
 
         Assert.Equal(2, (await sut.GetAllAsync()).Count);
     }
@@ -72,12 +72,23 @@ public class TotpAccountRepositoryTests
         var sut = CreateSut();
         var first = Account();
         await sut.AddAsync(first);
-        await sut.AddAsync(Account("Zoho", "otro@example.com"));
+        await sut.AddAsync(Account("Zoho", "otro@example.com", "MZXW6YTBOI======"));
 
         await sut.DeleteAsync(first);
 
         var remaining = Assert.Single(await sut.GetAllAsync());
         Assert.Equal("Zoho", remaining.Issuer);
+    }
+
+    [Fact]
+    public async Task Add_SameSecretTwice_KeepsOne()
+    {
+        var sut = CreateSut();
+
+        Assert.True(await sut.AddAsync(Account()));
+        Assert.False(await sut.AddAsync(Account("Otro", "otro@example.com")));
+
+        Assert.Single(await sut.GetAllAsync());
     }
 
     [Fact]

@@ -130,6 +130,8 @@ public static class MauiProgram
             .AddSingleton<ITotpAccountRepository, TotpAccountRepository>()
             .AddTransient<TotpViewModel>()
             .AddSingleton<TotpPage>()
+            .AddTransient<TotpEditorViewModel>()
+            .AddTransient<TotpEditorPage>()
             .AddSingleton<IDocumentCache, FileDocumentCache>()
             .AddTransient<IPitchDetector, YinPitchDetector>()
             .AddSingleton<IAudioCaptureService, AudioRecordCaptureService>()

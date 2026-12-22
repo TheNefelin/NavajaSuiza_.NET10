@@ -6,7 +6,8 @@ public interface ITotpAccountRepository
 {
     Task<List<TotpAccount>> GetAllAsync();
 
-    Task AddAsync(TotpAccount account);
+    /// <summary>Agrega la cuenta; devuelve false si ya existe una con el mismo secreto.</summary>
+    Task<bool> AddAsync(TotpAccount account);
 
     Task DeleteAsync(TotpAccount account);
 }

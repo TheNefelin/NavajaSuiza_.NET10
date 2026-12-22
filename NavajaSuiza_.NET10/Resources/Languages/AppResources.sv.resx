@@ -372,6 +372,15 @@
   <data name="TotpQrInvalidText" xml:space="preserve">
     <value>Det gick inte att läsa QR-koden.</value>
   </data>
+  <data name="TotpDuplicateText" xml:space="preserve">
+    <value>Detta konto är redan sparat.</value>
+  </data>
+  <data name="TotpEditorTitleText" xml:space="preserve">
+    <value>Lägg till konto</value>
+  </data>
+  <data name="TotpPreviewText" xml:space="preserve">
+    <value>Förhandsgranskning</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

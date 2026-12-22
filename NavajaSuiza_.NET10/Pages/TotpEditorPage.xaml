@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
+             x:Class="NavajaSuiza_.NET10.Pages.TotpEditorPage"
+             x:DataType="viewModels:TotpEditorViewModel"
+             Title="{extensions:Translate TotpEditorTitleText}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+
+            <Entry Text="{Binding Issuer}" Placeholder="{extensions:Translate TotpAddIssuerPromptText}" />
+            <Entry Text="{Binding AccountName}" Placeholder="{extensions:Translate TotpAddAccountPromptText}" />
+            <Entry Text="{Binding Secret}" Placeholder="{extensions:Translate TotpAddSecretPromptText}" IsPassword="True" />
+
+            <Border Padding="16"
+                    StrokeShape="Rectangle"
+                    StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{extensions:Translate TotpPreviewText}" FontSize="14" FontAttributes="Bold" />
+                    <Label Text="{Binding PreviewCode}"
+                           FontSize="40"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center"
+                           TextColor="{StaticResource MyAccentBlue}" />
+                    <ProgressBar Progress="{Binding PreviewProgress}" ProgressColor="{StaticResource MyAccentBlue}" />
+                    <Label Text="{Binding SecondsRemaining, StringFormat='{}{0}s'}"
+                           FontSize="11"
+                           Opacity="0.6"
+                           HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="{extensions:Translate NotesSaveText}"
+                    Command="{Binding SaveCommand}"
+                    BackgroundColor="{StaticResource MyAccentBlue}"
+                    TextColor="White"
+                    HeightRequest="48"
+                    CornerRadius="12" />
+
+            <Button Text="{extensions:Translate CancelText}"
+                    Command="{Binding CancelCommand}"
+                    HeightRequest="44"
+                    CornerRadius="12" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

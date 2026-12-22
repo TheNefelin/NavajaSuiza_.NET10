@@ -14,10 +14,13 @@ public class TotpViewModelTests
 
         public Task<List<TotpAccount>> GetAllAsync() => Task.FromResult(Accounts.ToList());
 
-        public Task AddAsync(TotpAccount account)
+        public Task<bool> AddAsync(TotpAccount account)
         {
+            if (Accounts.Any(a => a.Secret == account.Secret))
+                return Task.FromResult(false);
+
             Accounts.Add(account);
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
         public Task DeleteAsync(TotpAccount account)
@@ -100,6 +103,29 @@ public class TotpViewModelTests
             Assert.True(sut.HasAccounts);
             Assert.Equal(6, item.Code.Length);
             Assert.InRange(item.SecondsRemaining, 1, 30);
+        }
+        finally
+        {
+            sut.OnDisappearing();
+        }
+    }
+
+    [Fact]
+    public async Task AddAsync_Duplicate_AlertsAndDoesNotDuplicate()
+    {
+        _repository.Accounts.Add(Account());
+        var sut = CreateSut();
+        try
+        {
+            await sut.OnAppearingAsync();
+
+            await sut.AddAsync(Account());
+
+            Assert.Single(_repository.Accounts);
+            Assert.Single(sut.Accounts);
+            _navigationMock.Verify(
+                n => n.DisplayAlertAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
+                Times.Once);
         }
         finally
         {

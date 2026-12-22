@@ -372,6 +372,15 @@
   <data name="TotpQrInvalidText" xml:space="preserve">
     <value>Could not read the QR code.</value>
   </data>
+  <data name="TotpDuplicateText" xml:space="preserve">
+    <value>This account is already saved.</value>
+  </data>
+  <data name="TotpEditorTitleText" xml:space="preserve">
+    <value>Add account</value>
+  </data>
+  <data name="TotpPreviewText" xml:space="preserve">
+    <value>Preview</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Screen Light</value>
   </data>

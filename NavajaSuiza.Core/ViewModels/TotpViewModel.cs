@@ -78,7 +78,15 @@ public partial class TotpViewModel : BaseViewModel
             return;
         }
 
-        await _repository.AddAsync(account with { Secret = account.Secret.ToUpperInvariant() });
+        if (!await _repository.AddAsync(account with { Secret = account.Secret.ToUpperInvariant() }))
+        {
+            await _navigationService.DisplayAlertAsync(
+                _languageService.GetString("TotpErrorTitleText"),
+                _languageService.GetString("TotpDuplicateText"),
+                _languageService.GetString("CommonOkText"));
+            return;
+        }
+
         await ReloadAsync();
     }
 
@@ -100,6 +108,9 @@ public partial class TotpViewModel : BaseViewModel
         await _repository.DeleteAsync(item.Account);
         await ReloadAsync();
     }
+
+    [RelayCommand]
+    private async Task AddAccountAsync() => await _navigationService.PushAsync("TotpEditorPage");
 
     private async Task ReloadAsync()
     {

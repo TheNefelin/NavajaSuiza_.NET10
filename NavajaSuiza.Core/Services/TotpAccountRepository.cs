@@ -35,14 +35,18 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         }
     }
 
-    public async Task AddAsync(TotpAccount account)
+    public async Task<bool> AddAsync(TotpAccount account)
     {
         await _gate.WaitAsync();
         try
         {
             var accounts = await ReadAsync();
+            if (accounts.Any(a => string.Equals(a.Secret, account.Secret, StringComparison.Ordinal)))
+                return false;   // mismo secreto = misma cuenta
+
             accounts.Add(account);
             await WriteAsync(accounts);
+            return true;
         }
         finally
         {
