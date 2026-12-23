@@ -23,6 +23,16 @@ public class TotpHubViewModelTests
             return Task.FromResult(true);
         }
 
+        public Task<bool> UpdateAsync(TotpAccount original, TotpAccount updated)
+        {
+            var index = Accounts.FindIndex(a => a.Secret == original.Secret);
+            if (index < 0)
+                return Task.FromResult(false);
+
+            Accounts[index] = updated;
+            return Task.FromResult(true);
+        }
+
         public Task DeleteAsync(TotpAccount account)
         {
             Accounts.Remove(account);

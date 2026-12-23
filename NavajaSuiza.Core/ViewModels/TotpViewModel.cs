@@ -90,6 +90,16 @@ public partial class TotpViewModel : BaseViewModel
     }
 
     [RelayCommand]
+    private async Task EditAsync(TotpAccountItem item)
+    {
+        if (item is null)
+            return;
+
+        await _navigationService.PushAsync(
+            "TotpEditorPage", new TotpEditorRequest(item.Account, IsEdit: true));
+    }
+
+    [RelayCommand]
     private async Task DeleteAsync(TotpAccountItem item)
     {
         if (item is null)

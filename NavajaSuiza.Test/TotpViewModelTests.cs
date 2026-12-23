@@ -24,6 +24,16 @@ public class TotpViewModelTests
             return Task.FromResult(true);
         }
 
+        public Task<bool> UpdateAsync(TotpAccount original, TotpAccount updated)
+        {
+            var index = Accounts.FindIndex(a => a.Secret == original.Secret);
+            if (index < 0)
+                return Task.FromResult(false);
+
+            Accounts[index] = updated;
+            return Task.FromResult(true);
+        }
+
         public Task DeleteAsync(TotpAccount account)
         {
             Accounts.Remove(account);
@@ -173,6 +183,19 @@ public class TotpViewModelTests
         {
             sut.Refresh();
         }
+    }
+
+    [Fact]
+    public async Task Edit_NavigatesToEditorWithRequest()
+    {
+        var sut = CreateSut();
+        var item = new TotpAccountItem(Account());
+
+        await sut.EditCommand.ExecuteAsync(item);
+
+        _navigationMock.Verify(
+            n => n.PushAsync("TotpEditorPage", It.Is<TotpEditorRequest>(r => r.IsEdit && r.Account.Issuer == "GitHub")),
+            Times.Once);
     }
 
     [Fact]

@@ -9,5 +9,8 @@ public interface ITotpAccountRepository
     /// <summary>Agrega la cuenta; devuelve false si ya existe una con el mismo secreto.</summary>
     Task<bool> AddAsync(TotpAccount account);
 
+    /// <summary>Reemplaza la cuenta original; devuelve false si no existe o el secreto choca con otra.</summary>
+    Task<bool> UpdateAsync(TotpAccount original, TotpAccount updated);
+
     Task DeleteAsync(TotpAccount account);
 }

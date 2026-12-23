@@ -119,6 +119,27 @@ public class TotpAccountRepositoryTests
     }
 
     [Fact]
+    public async Task Update_ReplacesAccount()
+    {
+        var sut = CreateSut();
+        var original = Account();
+        await sut.AddAsync(original);
+
+        Assert.True(await sut.UpdateAsync(original, original with { Issuer = "GitHub Editado" }));
+
+        var stored = Assert.Single(await sut.GetAllAsync());
+        Assert.Equal("GitHub Editado", stored.Issuer);
+    }
+
+    [Fact]
+    public async Task Update_WhenMissing_ReturnsFalse()
+    {
+        var sut = CreateSut();
+
+        Assert.False(await sut.UpdateAsync(Account(), Account()));
+    }
+
+    [Fact]
     public async Task GetAll_WithCorruptedJson_Throws()
     {
         await _storage.SetAsync(TotpAccountRepository.StorageKey, "{esto no es json");

@@ -54,6 +54,33 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         }
     }
 
+    public async Task<bool> UpdateAsync(TotpAccount original, TotpAccount updated)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var accounts = await ReadAsync();
+            var index = accounts.FindIndex(a =>
+                a.Secret == original.Secret &&
+                a.Issuer == original.Issuer &&
+                a.AccountName == original.AccountName);
+
+            if (index < 0)
+                return false;
+
+            if (accounts.Any(a => a.Secret == updated.Secret && a != accounts[index]))
+                return false;   // el secreto nuevo ya pertenece a otra cuenta
+
+            accounts[index] = updated;
+            await WriteAsync(accounts);
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async Task DeleteAsync(TotpAccount account)
     {
         await _gate.WaitAsync();

@@ -53,6 +53,28 @@ public class TotpEditorViewModelTests
     }
 
     [Fact]
+    public async Task Save_WhenEditing_UpdatesInsteadOfAdding()
+    {
+        var original = new TotpAccount { Issuer = "GitHub", Secret = "JBSWY3DPEHPK3PXP" };
+        _navigationMock
+            .Setup(n => n.TakeNavigationParameter())
+            .Returns(new TotpEditorRequest(original, IsEdit: true));
+        _repositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<TotpAccount>(), It.IsAny<TotpAccount>()))
+            .ReturnsAsync(true);
+        var sut = CreateSut();
+        sut.Initialize();
+        sut.Issuer = "GitHub Editado";
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        _repositoryMock.Verify(
+            r => r.UpdateAsync(original, It.Is<TotpAccount>(a => a.Issuer == "GitHub Editado")), Times.Once);
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<TotpAccount>()), Times.Never);
+        _navigationMock.Verify(n => n.PopAsync(), Times.Once);
+    }
+
+    [Fact]
     public void Initialize_WithoutParameter_LeavesEmpty()
     {
         _navigationMock.Setup(n => n.TakeNavigationParameter()).Returns((object?)null);

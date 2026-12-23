@@ -27,7 +27,7 @@
                                 StrokeThickness="1"
                                 Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
 
                                 <Label Grid.Row="0" Grid.Column="0"
                                        Text="{Binding DisplayName}"
@@ -51,7 +51,10 @@
                                        FontSize="11"
                                        Opacity="0.6" />
 
-                                <Button Grid.Row="0" Grid.Column="1" Grid.RowSpan="4"
+                                <VerticalStackLayout Grid.Row="0" Grid.Column="1" Grid.RowSpan="4"
+                                                     Spacing="8"
+                                                     VerticalOptions="Center">
+                                    <Button
                                         ImageSource="icon_delete.png"
                                         BackgroundColor="{StaticResource MyOn}"
                                         CornerRadius="8"
@@ -59,9 +62,20 @@
                                         BorderWidth="0"
                                         WidthRequest="44"
                                         HeightRequest="44"
-                                        VerticalOptions="Center"
                                         Command="{Binding BindingContext.DeleteCommand, Source={x:Reference TotpListPageRoot}}"
                                         CommandParameter="{Binding .}" />
+
+                                    <Button
+                                        ImageSource="icon_edit.png"
+                                        BackgroundColor="{StaticResource MyAccentOrange}"
+                                        CornerRadius="8"
+                                        Padding="8"
+                                        BorderWidth="0"
+                                        WidthRequest="44"
+                                        HeightRequest="44"
+                                        Command="{Binding BindingContext.EditCommand, Source={x:Reference TotpListPageRoot}}"
+                                        CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
                             </Grid>
                         </Border>
                     </DataTemplate>

@@ -14,6 +14,7 @@ public partial class TotpEditorViewModel : BaseViewModel
     private readonly INavigationService _navigationService;
     private readonly ILanguageService _languageService;
     private readonly ILogger<TotpEditorViewModel> _logger;
+    private TotpAccount? _original;
 
     [ObservableProperty]
     public partial string Issuer { get; set; } = string.Empty;
@@ -51,14 +52,30 @@ public partial class TotpEditorViewModel : BaseViewModel
 
     public void Initialize()
     {
-        // Si viene de un QR/otpauth abre el formulario prellenado para revisar antes de guardar.
-        if (_navigationService.TakeNavigationParameter() is not TotpAccount account)
-            return;
+        // Desde un QR/otpauth el formulario se prellena y se bloquea; al modificar, se edita.
+        var parameter = _navigationService.TakeNavigationParameter();
+
+        TotpAccount account;
+        switch (parameter)
+        {
+            case TotpEditorRequest request:
+                _original = request.Account;
+                account = request.Account;
+                IsLocked = !request.IsEdit;
+                break;
+
+            case TotpAccount direct:
+                account = direct;
+                IsLocked = true;
+                break;
+
+            default:
+                return;
+        }
 
         Issuer = account.Issuer;
         AccountName = account.AccountName;
         Secret = account.Secret;
-        IsLocked = true;
     }
 
     partial void OnSecretChanged(string value) => RefreshPreview();
@@ -121,7 +138,11 @@ public partial class TotpEditorViewModel : BaseViewModel
 
         try
         {
-            if (!await _repository.AddAsync(account))
+            var saved = _original is null
+                ? await _repository.AddAsync(account)
+                : await _repository.UpdateAsync(_original, account);
+
+            if (!saved)
             {
                 await ShowDuplicateAsync();
                 return;
