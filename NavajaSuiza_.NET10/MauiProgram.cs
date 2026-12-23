@@ -10,6 +10,7 @@ using NavajaSuiza.Core.ViewModels;
 using Syncfusion.Licensing;
 using Syncfusion.Maui.Core.Hosting;
 using Syncfusion.Maui.Toolkit.Hosting;
+using ZXing.Net.Maui.Controls;
 #if ANDROID
 using NavajaSuiza_.NET10.Platforms.Android.Handlers;
 #endif
@@ -36,6 +37,7 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .UseMauiCommunityToolkit()
             .UseMauiCommunityToolkitMediaElement(false)
+            .UseBarcodeReader()
             .ConfigureSyncfusionToolkit()
             .ConfigureSyncfusionCore()
 #pragma warning restore CA1416
@@ -130,6 +132,7 @@ public static class MauiProgram
             .AddSingleton<ITotpAccountRepository, TotpAccountRepository>()
             .AddTransient<TotpViewModel>()
             .AddTransient<TotpPage>()
+            .AddTransient<TotpScanPage>()
             .AddTransient<TotpHubViewModel>()
             .AddTransient<TotpListPage>()
             .AddTransient<TotpEditorViewModel>()

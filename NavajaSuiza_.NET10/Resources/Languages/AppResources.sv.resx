@@ -417,6 +417,9 @@
   <data name="TotpWarningText" xml:space="preserve">
     <value>Om du avinstallerar appen eller formaterar telefonen förlorar du dina hemligheter: exportera en säkerhetskopia.</value>
   </data>
+  <data name="TotpCameraPermissionText" xml:space="preserve">
+    <value>Kameraåtkomst krävs för att skanna QR-koden.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

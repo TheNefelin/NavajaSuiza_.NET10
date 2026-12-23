@@ -31,7 +31,7 @@
             <Button
                 Text="{extensions:Translate TotpScanText}"
                 ImageSource="totp_2fa_qr.png"
-                IsEnabled="False"
+                Command="{Binding ScanQrCommand}"
                 FontAttributes="Bold"
                 FontSize="12"
                 ContentLayout="Top, 0"

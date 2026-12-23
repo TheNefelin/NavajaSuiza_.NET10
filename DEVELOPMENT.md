@@ -31,7 +31,7 @@
 
 ## Estado
 
-- [x] 2FA: motor TOTP/Base32, almacenamiento seguro, hub (Ver códigos / Escanear QR / Agregar / Importar / Exportar), lista con cuenta atrás, editor con vista previa y bloqueo al venir de un QR, edición/actualización de cuentas, respaldo cifrado (exportar/importar) e importación `otpauth` por cámara.
+- [x] 2FA: motor TOTP/Base32, almacenamiento seguro, hub (Ver códigos / Escanear QR / Agregar / Importar / Exportar), lista con cuenta atrás, editor con vista previa y bloqueo al venir de un QR, edición/actualización de cuentas, respaldo cifrado (exportar/importar), importación `otpauth` por cámara y escáner QR in-app (ZXing).
 - **Siguiente paso:** escáner QR dentro de la app (requiere autorizar una librería de códigos de barras).
 
 ## Migración al catálogo (2026-12-22)
@@ -49,6 +49,7 @@
 
 - Conversión XLSX→PDF ~62 s en el A11 (Syncfusion); la caché evita repetirla.
 - La lupa del 2FA puede verse un instante si el visor no reporta el render.
+- Escáner QR: la cámara tarda varios segundos en gama baja y el spinner es heurístico (ZXing no expone un evento de "cámara lista").
 
 ## Deuda técnica
 

@@ -8,6 +8,7 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageVersion Include="Syncfusion.DocIORenderer.NET" Version="34.2.9" />
     <PackageVersion Include="Syncfusion.XlsIORenderer.NET" Version="34.2.9" />
+    <PackageVersion Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
   </ItemGroup>
   <ItemGroup Label="Maui">
     <PackageVersion Include="CommunityToolkit.Maui" Version="15.0.1" />

@@ -22,6 +22,9 @@ public partial class TotpHubViewModel : BaseViewModel
     [RelayCommand]
     private async Task ShowCodesAsync() => await _navigationService.PushAsync("TotpListPage");
 
+    [RelayCommand]
+    private async Task ScanQrAsync() => await _navigationService.PushAsync("TotpScanPage");
+
     /// <summary>Respaldo cifrado de todas las cuentas, o null si no hay ninguna.</summary>
     public async Task<byte[]?> CreateBackupAsync(string password)
     {

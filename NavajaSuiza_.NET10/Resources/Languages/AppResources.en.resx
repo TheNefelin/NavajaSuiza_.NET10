@@ -417,6 +417,9 @@
   <data name="TotpWarningText" xml:space="preserve">
     <value>If you uninstall the app or format your phone you will lose your secrets: export a backup.</value>
   </data>
+  <data name="TotpCameraPermissionText" xml:space="preserve">
+    <value>Camera access is needed to scan the QR code.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Screen Light</value>
   </data>

@@ -101,6 +101,7 @@
 	<PackageReference Include="Syncfusion.Maui.PdfViewer" />
 	<PackageReference Include="Syncfusion.Maui.Toolkit" />
 	<PackageReference Include="Syncfusion.XlsIORenderer.NET" />
+	<PackageReference Include="ZXing.Net.Maui.Controls" />
 	</ItemGroup>
 
 	<ItemGroup>
