@@ -420,6 +420,12 @@
   <data name="TotpCameraPermissionText" xml:space="preserve">
     <value>Se necesita acceso a la cámara para escanear el QR.</value>
   </data>
+  <data name="TotpScanFromImageText" xml:space="preserve">
+    <value>Escanear desde imagen</value>
+  </data>
+  <data name="TotpNot2faText" xml:space="preserve">
+    <value>Este código no es de una cuenta 2FA.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Luz de la Pantalla</value>
   </data>

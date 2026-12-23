@@ -420,6 +420,12 @@
   <data name="TotpCameraPermissionText" xml:space="preserve">
     <value>Kameraåtkomst krävs för att skanna QR-koden.</value>
   </data>
+  <data name="TotpScanFromImageText" xml:space="preserve">
+    <value>Skanna från bild</value>
+  </data>
+  <data name="TotpNot2faText" xml:space="preserve">
+    <value>Den här koden är inte ett 2FA-konto.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

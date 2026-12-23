@@ -16,7 +16,8 @@ Welcome to the Swiss Army Knife. This manual explains, step by step, how to use 
 6. Compass
 7. Notes
 8. Document reader
-9. Device status
+9. 2FA codes
+10. Device status
 
 ---
 
@@ -266,7 +267,33 @@ The document reader opens and displays all kinds of files without leaving the ap
 
 ---
 
-## 9. Device status
+## 9. 2FA codes
+
+Generates 6-digit verification codes (TOTP) for services that ask for two-factor authentication, such as GitHub or Zoho. Everything works **offline**: secrets are stored encrypted on the device.
+
+| | |
+|---|---|
+| ![2FA](totp_01_menu.jpg) | ![2FA](totp_02_scan.jpg) |
+| ![2FA](totp_03_editor.jpg) | ![2FA](totp_04_list.jpg) |
+
+### How to use it
+
+1. Open **2FA** from the menu.
+2. To add an account:
+   - **Add**: type the service, the account and the Base32 secret.
+   - **Scan QR**: point the camera at the code, or use **Scan from image** with a screenshot.
+3. In **Show codes** you will see each account's code and its countdown; it renews every 30 seconds.
+4. Use **Edit** to change the service or account and **Delete** to remove it.
+
+### Tips
+
+- If you are going to uninstall the app or format your phone, **export a backup** (Export) with a password: without it you will lose the secrets. Import restores them.
+- Also keep the recovery codes each service gives you when enabling two-factor.
+- A code that is not 2FA is reported and not added.
+
+---
+
+## 10. Device status
 
 The top of the menu shows two indicators with a colored dot: **battery** and **storage**. The dot summarizes the state and the number on the right gives you the exact value, so the color is never the only information.
 

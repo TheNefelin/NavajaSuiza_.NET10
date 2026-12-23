@@ -16,7 +16,8 @@ Välkommen till Navaja Suiza. Den här manualen förklarar steg för steg hur du
 6. Kompass
 7. Anteckningar
 8. Dokumentläsare
-9. Enhetsstatus
+9. 2FA-koder
+10. Enhetsstatus
 
 ---
 
@@ -266,7 +267,33 @@ Dokumentläsaren öppnar och visar olika typer av filer utan att du behöver lä
 
 ---
 
-## 9. Enhetsstatus
+## 9. 2FA-koder
+
+Genererar 6-siffriga verifieringskoder (TOTP) för tjänster som kräver tvåfaktorsautentisering, som GitHub eller Zoho. Allt fungerar **offline**: hemligheterna lagras krypterade på enheten.
+
+| | |
+|---|---|
+| ![2FA](totp_01_menu.jpg) | ![2FA](totp_02_scan.jpg) |
+| ![2FA](totp_03_editor.jpg) | ![2FA](totp_04_list.jpg) |
+
+### Så här använder du den
+
+1. Öppna **2FA** från menyn.
+2. För att lägga till ett konto:
+   - **Lägg till**: skriv tjänsten, kontot och Base32-hemligheten.
+   - **Skanna QR**: rikta kameran mot koden, eller använd **Skanna från bild** med en skärmbild.
+3. Under **Visa koder** ser du varje kontos kod och nedräkningen; den förnyas var 30:e sekund.
+4. Använd **Redigera** för att ändra tjänst eller konto och **Ta bort** för att ta bort det.
+
+### Tips
+
+- Om du ska avinstallera appen eller formatera telefonen, **exportera en säkerhetskopia** (Exportera) med lösenord: utan den förlorar du hemligheterna. Importera återställer dem.
+- Spara också återställningskoderna som varje tjänst ger dig när du aktiverar tvåfaktor.
+- En kod som inte är 2FA meddelas och läggs inte till.
+
+---
+
+## 10. Enhetsstatus
 
 Överst i menyn visas två indikatorer med en färgad punkt: **batteri** och **lagring**. Punkten sammanfattar tillståndet och siffran till höger ger det exakta värdet, så färgen är aldrig den enda informationen.
 

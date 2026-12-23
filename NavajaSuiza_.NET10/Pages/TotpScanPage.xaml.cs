@@ -12,6 +12,7 @@ public partial class TotpScanPage : ContentPage
     private readonly INavigationService _navigationService;
     private readonly ILogger<TotpScanPage> _logger;
     private bool _isHandling;
+    private string? _lastRejected;
 
     public TotpScanPage(IServiceProvider serviceProvider)
     {
@@ -67,21 +68,75 @@ public partial class TotpScanPage : ContentPage
             return;
 
         var value = e.BarcodeResults?.FirstOrDefault()?.DisplayValue;
-        if (string.IsNullOrEmpty(value) || !OtpauthUri.TryParse(value, out var account))
+        if (string.IsNullOrEmpty(value))
             return;
 
-        _isHandling = true;
-
-        // La detección llega en el hilo de la cámara: la UI solo se toca en el hilo principal.
-        Dispatcher.Dispatch(async () =>
+        if (OtpauthUri.TryParse(value, out var account))
         {
-            _logger.LogInformation("Escaner: QR detectado");
-            ProcessingOverlay.IsVisible = true;
-            Camera.CameraEnabled = false;
-            _logger.LogInformation("Escaner: camara detenida");
+            _isHandling = true;
 
+            // La detección llega en el hilo de la cámara: la UI solo se toca en el hilo principal.
+            Dispatcher.Dispatch(async () =>
+            {
+                _logger.LogInformation("Escaner: QR de 2FA detectado");
+                ProcessingOverlay.IsVisible = true;
+                Camera.CameraEnabled = false;
+
+                await _navigationService.PushAsync("TotpEditorPage", account);
+            });
+
+            return;
+        }
+
+        // Se leyó un código, pero no es de 2FA: se avisa una vez por valor.
+        if (value == _lastRejected)
+            return;
+
+        _lastRejected = value;
+        Dispatcher.Dispatch(() => ShowNotTwoFactorAsync());
+    }
+
+    private async void OnPickImageClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            var file = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                FileTypes = FilePickerFileType.Images
+            });
+
+            if (file is null)
+                return;
+
+            var results = await Methods.ScanFromImageAsync(file);
+            var value = results?.FirstOrDefault()?.DisplayValue;
+            if (string.IsNullOrEmpty(value))
+            {
+                await ShowNotTwoFactorAsync();
+                return;
+            }
+
+            if (!OtpauthUri.TryParse(value, out var account))
+            {
+                await ShowNotTwoFactorAsync();
+                return;
+            }
+
+            _logger.LogInformation("Escaner: QR de 2FA leído desde imagen");
             await _navigationService.PushAsync("TotpEditorPage", account);
-            _logger.LogInformation("Escaner: formulario abierto");
-        });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Escaner: error al leer la imagen");
+        }
+    }
+
+    private Task ShowNotTwoFactorAsync()
+    {
+        var local = LocalizationResourceManager.Instance;
+        return DisplayAlertAsync(
+            string.Empty,
+            local["TotpNot2faText"]?.ToString(),
+            local["CommonOkText"]?.ToString());
     }
 }

@@ -16,7 +16,8 @@ Bienvenido a la Navaja Suiza. Este manual te explica, paso a paso, cómo usar ca
 6. Brújula
 7. Notas
 8. Lector de documentos
-9. Estado del dispositivo
+9. Códigos 2FA
+10. Estado del dispositivo
 
 ---
 
@@ -266,7 +267,33 @@ El lector de documentos abre y muestra archivos de todo tipo sin salir de la app
 
 ---
 
-## 9. Estado del dispositivo
+## 9. Códigos 2FA
+
+Genera códigos de verificación de 6 dígitos (TOTP) para servicios que piden doble factor, como GitHub o Zoho. Todo ocurre **sin conexión**: los secretos se guardan cifrados en el dispositivo.
+
+| | |
+|---|---|
+| ![2FA](totp_01_menu.jpg) | ![2FA](totp_02_scan.jpg) |
+| ![2FA](totp_03_editor.jpg) | ![2FA](totp_04_list.jpg) |
+
+### Cómo se usa
+
+1. Entra a **2FA** desde el menú.
+2. Para agregar una cuenta:
+   - **Agregar**: escribe el servicio, la cuenta y el secreto Base32.
+   - **Escanear QR**: apunta la cámara al código, o usa **Escanear desde imagen** con una captura.
+3. En **Ver códigos** verás el código de cada cuenta y su cuenta atrás; se renueva cada 30 segundos.
+4. Usa **Modificar** para cambiar el servicio o la cuenta y **Eliminar** para quitarla.
+
+### Consejos
+
+- Si vas a desinstalar la app o formatear el teléfono, **exporta un respaldo** (Exportar) con contraseña: sin él perderás los secretos. Importar los restaura.
+- Guarda también los códigos de recuperación que te da cada servicio al activar el doble factor.
+- Un código que no es de 2FA se avisa como tal y no se agrega.
+
+---
+
+## 10. Estado del dispositivo
 
 El menú superior muestra dos indicadores con un punto de color: **batería** y **almacenamiento**. El punto resume el estado y el número a la derecha te da el valor exacto, así que el color nunca es la única información.
 
