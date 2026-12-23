@@ -1,70 +1,62 @@
 # Desarrollo
 
-> Memoria del proyecto: aquí viven las decisiones y el estado que deben sobrevivir a cada sesión.
-> Marca el **estado** de cada decisión (`Aceptado`, `Propuesto`, `Pendiente`); lo desconocido se anota, no se inventa.
-> Reemplaza el estado caducado en vez de acumular un diario de cada sesión.
-> Empieza por el **Mapa del proyecto**: apunta a dónde mirar sin re-escanear el código.
-> Presupuesto: blando 4.500 caracteres, duro 6.000; sobre el duro, audita con la skill `memoria` antes de agregar.
+> Memoria del proyecto: decisiones y estado vigentes (`Aceptado`/`Propuesto`/`Pendiente`). No acumules diario.
+> Presupuesto: blando 4.500, duro 6.000 caracteres; audita con `memoria` al superarlo.
 
 ## Mapa del proyecto
 
-Índice puntero: **qué leer y cuándo**, para no re-escanear el código. Una fila por área; el detalle vive en el archivo de destino. El agente lee primero la fila que corresponde al área y solo abre ese destino.
-
-| Área / tema | Dónde mirar | Cuándo leerlo |
+| Área | Dónde mirar | Cuándo |
 |---|---|---|
-| [p. ej. API] | `ruta/al/archivo` | [al tocar endpoints, contratos…] |
-| [p. ej. BD] | `ruta/al/archivo` | [al cambiar esquema, consultas…] |
+| TOTP, respaldo, PIN | `NavajaSuiza.Core/Services/`, `Interfaces/` | Lógica o cifrado 2FA/seguridad |
+| ViewModels | `NavajaSuiza.Core/ViewModels/Totp*.cs`, `PinSetupViewModel.cs` | Flujos de lista, edición, PIN |
+| UI y bloqueo | `NavajaSuiza_.NET10/Pages/`, `Pages/Components/PinLockView.xaml` | Pantallas o autenticación |
+| Biometría y DI | `NavajaSuiza_.NET10/Services/Implementations/BiometricService.cs`, `MauiProgram.cs` | Factores o registros DI |
+| Textos y guía | `NavajaSuiza_.NET10/Resources/Languages/AppResources*.resx`, `Resources/Raw/guide/USER_GUIDE.*.md` | Claves o manual |
+| Tests / paquetes | `NavajaSuiza.Test/`, `Directory.Packages.props` | Verificar o cambiar dependencias |
 
 ## Arquitectura
 
-[Cómo está organizado el proyecto y por qué.]
+Core contiene lógica y ViewModels testeables; MAUI contiene páginas, servicios de plataforma y DI. `App.xaml.cs` bloquea la sesión en `Window.Stopped`.
 
 ## Decisiones técnicas
 
-| Fecha | Estado | Decisión | Motivo | Alternativas descartadas |
-|---|---|---|---|---|
-| 2026-12-22 | Aceptado | 2FA: TOTP (RFC 6238) en Core y secretos en `SecureStorage` | Lógica testeable y datos cifrados en reposo | Guardar los secretos en archivo plano |
-| 2026-12-22 | Aceptado | Respaldo JSON cifrado (AES-GCM + PBKDF2) reimportable | Se puede restaurar tras formatear y no queda en claro | PDF/XML como respaldo |
-| 2026-12-22 | Aceptado | Refresco de UI con `Dispatcher.StartTimer` de la página | Evita timers de fondo actualizando bindings | `PeriodicTimer` en la VM |
-| 2026-12-23 | Aceptado | Escáner QR con `BarcodeScanning.Native.Maui` (ML Kit) | ZXing no abría la cámara en el A11 | `ZXing.Net.Maui.Controls` (retirado) |
-| 2026-12-23 | Aceptado | Un solo `LoadingComponent` (color y texto opcionales) para todos los estados de carga | Consistencia y menos duplicación | `ActivityIndicator` sueltos por pantalla |
-
-`Estado`: **Aceptado** (vigente), **Propuesto** (aún sin aprobar) o **Pendiente** (por confirmar).
+| Fecha | Estado | Decisión | Motivo / descartada |
+|---|---|---|---|
+| 2026-12-22 | Aceptado | TOTP RFC 6238 en Core; secretos en `SecureStorage` | Testeable, cifrado en reposo / archivo plano |
+| 2026-12-22 | Aceptado | Respaldo JSON AES-GCM-256 + PBKDF2 reimportable | Restaurable tras formateo / PDF, XML |
+| 2026-12-22 | Aceptado | Refresco con `Dispatcher.StartTimer` de la página | Sin timers de fondo en la VM / `PeriodicTimer` |
+| 2026-12-23 | Aceptado | QR con `BarcodeScanning.Native.Maui` 3.1.0 (ML Kit) | ZXing no abría cámara en el A11 |
+| 2026-12-23 | Aceptado | Un `LoadingComponent` (color/texto opcionales) | Consistencia / `ActivityIndicator` sueltos |
+| 2026-12-23 | Aceptado | `Xamarin.AndroidX.Biometric` 1.1.0.33 | Binding oficial / `Plugin.Fingerprint` beta net6.0 |
+| 2026-12-23 | Aceptado | PIN PBKDF2-SHA256 + retraso progresivo persistido (30 s → 5 min → 30 min → 1 h) | Disuasión sin servidor / 1 h fija |
+| 2026-12-23 | Aceptado | Bloquear solo lectura y exportación de secretos, no alta ni escaneo QR | Modelo de amenaza: secretos guardados |
+| 2026-12-23 | Aceptado | Exportar/Importar en la lista, con contraseña de respaldo | Heredan el bloqueo / barra del hub |
+| 2026-12-23 | Aceptado | Un `PinLockView` para lista y Seguridad: muestra solo factores activos y bloquea cambiar/quitarlos | Cierra el bypass desde Acerca de |
+| 2026-12-23 | Aceptado | Flag `app_lock_biometric_enabled`; activarlo exige verificar huella | Evita activación en falso / mostrar por hardware |
 
 ## Estado
 
-- [x] 2FA: motor TOTP/Base32, almacenamiento seguro, hub (Ver códigos / Escanear QR / Agregar / Importar / Exportar), lista con cuenta atrás, editor con vista previa y bloqueo del secreto al venir de un QR, edición/actualización de cuentas, respaldo cifrado (exportar/importar), importación otpauth por cámara y escáner QR in-app (BarcodeScanning.Native.Maui / ML Kit).
-- **Siguiente paso:** escáner QR dentro de la app (requiere autorizar una librería de códigos de barras).
-
-## Migración al catálogo (2026-12-22)
-
-- Se retiró el setup manual de agente (`AGENTS.md`, `SKILL.md` y `DEVELOPMENT.md` propios, ~184 KB) y se instaló agent-baseline con `dotnet`, `sql` y `github-actions`.
-- El contenido anterior queda en el historial de git del proyecto; el catálogo cubre el stack .NET con cuerpo corto y referencias.
-- El checkpoint de tareas vive ahora en `.baseline/session.md`.
+- [x] 2FA: TOTP/Base32, `SecureStorage`, hub, lista con cuenta atrás, editor con secreto bloqueado tras QR, respaldo cifrado, cámara e imagen, aviso QR no 2FA.
+- [x] Seguridad: PIN con retraso progresivo, biometría opcional persistida, `PinLockView` compartido, botón "Seguridad", aviso rojo en hub, bloqueo en segundo plano. Suite 510/510; builds Windows y Android sin errores.
 
 ## Pendientes
 
-- Huella biométrica para el bloqueo 2FA (requiere autorizar una dependencia).
-- Escáner QR: linterna y guía de encuadre.
-- Verificar DEX ≥25 % del AAB en Play (App bundle explorer).
-- Probar el bloqueo por PIN en el A11.
-
-## Problemas conocidos
-
-- Conversión XLSX→PDF ~62 s en el A11 (Syncfusion); la caché evita repetirla.
-- La lupa del 2FA puede verse un instante si el visor no reporta el render.
-- Escáner QR: la cámara tarda varios segundos en gama baja y el spinner es heurístico (no hay evento de "cámara lista").
+- Probar en A11: PIN, 3 fallos, huella, factores (PIN / huella / ambos), lista y Seguridad.
+- Documentar PIN/huella en `USER_GUIDE` es/en/sv.
+- Escáner QR: linterna y guía de encuadre; arranque de cámara heurístico.
+- DEX ≥25 % y ofuscación (requisito Play feb 2027); actualizaciones in-app de Play.
+- XLSX→PDF ~62 s en A11 (Syncfusion), mitigado con caché; lupa 2FA visible un instante.
 
 ## Deuda técnica
 
-- El spinner de arranque de cámara es heurístico (no hay evento de "cámara lista").
+- PIN/huella es puerta de UI sobre `SecureStorage`: sin root no hay bypass, pero un dispositivo root desbloqueado podría leer secretos. Mejora opcional: cifrar el repositorio con clave ligada al factor.
 
 ## Lecciones (errores recurrentes)
 
-- **Rutas**: el proyecto está en `D:\Repo\.NET\NavajaSuiza_.NET10` (con `.NET`). Confirmar con `Test-Path` después de escribir; nunca crear árboles fuera del repo.
-- **Ciclo de vida**: no asumir el orden `OnNavigatedTo`/`OnAppearing`; cargar desde ambos con guard.
-- **BindingContext**: resolver el ViewModel una sola vez por página.
-- **Bindings**: `IsVisible="{Binding X}"` siempre con `FallbackValue=False`; en `DataTemplate`, `x:DataType` del ítem.
-- **Hilos**: timers de UI con `Dispatcher.StartTimer` de la página, no `PeriodicTimer` en la VM.
-- **Persistencia**: verificar la escritura releyendo; `SecureStorage` se borra al reinstalar.
+- **Rutas**: `D:\Repo\.NET\NavajaSuiza_.NET10` (con `.NET`); confirma con `Test-Path`.
+- **Ciclo de vida**: no asumas orden `OnNavigatedTo`/`OnAppearing`; carga desde ambos con guard y re-comprueba el bloqueo al volver.
+- **Bindings**: `IsVisible="{Binding X}"` con `FallbackValue=False`; `DataTemplate` con `x:DataType`; BindingContext resuelto una vez.
+- **Hilos**: `Dispatcher.StartTimer` en la página; detección de cámara despachada al hilo UI.
+- **Switch**: `Toggled` salta también al actualizar el binding; suprime durante inicialización.
+- **Persistencia**: verifica escritura releyendo; `SecureStorage` se borra al reinstalar.
 - **Verificación**: build + tests no equivalen a "funciona en dispositivo".
