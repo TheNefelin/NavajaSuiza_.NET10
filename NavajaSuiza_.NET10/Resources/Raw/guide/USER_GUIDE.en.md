@@ -343,4 +343,8 @@ Values refresh every time you open the menu, so this is not real-time monitoring
 
 ---
 
+**About** also includes **Check for updates** (Android only, when the app was installed from Google Play): the app checks for a new version when opened and downloads it in the background without interrupting you; Google Play will ask for your confirmation to install it.
+
+---
+
 *End of manual. Need more help? Use the **About** section to see the app version or contact the developer.*

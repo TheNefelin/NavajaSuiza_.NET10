@@ -9,6 +9,7 @@ public partial class App : Application
     private readonly ILanguageService _languageService;
     private readonly IThemeService _themeService;
     private readonly ILogger<App> _logger;
+    private bool _updateChecked;
 
     public App(
         IServiceProvider serviceProvider, 
@@ -43,6 +44,25 @@ public partial class App : Application
     protected override void OnStart()
     {
         _languageService.InitializeLanguage();
+#if ANDROID
+        if (!_updateChecked)
+        {
+            _updateChecked = true;
+            _ = CheckForUpdateAsync();
+        }
+#endif
+    }
+
+    private async Task CheckForUpdateAsync()
+    {
+        try
+        {
+            await _serviceProvider.GetRequiredService<IAppUpdateService>().CheckAndStartAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Comprobación de actualización omitida");
+        }
     }
 
     private void SetupGlobalErrorHandling()

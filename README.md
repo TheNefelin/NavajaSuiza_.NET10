@@ -351,6 +351,10 @@ Los valores se actualizan cada vez que abres el menú, así que no es un monitor
 
 ---
 
+En **Acerca de** también está **Buscar actualización** (solo Android, si instalaste la app desde Google Play): la app comprueba si hay una versión nueva al abrirse y descarga la actualización en segundo plano sin interrumpirte; Google Play pedirá tu confirmación para instalarla.
+
+---
+
 *Fin del manual. ¿Necesitas ayuda con algo más? Usa la sección **Acerca de** para ver la versión de la app o contactar al desarrollador.*
 
 <!-- MANUAL:FIN -->

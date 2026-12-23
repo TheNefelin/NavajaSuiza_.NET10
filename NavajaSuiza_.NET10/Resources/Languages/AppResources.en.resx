@@ -150,6 +150,12 @@
   <data name="DiagnosticsNoLogText" xml:space="preserve">
     <value>No diagnostic information has been recorded yet.</value>
   </data>
+  <data name="AboutCheckUpdateText" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="AboutNoUpdateText" xml:space="preserve">
+    <value>No updates available.</value>
+  </data>
   <data name="AboutSaveDiagnosticsText" xml:space="preserve">
     <value>Save to device</value>
   </data>

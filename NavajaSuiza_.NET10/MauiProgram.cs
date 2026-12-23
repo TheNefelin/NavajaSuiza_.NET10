@@ -83,6 +83,7 @@ public static class MauiProgram
             .AddSingleton<INavigationService, NavigationService>()
 #if ANDROID
             .AddSingleton<IMetronomePlayer, AudioTrackMetronomePlayer>()
+            .AddSingleton<IAppUpdateService, NavajaSuiza_.NET10.Platforms.Android.Services.PlayAppUpdateService>()
 #else
             .AddSingleton<IMetronomePlayer, MediaElementMetronomePlayer>()
 #endif

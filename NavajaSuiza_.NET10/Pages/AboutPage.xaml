@@ -161,6 +161,16 @@
                 <Image Source="logo.svg" HeightRequest="100" HorizontalOptions="Center"/>
                 <Label Text="{Binding VersionText}" HorizontalTextAlignment="Center" Opacity="0.7"/>
 
+                <Button
+                    x:Name="CheckUpdateButton"
+                    Text="{extensions:Translate AboutCheckUpdateText}"
+                    Clicked="OnCheckUpdateClicked"
+                    IsVisible="False"
+                    CornerRadius="8"
+                    BackgroundColor="{StaticResource MyAccentBlue}"
+                    TextColor="White"
+                    HeightRequest="44" />
+
                 <Label
                     Text="© 2026 | francisco-dev.cl"
                     HorizontalTextAlignment="Center">

@@ -91,6 +91,10 @@
 	<ItemGroup>
 	<PackageReference Include="BarcodeScanning.Native.Maui" />
 	<PackageReference Include="Xamarin.AndroidX.Biometric" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+	<PackageReference Include="Xamarin.Google.Android.Play.App.Update" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+	<PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+	<PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
+	<PackageReference Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
 	<PackageReference Include="CommunityToolkit.Maui" />
 	<PackageReference Include="CommunityToolkit.Maui.MediaElement" />
 	<PackageReference Include="CommunityToolkit.Mvvm" />

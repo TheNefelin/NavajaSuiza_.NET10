@@ -20,6 +20,37 @@ public partial class AboutPage : ContentPage
         InitializeComponent();
         _serviceProvider = serviceProvider;
         BindingContext = _serviceProvider.GetRequiredService<AboutViewModel>();
+#if ANDROID
+        CheckUpdateButton.IsVisible = true;
+#endif
+    }
+
+    private async void OnCheckUpdateClicked(object? sender, EventArgs e)
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var started = await _serviceProvider.GetRequiredService<IAppUpdateService>().CheckAndStartAsync();
+            if (!started)
+            {
+                var local = LocalizationResourceManager.Instance;
+                await DisplayAlertAsync(
+                    local["AboutCheckUpdateText"]?.ToString() ?? string.Empty,
+                    local["AboutNoUpdateText"]?.ToString() ?? string.Empty,
+                    local["CommonOkText"]?.ToString() ?? string.Empty);
+            }
+        }
+        catch (Exception)
+        {
+            // Comprobar actualizaciones nunca debe tumbar la aplicación.
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async void OnViewDiagnosticsClicked(object? sender, EventArgs e)

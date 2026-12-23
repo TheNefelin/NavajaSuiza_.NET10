@@ -343,4 +343,8 @@ Värdena uppdateras varje gång du öppnar menyn, så detta är inte realtidsöv
 
 ---
 
+**Om** innehåller också **Sök efter uppdateringar** (endast Android, om appen installerades från Google Play): appen kontrollerar om det finns en ny version när den öppnas och laddar ner uppdateringen i bakgrunden utan att avbryta dig; Google Play ber om din bekräftelse för att installera den.
+
+---
+
 *Slut på manualen. Behöver du mer hjälp? Använd avsnittet **Om** för att se appens version eller kontakta utvecklaren.*

@@ -4,7 +4,11 @@
   </PropertyGroup>
   <ItemGroup Label="Core">
     <PackageVersion Include="BarcodeScanning.Native.Maui" Version="3.1.0" />
-  <PackageVersion Include="Xamarin.AndroidX.Biometric" Version="1.1.0.33" />
+    <PackageVersion Include="Xamarin.AndroidX.Biometric" Version="1.1.0.33" />
+    <PackageVersion Include="Xamarin.Google.Android.Play.App.Update" Version="2.1.0.21" />
+    <PackageVersion Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Markdig" Version="1.4.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
