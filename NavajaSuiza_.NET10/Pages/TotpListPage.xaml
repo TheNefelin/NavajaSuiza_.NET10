@@ -9,6 +9,11 @@
              x:DataType="viewModels:TotpViewModel"
              Title="{extensions:Translate TotpText}">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{extensions:Translate TotpExportText}" Clicked="OnExportClicked" />
+        <ToolbarItem Text="{extensions:Translate TotpImportText}" Clicked="OnImportClicked" />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="10">
 
         <Label Grid.Row="0"
@@ -108,45 +113,25 @@
                 CornerRadius="12"
                 HeightRequest="48" />
 
-        <Grid x:Name="LockOverlay"
-              Grid.RowSpan="3"
-              IsVisible="False"
-              BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+        <components:PinLockView x:Name="LockView" Grid.RowSpan="3" />
 
-            <VerticalStackLayout
-                Spacing="12"
-                Padding="24"
-                WidthRequest="260"
+        <!-- Prompt de contraseña enmascarada para el respaldo -->
+        <Grid Grid.RowSpan="3" x:Name="PasswordPromptOverlay" IsVisible="False" BackgroundColor="#80000000">
+            <Border
+                Padding="20"
                 HorizontalOptions="Center"
-                VerticalOptions="Center">
-
-                <Label
-                    Text="{extensions:Translate AppLockedText}"
-                    FontSize="18"
-                    FontAttributes="Bold"
-                    HorizontalTextAlignment="Center" />
-
-                <Entry
-                    x:Name="PinEntry"
-                    IsPassword="True"
-                    Keyboard="Numeric"
-                    MaxLength="12" />
-
-                <Label
-                    x:Name="LockMessage"
-                    IsVisible="False"
-                    FontSize="12"
-                    TextColor="{StaticResource MyOn}"
-                    HorizontalTextAlignment="Center" />
-
-                <Button
-                    Text="{extensions:Translate UnlockText}"
-                    Clicked="OnUnlockClicked"
-                    BackgroundColor="{StaticResource MyAccentBlue}"
-                    TextColor="White"
-                    CornerRadius="8"
-                    HeightRequest="44" />
-            </VerticalStackLayout>
+                VerticalOptions="Center"
+                StrokeShape="Rectangle"
+                BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+                <VerticalStackLayout Spacing="10" WidthRequest="260">
+                    <Label x:Name="PasswordPromptMessage" FontSize="14" />
+                    <Entry x:Name="PasswordPromptEntry" IsPassword="True" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Text="{extensions:Translate CancelText}" Clicked="OnPasswordCancelled" />
+                        <Button Grid.Column="1" Text="{extensions:Translate CommonOkText}" Clicked="OnPasswordAccepted" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
         </Grid>
     </Grid>
 

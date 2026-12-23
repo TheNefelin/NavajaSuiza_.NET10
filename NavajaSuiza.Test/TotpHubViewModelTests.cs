@@ -68,41 +68,4 @@ public class TotpHubViewModelTests
         _navigationMock.Verify(n => n.PushAsync("TotpListPage", null), Times.Once);
     }
 
-    [Fact]
-    public async Task CreateBackup_WithAccounts_CanBeRestored()
-    {
-        _repository.Accounts.Add(Account());
-
-        var backup = await CreateSut().CreateBackupAsync("clave-segura");
-
-        Assert.NotNull(backup);
-        Assert.True(TotpBackup.TryDecrypt(backup!, "clave-segura", out var restored));
-        Assert.Single(restored);
-    }
-
-    [Fact]
-    public async Task CreateBackup_WithoutAccounts_ReturnsNull()
-    {
-        Assert.Null(await CreateSut().CreateBackupAsync("clave-segura"));
-    }
-
-    [Fact]
-    public async Task ImportAsync_RestoresAccounts()
-    {
-        var backup = TotpBackup.Encrypt(new[] { Account(), Account("Zoho", "MZXW6YTBOI======") }, "clave-segura");
-
-        var added = await CreateSut().ImportAsync(backup, "clave-segura");
-
-        Assert.Equal(2, added);
-        Assert.Equal(2, _repository.Accounts.Count);
-    }
-
-    [Fact]
-    public async Task ImportAsync_WithWrongPassword_ReturnsMinusOne()
-    {
-        var backup = TotpBackup.Encrypt(new[] { Account() }, "clave-segura");
-
-        Assert.Equal(-1, await CreateSut().ImportAsync(backup, "otra"));
-        Assert.Empty(_repository.Accounts);
-    }
 }

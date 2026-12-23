@@ -24,27 +24,4 @@ public partial class TotpHubViewModel : BaseViewModel
 
     [RelayCommand]
     private async Task ScanQrAsync() => await _navigationService.PushAsync("TotpScanPage");
-
-    /// <summary>Respaldo cifrado de todas las cuentas, o null si no hay ninguna.</summary>
-    public async Task<byte[]?> CreateBackupAsync(string password)
-    {
-        var accounts = await _repository.GetAllAsync();
-        return accounts.Count == 0 ? null : TotpBackup.Encrypt(accounts, password);
-    }
-
-    /// <summary>Restaura un respaldo. Devuelve cuántas cuentas se agregaron, o -1 si no se pudo descifrar.</summary>
-    public async Task<int> ImportAsync(byte[] data, string password)
-    {
-        if (!TotpBackup.TryDecrypt(data, password, out var restored))
-            return -1;
-
-        var added = 0;
-        foreach (var account in restored)
-        {
-            if (await _repository.AddAsync(account))
-                added++;
-        }
-
-        return added;
-    }
 }

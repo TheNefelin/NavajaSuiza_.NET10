@@ -462,6 +462,27 @@
   <data name="LockedOutText" xml:space="preserve">
     <value>Too many attempts. Try again in {0}.</value>
   </data>
+  <data name="AppSecurityNeededText" xml:space="preserve">
+    <value>To use this feature, create a PIN and/or enable biometric access for your security.</value>
+  </data>
+  <data name="ContinueWithoutSecurityText" xml:space="preserve">
+    <value>Continue without security</value>
+  </data>
+  <data name="BiometricEnableText" xml:space="preserve">
+    <value>Enable biometrics</value>
+  </data>
+  <data name="BiometricEnableTitle" xml:space="preserve">
+    <value>Biometric verification</value>
+  </data>
+  <data name="BiometricLockedText" xml:space="preserve">
+    <value>Verify your fingerprint to continue</value>
+  </data>
+  <data name="BiometricUnavailableText" xml:space="preserve">
+    <value>Biometrics is enabled but unavailable on this device. Configure your security options in Settings.</value>
+  </data>
+  <data name="GoToSecurityText" xml:space="preserve">
+    <value>Go to Security</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Screen Light</value>
   </data>

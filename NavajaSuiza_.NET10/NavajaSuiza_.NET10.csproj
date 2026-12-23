@@ -90,6 +90,7 @@
 
 	<ItemGroup>
 	<PackageReference Include="BarcodeScanning.Native.Maui" />
+	<PackageReference Include="Xamarin.AndroidX.Biometric" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'" />
 	<PackageReference Include="CommunityToolkit.Maui" />
 	<PackageReference Include="CommunityToolkit.Maui.MediaElement" />
 	<PackageReference Include="CommunityToolkit.Mvvm" />

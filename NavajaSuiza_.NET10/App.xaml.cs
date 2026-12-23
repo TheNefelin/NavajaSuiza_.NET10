@@ -31,7 +31,13 @@ public partial class App : Application
     {
         _themeService.ApplySavedTheme();
         var appShell = _serviceProvider.GetRequiredService<AppShell>();
-        return new Window(appShell);
+        var window = new Window(appShell);
+
+        // Al pasar a segundo plano se bloquea el 2FA: al volver pedirá PIN o huella.
+        var lockService = _serviceProvider.GetRequiredService<IAppLockService>();
+        window.Stopped += (_, _) => lockService.Lock();
+
+        return window;
     }
 
     protected override void OnStart()

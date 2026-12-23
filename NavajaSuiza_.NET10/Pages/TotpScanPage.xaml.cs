@@ -82,6 +82,9 @@ public partial class TotpScanPage : ContentPage
                 ProcessingOverlay.IsVisible = true;
                 Camera.CameraEnabled = false;
 
+                // Se espera a que la cámara se detenga antes de desmontar la página.
+                await Task.Delay(200);
+                await _navigationService.PopAsync();   // cierra el escáner
                 await _navigationService.PushAsync("TotpEditorPage", account);
             });
 

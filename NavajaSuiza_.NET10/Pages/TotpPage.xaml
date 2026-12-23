@@ -41,13 +41,21 @@
                 HeightRequest="130" />
         </FlexLayout>
 
-        <Label
-            Grid.Row="1"
-            Text="{extensions:Translate TotpWarningText}"
-            TextColor="{StaticResource MyOn}"
-            FontSize="12"
-            VerticalOptions="Center"
-            HorizontalTextAlignment="Center" />
+        <VerticalStackLayout Grid.Row="1" Spacing="10" VerticalOptions="Center">
+            <Label
+                Text="{extensions:Translate TotpWarningText}"
+                TextColor="{StaticResource MyOn}"
+                FontSize="12"
+                HorizontalTextAlignment="Center" />
+
+            <Label
+                x:Name="SecurityWarningLabel"
+                IsVisible="False"
+                Text="{extensions:Translate AppSecurityNeededText}"
+                TextColor="Red"
+                FontSize="12"
+                HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
 
         <VerticalStackLayout Grid.Row="2" Spacing="8">
             <Button
@@ -57,42 +65,7 @@
                 TextColor="White"
                 CornerRadius="8"
                 HeightRequest="44" />
-
-            <Button
-                Text="{extensions:Translate TotpImportText}"
-                Clicked="OnImportClicked"
-                BackgroundColor="{StaticResource MyAccentBlue}"
-                TextColor="White"
-                CornerRadius="8"
-                HeightRequest="44" />
-
-            <Button
-                Text="{extensions:Translate TotpExportText}"
-                Clicked="OnExportClicked"
-                BackgroundColor="{StaticResource MyAccentBlue}"
-                TextColor="White"
-                CornerRadius="8"
-                HeightRequest="44" />
         </VerticalStackLayout>
-
-        <!-- Prompt de contraseña enmascarada (DisplayPromptAsync no oculta el texto) -->
-        <Grid Grid.RowSpan="3" x:Name="PasswordPromptOverlay" IsVisible="False" BackgroundColor="#80000000">
-            <Border
-                Padding="20"
-                HorizontalOptions="Center"
-                VerticalOptions="Center"
-                StrokeShape="Rectangle"
-                BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
-                <VerticalStackLayout Spacing="10" WidthRequest="260">
-                    <Label x:Name="PasswordPromptMessage" FontSize="14" />
-                    <Entry x:Name="PasswordPromptEntry" IsPassword="True" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button Text="{extensions:Translate CancelText}" Clicked="OnPasswordCancelled" />
-                        <Button Grid.Column="1" Text="{extensions:Translate CommonOkText}" Clicked="OnPasswordAccepted" />
-                    </Grid>
-                </VerticalStackLayout>
-            </Border>
-        </Grid>
     </Grid>
 
 </ContentPage>

@@ -54,7 +54,7 @@
                         FontAttributes="Bold" />
 
                     <Button
-                        Text="{extensions:Translate PinText}"
+                        Text="{extensions:Translate SecurityText}"
                         Command="{Binding OpenPinSetupCommand}"
                         CornerRadius="8"
                         BackgroundColor="{StaticResource MyAccentBlue}"

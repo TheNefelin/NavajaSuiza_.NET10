@@ -129,6 +129,7 @@ public static class MauiProgram
             .AddSingleton<IncomingDocumentService>()
             .AddSingleton<IPreferencesService, PreferencesService>()
             .AddSingleton<IAppLockService, AppLockService>()
+            .AddSingleton<IBiometricService, BiometricService>()
             .AddTransient<PinSetupViewModel>()
             .AddTransient<PinSetupPage>()
             .AddSingleton<ISecureStorageService, SecureStorageService>()

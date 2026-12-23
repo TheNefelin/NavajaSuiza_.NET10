@@ -1,7 +1,7 @@
+using CommunityToolkit.Maui.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using NavajaSuiza_.NET10.Extensions;
 using NavajaSuiza.Core.Interfaces;
-using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza_.NET10.Pages;
@@ -10,15 +10,24 @@ public partial class TotpListPage : ContentPage
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IAppLockService _lockService;
+    private readonly IBiometricService _biometricService;
 
     private TotpViewModel? _viewModel;
     private bool _timerRunning;
+    private TaskCompletionSource<string?>? _passwordTcs;
 
     public TotpListPage(IServiceProvider serviceProvider)
     {
         InitializeComponent();
         _serviceProvider = serviceProvider;
         _lockService = serviceProvider.GetRequiredService<IAppLockService>();
+        _biometricService = serviceProvider.GetRequiredService<IBiometricService>();
+
+        LockView.LockService = _lockService;
+        LockView.BiometricService = _biometricService;
+        LockView.Unlocked += (_, _) => Start();
+        LockView.NavigateToSecurityRequested += async (_, _) =>
+            await _serviceProvider.GetRequiredService<INavigationService>().PushAsync("PinSetupPage");
     }
 
     protected override void OnNavigatedTo(NavigatedToEventArgs args)
@@ -49,18 +58,14 @@ public partial class TotpListPage : ContentPage
 
     /// <summary>
     /// Si hay PIN configurado y la sesión no está desbloqueada, no se cargan los códigos:
-    /// se muestra el bloqueo hasta ingresar el PIN.
+    /// el bloqueo cubre la página hasta autenticarse.
     /// </summary>
     private async Task StartAsync()
     {
         if (_viewModel is null)
             return;
 
-        var hasPin = await _lockService.IsPinSetAsync();
-        var locked = hasPin && !_lockService.IsUnlocked;
-
-        LockOverlay.IsVisible = locked;
-        if (locked)
+        if (await LockView.CheckAsync())
             return;
 
         _ = _viewModel.OnAppearingAsync();
@@ -79,31 +84,113 @@ public partial class TotpListPage : ContentPage
         });
     }
 
-    private async void OnUnlockClicked(object? sender, EventArgs e)
+    /// <summary>Las acciones de la barra quedan tapadas por el bloqueo: se comprueba antes.</summary>
+    private async Task<bool> EnsureUnlockedAsync() => !await LockView.CheckAsync();
+
+    private async void OnExportClicked(object? sender, EventArgs e)
     {
+        if (_viewModel is null || !await EnsureUnlockedAsync())
+            return;
+
         var local = LocalizationResourceManager.Instance;
 
-        switch (await _lockService.VerifyPinAsync(PinEntry.Text ?? string.Empty))
+        var password = await PromptPasswordAsync(local["TotpBackupPasswordText"]?.ToString() ?? string.Empty);
+        if (string.IsNullOrEmpty(password))
+            return;
+
+        var confirm = await PromptPasswordAsync(local["TotpBackupPasswordConfirmText"]?.ToString() ?? string.Empty);
+        if (password != confirm)
         {
-            case PinVerifyResult.Success:
-                PinEntry.Text = string.Empty;
-                LockMessage.IsVisible = false;
-                LockOverlay.IsVisible = false;
-                Start();
-                break;
-
-            case PinVerifyResult.LockedOut:
-                var remaining = await _lockService.GetRemainingLockoutAsync();
-                LockMessage.Text = string.Format(
-                    local["LockedOutText"]?.ToString() ?? string.Empty,
-                    $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}");
-                LockMessage.IsVisible = true;
-                break;
-
-            default:
-                LockMessage.Text = local["PinWrongText"]?.ToString();
-                LockMessage.IsVisible = true;
-                break;
+            await DisplayAlertAsync(
+                string.Empty,
+                local["TotpBackupPasswordMismatchText"]?.ToString(),
+                local["CommonOkText"]?.ToString());
+            return;
         }
+
+        var data = _viewModel.CreateBackup(password);
+        if (data is null)
+        {
+            await DisplayAlertAsync(
+                string.Empty,
+                local["TotpBackupEmptyText"]?.ToString(),
+                local["CommonOkText"]?.ToString());
+            return;
+        }
+
+        using var stream = new MemoryStream(data);
+        var result = await FileSaver.Default.SaveAsync(
+            $"navaja-2fa-backup-{DateTime.Now:yyyyMMdd-HHmm}.json", stream, CancellationToken.None);
+
+        await DisplayAlertAsync(
+            string.Empty,
+            result.IsSuccessful
+                ? local["TotpBackupSavedText"]?.ToString()
+                : local["TotpBackupErrorText"]?.ToString(),
+            local["CommonOkText"]?.ToString());
+    }
+
+    private async void OnImportClicked(object? sender, EventArgs e)
+    {
+        if (_viewModel is null || !await EnsureUnlockedAsync())
+            return;
+
+        var local = LocalizationResourceManager.Instance;
+
+        try
+        {
+            var file = await FilePicker.Default.PickAsync();
+            if (file is null)
+                return;
+
+            var password = await PromptPasswordAsync(local["TotpBackupPasswordText"]?.ToString() ?? string.Empty);
+            if (string.IsNullOrEmpty(password))
+                return;
+
+            byte[] data;
+            using (var stream = await file.OpenReadAsync())
+            using (var memory = new MemoryStream())
+            {
+                await stream.CopyToAsync(memory);
+                data = memory.ToArray();
+            }
+
+            var added = await _viewModel.ImportAsync(data, password);
+            var message = added < 0
+                ? local["TotpImportFailedText"]?.ToString()
+                : string.Format(local["TotpImportDoneText"]?.ToString() ?? string.Empty, added);
+
+            await DisplayAlertAsync(string.Empty, message, local["CommonOkText"]?.ToString());
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync(
+                string.Empty,
+                local["TotpImportFailedText"]?.ToString(),
+                local["CommonOkText"]?.ToString());
+            System.Diagnostics.Debug.WriteLine($"No se pudo importar el respaldo: {ex.Message}");
+        }
+    }
+
+    private Task<string?> PromptPasswordAsync(string message)
+    {
+        _passwordTcs = new TaskCompletionSource<string?>();
+        PasswordPromptMessage.Text = message;
+        PasswordPromptEntry.Text = string.Empty;
+        PasswordPromptOverlay.IsVisible = true;
+        PasswordPromptEntry.Focus();
+        return _passwordTcs.Task;
+    }
+
+    private void OnPasswordAccepted(object? sender, EventArgs e)
+    {
+        PasswordPromptOverlay.IsVisible = false;
+        _passwordTcs?.TrySetResult(PasswordPromptEntry.Text);
+    }
+
+    private void OnPasswordCancelled(object? sender, EventArgs e)
+    {
+        PasswordPromptOverlay.IsVisible = false;
+        _passwordTcs?.TrySetResult(null);
     }
 }

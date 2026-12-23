@@ -2,43 +2,66 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             xmlns:components="clr-namespace:NavajaSuiza_.NET10.Pages.Components"
              xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
              x:Class="NavajaSuiza_.NET10.Pages.PinSetupPage"
              x:DataType="viewModels:PinSetupViewModel"
              Title="{extensions:Translate SecurityText}">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="12">
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="20" Spacing="12">
 
-            <Entry
-                Text="{Binding Pin}"
-                Placeholder="{extensions:Translate PinText}"
-                IsPassword="True"
-                Keyboard="Numeric"
-                MaxLength="12" />
+                <Entry
+                    Text="{Binding Pin}"
+                    Placeholder="{extensions:Translate PinText}"
+                    IsPassword="True"
+                    Keyboard="Numeric"
+                    MaxLength="12" />
 
-            <Entry
-                Text="{Binding ConfirmPin}"
-                Placeholder="{extensions:Translate ConfirmPinText}"
-                IsPassword="True"
-                Keyboard="Numeric"
-                MaxLength="12" />
+                <Entry
+                    Text="{Binding ConfirmPin}"
+                    Placeholder="{extensions:Translate ConfirmPinText}"
+                    IsPassword="True"
+                    Keyboard="Numeric"
+                    MaxLength="12" />
 
-            <Button
-                Text="{extensions:Translate NotesSaveText}"
-                Command="{Binding SaveCommand}"
-                BackgroundColor="{StaticResource MyAccentBlue}"
-                TextColor="White"
-                HeightRequest="48"
-                CornerRadius="12" />
+                <Button
+                    x:Name="SaveButton"
+                    Text="{extensions:Translate NotesSaveText}"
+                    Command="{Binding SaveCommand}"
+                    BackgroundColor="{StaticResource MyAccentBlue}"
+                    TextColor="White"
+                    HeightRequest="48"
+                    CornerRadius="12" />
 
-            <Button
-                Text="{extensions:Translate PinRemoveText}"
-                Command="{Binding RemoveCommand}"
-                IsVisible="{Binding HasPin, FallbackValue=False}"
-                HeightRequest="44"
-                CornerRadius="12" />
-        </VerticalStackLayout>
-    </ScrollView>
+                <HorizontalStackLayout
+                    IsVisible="{Binding ShowBiometricOption, FallbackValue=False}"
+                    Padding="0,8"
+                    Spacing="12">
+
+                    <Label
+                        Text="{extensions:Translate BiometricEnableText}"
+                        VerticalOptions="Center"
+                        HorizontalOptions="StartAndExpand" />
+
+                    <Switch
+                        IsToggled="{Binding IsBiometricEnabled, Mode=TwoWay}"
+                        IsEnabled="{Binding ShowBiometricOption, FallbackValue=False}"
+                        Toggled="OnBiometricToggled" />
+                </HorizontalStackLayout>
+
+                <Button
+                    Text="{extensions:Translate PinRemoveText}"
+                    Command="{Binding RemoveCommand}"
+                    IsVisible="{Binding HasPin, FallbackValue=False}"
+                    HeightRequest="44"
+                    CornerRadius="12" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Mismo bloqueo que la lista: si hay PIN y/o biometría activos, se autentica antes de editar -->
+        <components:PinLockView x:Name="LockView" ShowSetupPrompt="False" />
+    </Grid>
 
 </ContentPage>

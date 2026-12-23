@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             x:Name="Root"
+             x:Class="NavajaSuiza_.NET10.Pages.Components.PinLockView"
+             IsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+
+    <Grid Padding="24">
+
+        <!-- Sin factores activos: se avisa y se deja continuar (solo en la lista de secretos) -->
+        <VerticalStackLayout
+            x:Name="SetupPanel"
+            IsVisible="False"
+            Spacing="12"
+            WidthRequest="280"
+            HorizontalOptions="Center"
+            VerticalOptions="Center">
+
+            <Label
+                x:Name="SetupMessageLabel"
+                FontSize="14"
+                HorizontalTextAlignment="Center" />
+
+            <Button
+                x:Name="ContinueButton"
+                Text="{extensions:Translate ContinueWithoutSecurityText}"
+                Clicked="OnContinueClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="44" />
+
+            <Button
+                x:Name="GoToSecurityButton"
+                IsVisible="False"
+                Text="{extensions:Translate GoToSecurityText}"
+                Clicked="OnGoToSecurityClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="44" />
+        </VerticalStackLayout>
+
+        <!-- Bloqueado: solo se muestran los factores activos -->
+        <VerticalStackLayout
+            x:Name="LockPanel"
+            IsVisible="False"
+            Spacing="12"
+            WidthRequest="260"
+            HorizontalOptions="Center"
+            VerticalOptions="Center">
+
+            <Label
+                x:Name="LockedTitleLabel"
+                FontSize="18"
+                FontAttributes="Bold"
+                HorizontalTextAlignment="Center" />
+
+            <Entry
+                x:Name="PinEntry"
+                IsPassword="True"
+                Keyboard="Numeric"
+                MaxLength="12" />
+
+            <Label
+                x:Name="LockMessage"
+                IsVisible="False"
+                FontSize="12"
+                TextColor="{StaticResource MyOn}"
+                HorizontalTextAlignment="Center" />
+
+            <Button
+                x:Name="UnlockButton"
+                Text="{extensions:Translate UnlockText}"
+                Clicked="OnUnlockClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="44" />
+
+            <Button
+                x:Name="FingerprintButton"
+                IsVisible="False"
+                ImageSource="icon_finger_print.png"
+                Clicked="OnFingerprintClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                CornerRadius="22"
+                WidthRequest="56"
+                HeightRequest="56"
+                Padding="12"
+                HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentView>

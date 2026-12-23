@@ -462,6 +462,27 @@
   <data name="LockedOutText" xml:space="preserve">
     <value>För många försök. Försök igen om {0}.</value>
   </data>
+  <data name="AppSecurityNeededText" xml:space="preserve">
+    <value>För att använda den här funktionen, skapa en PIN och/eller aktivera biometrisk åtkomst för din säkerhet.</value>
+  </data>
+  <data name="ContinueWithoutSecurityText" xml:space="preserve">
+    <value>Fortsätt utan säkerhet</value>
+  </data>
+  <data name="BiometricEnableText" xml:space="preserve">
+    <value>Aktivera biometri</value>
+  </data>
+  <data name="BiometricEnableTitle" xml:space="preserve">
+    <value>Biometrisk verifiering</value>
+  </data>
+  <data name="BiometricLockedText" xml:space="preserve">
+    <value>Verifiera ditt fingeravtryck för att fortsätta</value>
+  </data>
+  <data name="BiometricUnavailableText" xml:space="preserve">
+    <value>Biometri är aktiverat men inte tillgängligt på den här enheten. Konfigurera dina säkerhetsalternativ under Säkerhet.</value>
+  </data>
+  <data name="GoToSecurityText" xml:space="preserve">
+    <value>Gå till Säkerhet</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

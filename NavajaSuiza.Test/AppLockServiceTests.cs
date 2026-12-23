@@ -114,4 +114,44 @@ public class AppLockServiceTests
         Assert.False(sut.IsUnlocked);
         Assert.Equal(TimeSpan.Zero, await sut.GetRemainingLockoutAsync());
     }
+
+    [Fact]
+    public async Task Biometric_IsPersistedAndLocksSession()
+    {
+        var sut = CreateSut();
+        Assert.False(await sut.IsBiometricEnabledAsync());
+
+        await sut.SetBiometricEnabledAsync(true);
+        Assert.True(await sut.IsBiometricEnabledAsync());
+        Assert.False(sut.IsUnlocked);
+
+        var reloaded = CreateSut();
+        Assert.True(await reloaded.IsBiometricEnabledAsync());
+    }
+
+    [Fact]
+    public async Task RemovePin_KeepsBiometricEnabled()
+    {
+        var sut = CreateSut();
+        await sut.SetPinAsync("1234");
+        await sut.SetBiometricEnabledAsync(true);
+
+        await sut.RemovePinAsync();
+
+        Assert.False(await sut.IsPinSetAsync());
+        Assert.True(await sut.IsBiometricEnabledAsync());
+    }
+
+    [Fact]
+    public async Task DisableBiometric_ClearsFlag()
+    {
+        var sut = CreateSut();
+        await sut.SetBiometricEnabledAsync(true);
+        sut.Unlock();
+
+        await sut.SetBiometricEnabledAsync(false);
+
+        Assert.False(await sut.IsBiometricEnabledAsync());
+        Assert.False(sut.IsUnlocked);
+    }
 }

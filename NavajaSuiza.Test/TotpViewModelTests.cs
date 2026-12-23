@@ -122,6 +122,48 @@ public class TotpViewModelTests
     }
 
     [Fact]
+    public async Task CreateBackup_WithAccounts_CanBeRestored()
+    {
+        _repository.Accounts.Add(Account());
+        var sut = CreateSut();
+        await sut.OnAppearingAsync();
+
+        var backup = sut.CreateBackup("clave-segura");
+
+        Assert.NotNull(backup);
+        Assert.True(TotpBackup.TryDecrypt(backup!, "clave-segura", out var restored));
+        Assert.Single(restored);
+    }
+
+    [Fact]
+    public void CreateBackup_WithoutAccounts_ReturnsNull()
+    {
+        Assert.Null(CreateSut().CreateBackup("clave-segura"));
+    }
+
+    [Fact]
+    public async Task ImportAsync_RestoresAccounts()
+    {
+        var backup = TotpBackup.Encrypt(
+            new[] { Account(), new TotpAccount { Issuer = "Zoho", Secret = "MZXW6YTBOI======" } },
+            "clave-segura");
+
+        var added = await CreateSut().ImportAsync(backup, "clave-segura");
+
+        Assert.Equal(2, added);
+        Assert.Equal(2, _repository.Accounts.Count);
+    }
+
+    [Fact]
+    public async Task ImportAsync_WithWrongPassword_ReturnsMinusOne()
+    {
+        var backup = TotpBackup.Encrypt(new[] { Account() }, "clave-segura");
+
+        Assert.Equal(-1, await CreateSut().ImportAsync(backup, "otra"));
+        Assert.Empty(_repository.Accounts);
+    }
+
+    [Fact]
     public async Task AddAsync_Duplicate_AlertsAndDoesNotDuplicate()
     {
         _repository.Accounts.Add(Account());

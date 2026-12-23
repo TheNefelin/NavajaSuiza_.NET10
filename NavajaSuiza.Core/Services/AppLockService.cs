@@ -13,6 +13,7 @@ public sealed class AppLockService : IAppLockService
 {
     private const string HashKey = "app_lock_hash";
     private const string SaltKey = "app_lock_salt";
+    private const string BiometricEnabledKey = "app_lock_biometric_enabled";
     private const string FailuresKey = "app_lock_failures";
     private const string LockedUntilKey = "app_lock_locked_until";
 
@@ -44,6 +45,24 @@ public sealed class AppLockService : IAppLockService
 
     public async Task<bool> IsPinSetAsync() => await _storage.GetAsync(HashKey) is not null;
 
+    public async Task<bool> IsBiometricEnabledAsync() =>
+        string.Equals(await _storage.GetAsync(BiometricEnabledKey), "1", StringComparison.Ordinal);
+
+    public async Task SetBiometricEnabledAsync(bool enabled)
+    {
+        if (enabled)
+        {
+            await _storage.SetAsync(BiometricEnabledKey, "1");
+            _isUnlocked = false;   // nuevo factor: el próximo acceso debe autenticar
+        }
+        else
+        {
+            _storage.Remove(BiometricEnabledKey);
+            if (!await IsPinSetAsync())
+                _isUnlocked = false;
+        }
+    }
+
     public async Task SetPinAsync(string pin)
     {
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
@@ -53,7 +72,8 @@ public sealed class AppLockService : IAppLockService
         await _storage.SetAsync(HashKey, Convert.ToBase64String(hash));
         await ResetFailuresAsync();
 
-        _isUnlocked = true;
+        // Definir el PIN no desbloquea: al entrar a la feature se pedirá.
+        _isUnlocked = false;
     }
 
     public async Task RemovePinAsync()
@@ -62,7 +82,8 @@ public sealed class AppLockService : IAppLockService
         _storage.Remove(SaltKey);
         _storage.Remove(FailuresKey);
         _storage.Remove(LockedUntilKey);
-        _isUnlocked = false;
+        if (!await IsBiometricEnabledAsync())
+            _isUnlocked = false;
 
         await Task.CompletedTask;
     }
@@ -107,6 +128,8 @@ public sealed class AppLockService : IAppLockService
         var remaining = DateTimeOffset.FromUnixTimeMilliseconds(until) - _now();
         return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
     }
+
+    public void Unlock() => _isUnlocked = true;
 
     public void Lock() => _isUnlocked = false;
 
