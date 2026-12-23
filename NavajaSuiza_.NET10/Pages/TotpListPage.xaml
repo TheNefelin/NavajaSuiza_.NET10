@@ -83,6 +83,16 @@
             </VerticalStackLayout>
         </ScrollView>
 
+        <ActivityIndicator
+            Grid.Row="1"
+            IsRunning="{Binding IsLoadingList}"
+            IsVisible="{Binding IsLoadingList}"
+            Color="{StaticResource MyAccentBlue}"
+            HeightRequest="48"
+            WidthRequest="48"
+            HorizontalOptions="Center"
+            VerticalOptions="Center" />
+
         <Label Grid.Row="1"
                Text="{extensions:Translate TotpEmptyText}"
                IsVisible="{Binding IsEmpty}"

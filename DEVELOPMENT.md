@@ -26,12 +26,13 @@
 | 2026-12-22 | Aceptado | 2FA: TOTP (RFC 6238) en Core y secretos en `SecureStorage` | Lógica testeable y datos cifrados en reposo | Guardar los secretos en archivo plano |
 | 2026-12-22 | Aceptado | Respaldo JSON cifrado (AES-GCM + PBKDF2) reimportable | Se puede restaurar tras formatear y no queda en claro | PDF/XML como respaldo |
 | 2026-12-22 | Aceptado | Refresco de UI con `Dispatcher.StartTimer` de la página | Evita timers de fondo actualizando bindings | `PeriodicTimer` en la VM |
+| 2026-12-23 | Aceptado | Escáner QR con `BarcodeScanning.Native.Maui` (ML Kit) | ZXing no abría la cámara en el A11 | `ZXing.Net.Maui.Controls` (retirado) |
 
 `Estado`: **Aceptado** (vigente), **Propuesto** (aún sin aprobar) o **Pendiente** (por confirmar).
 
 ## Estado
 
-- [x] 2FA: motor TOTP/Base32, almacenamiento seguro, hub (Ver códigos / Escanear QR / Agregar / Importar / Exportar), lista con cuenta atrás, editor con vista previa y bloqueo al venir de un QR, edición/actualización de cuentas, respaldo cifrado (exportar/importar), importación `otpauth` por cámara y escáner QR in-app (ZXing).
+- [x] 2FA: motor TOTP/Base32, almacenamiento seguro, hub (Ver códigos / Escanear QR / Agregar / Importar / Exportar), lista con cuenta atrás, editor con vista previa y bloqueo del secreto al venir de un QR, edición/actualización de cuentas, respaldo cifrado (exportar/importar), importación otpauth por cámara y escáner QR in-app (BarcodeScanning.Native.Maui / ML Kit).
 - **Siguiente paso:** escáner QR dentro de la app (requiere autorizar una librería de códigos de barras).
 
 ## Migración al catálogo (2026-12-22)
@@ -49,7 +50,7 @@
 
 - Conversión XLSX→PDF ~62 s en el A11 (Syncfusion); la caché evita repetirla.
 - La lupa del 2FA puede verse un instante si el visor no reporta el render.
-- Escáner QR: la cámara tarda varios segundos en gama baja y el spinner es heurístico (ZXing no expone un evento de "cámara lista").
+- Escáner QR: la cámara tarda varios segundos en gama baja y el spinner es heurístico (no hay evento de "cámara lista").
 
 ## Deuda técnica
 

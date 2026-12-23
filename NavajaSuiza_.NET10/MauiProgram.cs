@@ -10,7 +10,7 @@ using NavajaSuiza.Core.ViewModels;
 using Syncfusion.Licensing;
 using Syncfusion.Maui.Core.Hosting;
 using Syncfusion.Maui.Toolkit.Hosting;
-using ZXing.Net.Maui.Controls;
+using BarcodeScanning;
 #if ANDROID
 using NavajaSuiza_.NET10.Platforms.Android.Handlers;
 #endif
@@ -37,7 +37,7 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .UseMauiCommunityToolkit()
             .UseMauiCommunityToolkitMediaElement(false)
-            .UseBarcodeReader()
+            .UseBarcodeScanning()
             .ConfigureSyncfusionToolkit()
             .ConfigureSyncfusionCore()
 #pragma warning restore CA1416

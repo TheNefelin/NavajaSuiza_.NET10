@@ -31,7 +31,11 @@ public partial class TotpViewModel : BaseViewModel
 
     public bool HasListError => !string.IsNullOrEmpty(ListError);
 
-    public bool IsEmpty => !HasAccounts && !HasListError;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    public partial bool IsLoadingList { get; set; }
+
+    public bool IsEmpty => !IsLoadingList && !HasAccounts && !HasListError;
 
     public TotpViewModel(
         ITotpAccountRepository repository,
@@ -128,6 +132,7 @@ public partial class TotpViewModel : BaseViewModel
         await _reloadGate.WaitAsync();
         try
         {
+            IsLoadingList = true;
             ListError = string.Empty;
 
             var accounts = await _repository.GetAllAsync();
@@ -147,6 +152,7 @@ public partial class TotpViewModel : BaseViewModel
         }
         finally
         {
+            IsLoadingList = false;
             _reloadGate.Release();
         }
     }

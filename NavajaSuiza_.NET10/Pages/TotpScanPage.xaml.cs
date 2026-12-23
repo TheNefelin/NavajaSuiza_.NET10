@@ -1,9 +1,9 @@
+using BarcodeScanning;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NavajaSuiza_.NET10.Extensions;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Services;
-using ZXing.Net.Maui;
 
 namespace NavajaSuiza_.NET10.Pages;
 
@@ -43,33 +43,30 @@ public partial class TotpScanPage : ContentPage
         }
 
         _isHandling = false;
-        BarcodeReader.Options = new BarcodeReaderOptions
-        {
-            Formats = BarcodeFormat.QrCode,
-            AutoRotate = true,
-            Multiple = false
-        };
-        BarcodeReader.IsDetecting = true;
-        _logger.LogInformation("Escaner: deteccion activada");
+        Camera.CameraEnabled = true;
+        _logger.LogInformation("Escaner: camara activada");
 
-        // ZXing no expone un evento de "cámara lista": se oculta el spinner tras un margen.
-        await Task.Delay(1200);
-        ProcessingOverlay.IsVisible = false;
-        _logger.LogInformation("Escaner: camara lista (estimado)");
+        // No hay evento de "cámara lista": se oculta el spinner tras un margen.
+        Dispatcher.StartTimer(TimeSpan.FromMilliseconds(1200), () =>
+        {
+            ProcessingOverlay.IsVisible = false;
+            _logger.LogInformation("Escaner: camara lista (estimado)");
+            return false;
+        });
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
-        BarcodeReader.IsDetecting = false;
+        Camera.CameraEnabled = false;
     }
 
-    private void OnBarcodesDetected(object? sender, BarcodeDetectionEventArgs e)
+    private void OnDetectionFinished(object? sender, OnDetectionFinishedEventArg e)
     {
         if (_isHandling)
             return;
 
-        var value = e.Results?.FirstOrDefault()?.Value;
+        var value = e.BarcodeResults?.FirstOrDefault()?.DisplayValue;
         if (string.IsNullOrEmpty(value) || !OtpauthUri.TryParse(value, out var account))
             return;
 
@@ -80,10 +77,9 @@ public partial class TotpScanPage : ContentPage
         {
             _logger.LogInformation("Escaner: QR detectado");
             ProcessingOverlay.IsVisible = true;
-            BarcodeReader.IsDetecting = false;
-            _logger.LogInformation("Escaner: deteccion detenida");
+            Camera.CameraEnabled = false;
+            _logger.LogInformation("Escaner: camara detenida");
 
-            // Se empuja el formulario encima: desmontar la cámara durante la navegación la bloquea.
             await _navigationService.PushAsync("TotpEditorPage", account);
             _logger.LogInformation("Escaner: formulario abierto");
         });

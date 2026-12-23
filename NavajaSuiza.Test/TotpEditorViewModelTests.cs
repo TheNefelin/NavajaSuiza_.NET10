@@ -66,6 +66,8 @@ public class TotpEditorViewModelTests
         sut.Initialize();
         sut.Issuer = "GitHub Editado";
 
+        Assert.True(sut.IsLocked);   // el secreto no se edita
+
         await sut.SaveCommand.ExecuteAsync(null);
 
         _repositoryMock.Verify(

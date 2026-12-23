@@ -10,8 +10,8 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
 
-            <Entry Text="{Binding Issuer}" IsReadOnly="{Binding IsLocked}" Placeholder="{extensions:Translate TotpAddIssuerPromptText}" />
-            <Entry Text="{Binding AccountName}" IsReadOnly="{Binding IsLocked}" Placeholder="{extensions:Translate TotpAddAccountPromptText}" />
+            <Entry Text="{Binding Issuer}" Placeholder="{extensions:Translate TotpAddIssuerPromptText}" />
+            <Entry Text="{Binding AccountName}" Placeholder="{extensions:Translate TotpAddAccountPromptText}" />
             <Entry Text="{Binding Secret}" IsReadOnly="{Binding IsLocked}" Placeholder="{extensions:Translate TotpAddSecretPromptText}" />
 
             <Border Padding="16"

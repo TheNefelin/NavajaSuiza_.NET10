@@ -61,7 +61,7 @@ public partial class TotpEditorViewModel : BaseViewModel
             case TotpEditorRequest request:
                 _original = request.Account;
                 account = request.Account;
-                IsLocked = !request.IsEdit;
+                IsLocked = true;   // el secreto ya existe (se escaneó al crearlo)
                 break;
 
             case TotpAccount direct:

@@ -2,14 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
-             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.Maui.Controls"
+             xmlns:scanner="clr-namespace:BarcodeScanning;assembly=BarcodeScanning.Native.Maui"
              x:Class="NavajaSuiza_.NET10.Pages.TotpScanPage"
              Title="{extensions:Translate TotpScanText}">
 
     <Grid>
-        <zxing:CameraBarcodeReaderView
-            x:Name="BarcodeReader"
-            BarcodesDetected="OnBarcodesDetected" />
+        <scanner:CameraView
+            x:Name="Camera"
+            CameraEnabled="False"
+            OnDetectionFinished="OnDetectionFinished" />
 
         <Grid x:Name="ProcessingOverlay" IsVisible="False" BackgroundColor="#80000000">
             <ActivityIndicator
