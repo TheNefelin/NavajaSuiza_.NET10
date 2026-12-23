@@ -1,7 +1,7 @@
 # Desarrollo
 
 > Memoria del proyecto: decisiones y estado vigentes (`Aceptado`/`Propuesto`/`Pendiente`). No acumules diario.
-> Presupuesto: blando 4.500, duro 6.000 caracteres; audita con `memoria` al superarlo.
+> Presupuesto: blando 4.500, duro 6.000; audita con `memoria`.
 
 ## Mapa del proyecto
 
@@ -37,12 +37,11 @@ Core contiene lógica y ViewModels testeables; MAUI contiene páginas, servicios
 ## Estado
 
 - [x] 2FA: TOTP/Base32, `SecureStorage`, hub, lista con cuenta atrás, editor con secreto bloqueado tras QR, respaldo cifrado, cámara e imagen, aviso QR no 2FA.
-- [x] Seguridad: PIN con retraso progresivo, biometría opcional persistida, `PinLockView` compartido, botón "Seguridad", aviso rojo en hub, bloqueo en segundo plano. Suite 510/510; builds Windows y Android sin errores.
+- [x] Seguridad: PIN con retraso progresivo, biometría opcional persistida, `PinLockView` compartido, botón "Seguridad", aviso rojo en hub, bloqueo en segundo plano. Exportar/Importar bajo "Agregar cuenta" y manual es/en/sv actualizado. Suite 510/510; builds Windows y Android sin errores.
 
 ## Pendientes
 
 - Probar en A11: PIN, 3 fallos, huella, factores (PIN / huella / ambos), lista y Seguridad.
-- Documentar PIN/huella en `USER_GUIDE` es/en/sv.
 - Escáner QR: linterna y guía de encuadre; arranque de cámara heurístico.
 - DEX ≥25 % y ofuscación (requisito Play feb 2027); actualizaciones in-app de Play.
 - XLSX→PDF ~62 s en A11 (Syncfusion), mitigado con caché; lupa 2FA visible un instante.

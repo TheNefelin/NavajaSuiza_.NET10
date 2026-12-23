@@ -86,9 +86,9 @@
                 ImageSource="icon_finger_print.png"
                 Clicked="OnFingerprintClicked"
                 BackgroundColor="{StaticResource MyAccentBlue}"
-                CornerRadius="22"
-                WidthRequest="56"
-                HeightRequest="56"
+                CornerRadius="40"
+                WidthRequest="80"
+                HeightRequest="80"
                 Padding="12"
                 HorizontalOptions="Center" />
         </VerticalStackLayout>

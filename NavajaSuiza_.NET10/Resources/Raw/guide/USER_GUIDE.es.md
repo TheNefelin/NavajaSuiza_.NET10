@@ -282,12 +282,20 @@ Genera códigos de verificación de 6 dígitos (TOTP) para servicios que piden d
 2. Para agregar una cuenta:
    - **Agregar**: escribe el servicio, la cuenta y el secreto Base32.
    - **Escanear QR**: apunta la cámara al código, o usa **Escanear desde imagen** con una captura.
-3. En **Ver códigos** verás el código de cada cuenta y su cuenta atrás; se renueva cada 30 segundos.
+3. En **Ver códigos** verás el código de cada cuenta y su cuenta atrás; se renueva cada 30 segundos. Debajo de la lista están **Agregar cuenta**, **Exportar** e **Importar**.
 4. Usa **Modificar** para cambiar el servicio o la cuenta y **Eliminar** para quitarla.
+
+### Seguridad y bloqueo
+
+- En **Acerca de → Seguridad** puedes crear un **PIN** (mínimo 4 dígitos) y, si tu teléfono tiene huella enrolada, activar **Habilitar biometría**. Al activar la biometría se te pide verificar la huella. Puedes usar PIN, biometría o ambos a la vez.
+- Con algún factor activo, al entrar a **Ver códigos** o a **Seguridad** aparece la pantalla de bloqueo y muestra **solo** los métodos que activaste: PIN, huella o ambos. No se puede cambiar ni quitar el PIN ni desactivar la biometría sin desbloquear primero.
+- Si no configuraste ningún factor, el menú de 2FA muestra un aviso en rojo y la lista ofrece **Continuar sin seguridad**: tus secretos quedan accesibles sin protección hasta que configures PIN y/o biometría.
+- **Bloqueo progresivo**: tras fallar el PIN varias veces, el acceso se castiga 30 s, luego 5 min, 30 min y finalmente 1 h; el tiempo restante se muestra en pantalla y se conserva aunque cierres la app.
+- Una vez desbloqueado, la sesión dura mientras la app esté abierta. Al pasar la app a segundo plano o cerrarla, vuelve a pedir PIN y/o huella al entrar de nuevo.
 
 ### Consejos
 
-- Si vas a desinstalar la app o formatear el teléfono, **exporta un respaldo** (Exportar) con contraseña: sin él perderás los secretos. Importar los restaura.
+- Si vas a desinstalar la app o formatear el teléfono, **exporta un respaldo** (**Exportar**, dentro de Ver códigos) con contraseña: sin él perderás los secretos. **Importar** los restaura. La contraseña del respaldo es independiente del PIN y cifra el archivo JSON (AES-GCM-256 con PBKDF2).
 - Guarda también los códigos de recuperación que te da cada servicio al activar el doble factor.
 - Un código que no es de 2FA se avisa como tal y no se agrega.
 

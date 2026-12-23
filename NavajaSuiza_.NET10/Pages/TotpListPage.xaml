@@ -9,11 +9,6 @@
              x:DataType="viewModels:TotpViewModel"
              Title="{extensions:Translate TotpText}">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="{extensions:Translate TotpExportText}" Clicked="OnExportClicked" />
-        <ToolbarItem Text="{extensions:Translate TotpImportText}" Clicked="OnImportClicked" />
-    </ContentPage.ToolbarItems>
-
     <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="10">
 
         <Label Grid.Row="0"
@@ -105,13 +100,28 @@
                Padding="20,40"
                Opacity="0.6" />
 
-        <Button Grid.Row="2"
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Button
                 Text="{extensions:Translate TotpAddText}"
                 Command="{Binding AddAccountCommand}"
                 BackgroundColor="{StaticResource MyAccentBlue}"
                 TextColor="White"
                 CornerRadius="12"
                 HeightRequest="48" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button
+                    Text="{extensions:Translate TotpExportText}"
+                    Clicked="OnExportClicked"
+                    CornerRadius="12"
+                    HeightRequest="44" />
+                <Button Grid.Column="1"
+                        Text="{extensions:Translate TotpImportText}"
+                        Clicked="OnImportClicked"
+                        CornerRadius="12"
+                        HeightRequest="44" />
+            </Grid>
+        </VerticalStackLayout>
 
         <components:PinLockView x:Name="LockView" Grid.RowSpan="3" />
 

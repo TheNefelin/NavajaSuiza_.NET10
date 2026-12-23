@@ -282,12 +282,20 @@ Genererar 6-siffriga verifieringskoder (TOTP) för tjänster som kräver tvåfak
 2. För att lägga till ett konto:
    - **Lägg till**: skriv tjänsten, kontot och Base32-hemligheten.
    - **Skanna QR**: rikta kameran mot koden, eller använd **Skanna från bild** med en skärmbild.
-3. Under **Visa koder** ser du varje kontos kod och nedräkningen; den förnyas var 30:e sekund.
+3. Under **Visa koder** ser du varje kontos kod och nedräkningen; den förnyas var 30:e sekund. Under listan finns **Lägg till konto**, **Exportera** och **Importera**.
 4. Använd **Redigera** för att ändra tjänst eller konto och **Ta bort** för att ta bort det.
+
+### Säkerhet och låsning
+
+- Under **Om appen → Säkerhet** kan du skapa en **PIN** (minst 4 siffror) och, om telefonen har ett registrerat fingeravtryck, aktivera **Aktivera biometri**. När du aktiverar biometri måste du verifiera fingeravtrycket. Du kan använda PIN, biometri eller båda samtidigt.
+- När minst en faktor är aktiv visas låsskärmen när du öppnar **Visa koder** eller **Säkerhet**, och den visar **endast** de metoder du aktiverat: PIN, fingeravtryck eller båda. Du kan inte ändra eller ta bort PIN:en, eller inaktivera biometri, utan att låsa upp först.
+- Om du inte har konfigurerat någon faktor visar 2FA-menyn en röd varning och listan erbjuder **Fortsätt utan säkerhet**: dina hemligheter förblir oskyddade tills du ställer in PIN och/eller biometri.
+- **Progressiv låsning**: efter flera felaktiga PIN-försök blockeras åtkomsten i 30 s, sedan 5 min, 30 min och slutligen 1 h. Återstående tid visas på skärmen och sparas även om du stänger appen.
+- När du väl låst upp gäller sessionen så länge appen är öppen. När appen går till bakgrunden eller stängs måste du ange PIN och/eller fingeravtryck igen.
 
 ### Tips
 
-- Om du ska avinstallera appen eller formatera telefonen, **exportera en säkerhetskopia** (Exportera) med lösenord: utan den förlorar du hemligheterna. Importera återställer dem.
+- Om du ska avinstallera appen eller formatera telefonen, **exportera en säkerhetskopia** (**Exportera**, under Visa koder) med lösenord: utan den förlorar du hemligheterna. **Importera** återställer dem. Säkerhetskopians lösenord är oberoende av PIN:en och krypterar JSON-filen (AES-GCM-256 med PBKDF2).
 - Spara också återställningskoderna som varje tjänst ger dig när du aktiverar tvåfaktor.
 - En kod som inte är 2FA meddelas och läggs inte till.
 

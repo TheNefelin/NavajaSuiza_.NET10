@@ -282,12 +282,20 @@ Generates 6-digit verification codes (TOTP) for services that ask for two-factor
 2. To add an account:
    - **Add**: type the service, the account and the Base32 secret.
    - **Scan QR**: point the camera at the code, or use **Scan from image** with a screenshot.
-3. In **Show codes** you will see each account's code and its countdown; it renews every 30 seconds.
+3. In **Show codes** you will see each account's code and its countdown; it renews every 30 seconds. Below the list are **Add account**, **Export** and **Import**.
 4. Use **Edit** to change the service or account and **Delete** to remove it.
+
+### Security and lock
+
+- In **About → Security** you can create a **PIN** (at least 4 digits) and, if your phone has an enrolled fingerprint, enable **Enable biometrics**. Enabling biometrics requires verifying your fingerprint. You can use a PIN, biometrics, or both at the same time.
+- With any factor enabled, opening **Show codes** or **Security** shows the lock screen, displaying **only** the methods you enabled: PIN, fingerprint, or both. You cannot change or remove the PIN, or disable biometrics, without unlocking first.
+- If you have not configured any factor, the 2FA menu shows a red warning and the list offers **Continue without security**: your secrets remain unprotected until you set up a PIN and/or biometrics.
+- **Progressive lockout**: after several failed PIN attempts, access is blocked for 30 s, then 5 min, 30 min and finally 1 h; the remaining time is shown on screen and persists even if you close the app.
+- Once unlocked, the session lasts while the app stays open. When the app goes to the background or is closed, it asks for your PIN and/or fingerprint again.
 
 ### Tips
 
-- If you are going to uninstall the app or format your phone, **export a backup** (Export) with a password: without it you will lose the secrets. Import restores them.
+- If you are going to uninstall the app or format your phone, **export a backup** (**Export**, inside Show codes) with a password: without it you will lose the secrets. **Import** restores them. The backup password is independent of the PIN and encrypts the JSON file (AES-GCM-256 with PBKDF2).
 - Also keep the recovery codes each service gives you when enabling two-factor.
 - A code that is not 2FA is reported and not added.
 
