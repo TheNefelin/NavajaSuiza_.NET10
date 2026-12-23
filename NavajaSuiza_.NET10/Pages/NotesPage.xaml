@@ -51,7 +51,7 @@
                            Source="icon_bell_ring.png"
                            WidthRequest="16"
                            HeightRequest="16"
-                           IsVisible="{Binding HasReminder}"
+                           IsVisible="{Binding HasReminder, FallbackValue=False}"
                            VerticalOptions="Center"
                            SemanticProperties.Description="{extensions:Translate NotesReminderSectionText}" />
 
@@ -122,7 +122,7 @@
                                Source="icon_bell_ring.png"
                                WidthRequest="16"
                                HeightRequest="16"
-                               IsVisible="{Binding HasReminder}"
+                               IsVisible="{Binding HasReminder, FallbackValue=False}"
                                VerticalOptions="Center"
                                SemanticProperties.Description="{extensions:Translate NotesReminderSectionText}" />
 
@@ -254,7 +254,7 @@
                             Grid.RowSpan="2"
                             ItemsSource="{Binding Sections}"
                             IsGrouped="True"
-                            IsVisible="{Binding HasNotes}"
+                            IsVisible="{Binding HasNotes, FallbackValue=False}"
                             ItemTemplate="{StaticResource NotesItemTemplateSelector}"
                             SelectionMode="None">
 

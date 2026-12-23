@@ -23,9 +23,9 @@
                 HorizontalOptions="Center"
                 WidthRequest="100" />
 
-            <components:LoadingComponent IsVisible="{Binding IsLoading}" />
+            <components:LoadingComponent IsVisible="{Binding IsLoading, FallbackValue=False}" />
 
-            <Grid IsVisible="{Binding IsBusy}">
+            <Grid IsVisible="{Binding IsBusy, FallbackValue=False}">
                 <!-- Cuerpo del instrumento -->
                 <components:InstrumentBody />
 
@@ -50,7 +50,7 @@
                 </VerticalStackLayout>
             </Grid>
 
-            <HorizontalStackLayout IsVisible="{Binding IsBusy}" HorizontalOptions="Center" Spacing="10">
+            <HorizontalStackLayout IsVisible="{Binding IsBusy, FallbackValue=False}" HorizontalOptions="Center" Spacing="10">
                 <Label Text="Standard" VerticalOptions="Center" FontSize="14"/>
                 <Switch ThumbColor="red" IsToggled="{Binding IsDropD}" IsEnabled="{Binding IsDropDEnabled}" Toggled="OnDropDToggled" />
                 <Label Text="Drop D" VerticalOptions="Center" FontSize="14"/>

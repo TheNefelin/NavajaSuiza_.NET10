@@ -8,6 +8,7 @@ namespace NavajaSuiza_.NET10.Pages;
 public partial class TotpPage : ContentPage
 {
     private readonly TotpHubViewModel _viewModel;
+    private TaskCompletionSource<string?>? _passwordTcs;
 
     public TotpPage(IServiceProvider serviceProvider)
     {
@@ -19,13 +20,12 @@ public partial class TotpPage : ContentPage
     private async void OnExportClicked(object? sender, EventArgs e)
     {
         var local = LocalizationResourceManager.Instance;
-        var title = local["TotpExportText"]?.ToString() ?? string.Empty;
 
-        var password = await DisplayPromptAsync(title, local["TotpBackupPasswordText"]?.ToString());
+        var password = await PromptPasswordAsync(local["TotpBackupPasswordText"]?.ToString() ?? string.Empty);
         if (string.IsNullOrEmpty(password))
             return;
 
-        var confirm = await DisplayPromptAsync(title, local["TotpBackupPasswordConfirmText"]?.ToString());
+        var confirm = await PromptPasswordAsync(local["TotpBackupPasswordConfirmText"]?.ToString() ?? string.Empty);
         if (password != confirm)
         {
             await DisplayAlertAsync(
@@ -49,13 +49,12 @@ public partial class TotpPage : ContentPage
         var result = await FileSaver.Default.SaveAsync(
             $"navaja-2fa-backup-{DateTime.Now:yyyyMMdd-HHmm}.json", stream, CancellationToken.None);
 
-        if (result.IsSuccessful)
-        {
-            await DisplayAlertAsync(
-                string.Empty,
-                local["TotpBackupSavedText"]?.ToString(),
-                local["CommonOkText"]?.ToString());
-        }
+        await DisplayAlertAsync(
+            string.Empty,
+            result.IsSuccessful
+                ? local["TotpBackupSavedText"]?.ToString()
+                : local["TotpBackupErrorText"]?.ToString(),
+            local["CommonOkText"]?.ToString());
     }
 
     private async void OnImportClicked(object? sender, EventArgs e)
@@ -68,8 +67,7 @@ public partial class TotpPage : ContentPage
             if (file is null)
                 return;
 
-            var password = await DisplayPromptAsync(
-                local["TotpImportText"]?.ToString(), local["TotpBackupPasswordText"]?.ToString());
+            var password = await PromptPasswordAsync(local["TotpBackupPasswordText"]?.ToString() ?? string.Empty);
             if (string.IsNullOrEmpty(password))
                 return;
 
@@ -90,7 +88,37 @@ public partial class TotpPage : ContentPage
         }
         catch (Exception ex)
         {
+            await DisplayAlertAsync(
+                string.Empty,
+                local["TotpImportFailedText"]?.ToString(),
+                local["CommonOkText"]?.ToString());
             System.Diagnostics.Debug.WriteLine($"No se pudo importar el respaldo: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Pide una contraseña enmascarada. `DisplayPromptAsync` no oculta el texto,
+    /// y en una app 2FA eso no es aceptable.
+    /// </summary>
+    private Task<string?> PromptPasswordAsync(string message)
+    {
+        _passwordTcs = new TaskCompletionSource<string?>();
+        PasswordPromptMessage.Text = message;
+        PasswordPromptEntry.Text = string.Empty;
+        PasswordPromptOverlay.IsVisible = true;
+        PasswordPromptEntry.Focus();
+        return _passwordTcs.Task;
+    }
+
+    private void OnPasswordAccepted(object? sender, EventArgs e)
+    {
+        PasswordPromptOverlay.IsVisible = false;
+        _passwordTcs?.TrySetResult(PasswordPromptEntry.Text);
+    }
+
+    private void OnPasswordCancelled(object? sender, EventArgs e)
+    {
+        PasswordPromptOverlay.IsVisible = false;
+        _passwordTcs?.TrySetResult(null);
     }
 }

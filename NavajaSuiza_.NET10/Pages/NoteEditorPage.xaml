@@ -45,7 +45,7 @@
                         OnColor="{StaticResource MyAccentBlue}" />
             </Grid>
 
-            <HorizontalStackLayout IsVisible="{Binding HasReminder}" Spacing="8">
+            <HorizontalStackLayout IsVisible="{Binding HasReminder, FallbackValue=False}" Spacing="8">
                 <DatePicker Date="{Binding ReminderDate}"
                             FontSize="14"
                             VerticalOptions="Center" />

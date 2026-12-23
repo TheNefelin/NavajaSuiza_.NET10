@@ -74,6 +74,25 @@
                 CornerRadius="8"
                 HeightRequest="44" />
         </VerticalStackLayout>
+
+        <!-- Prompt de contraseña enmascarada (DisplayPromptAsync no oculta el texto) -->
+        <Grid Grid.RowSpan="3" x:Name="PasswordPromptOverlay" IsVisible="False" BackgroundColor="#80000000">
+            <Border
+                Padding="20"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                StrokeShape="Rectangle"
+                BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+                <VerticalStackLayout Spacing="10" WidthRequest="260">
+                    <Label x:Name="PasswordPromptMessage" FontSize="14" />
+                    <Entry x:Name="PasswordPromptEntry" IsPassword="True" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Text="{extensions:Translate CancelText}" Clicked="OnPasswordCancelled" />
+                        <Button Grid.Column="1" Text="{extensions:Translate CommonOkText}" Clicked="OnPasswordAccepted" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
     </Grid>
 
 </ContentPage>

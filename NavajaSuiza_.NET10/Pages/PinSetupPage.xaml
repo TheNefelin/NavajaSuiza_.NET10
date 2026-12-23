@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
+             xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
+             x:Class="NavajaSuiza_.NET10.Pages.PinSetupPage"
+             x:DataType="viewModels:PinSetupViewModel"
+             Title="{extensions:Translate SecurityText}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+
+            <Entry
+                Text="{Binding Pin}"
+                Placeholder="{extensions:Translate PinText}"
+                IsPassword="True"
+                Keyboard="Numeric"
+                MaxLength="12" />
+
+            <Entry
+                Text="{Binding ConfirmPin}"
+                Placeholder="{extensions:Translate ConfirmPinText}"
+                IsPassword="True"
+                Keyboard="Numeric"
+                MaxLength="12" />
+
+            <Button
+                Text="{extensions:Translate NotesSaveText}"
+                Command="{Binding SaveCommand}"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                HeightRequest="48"
+                CornerRadius="12" />
+
+            <Button
+                Text="{extensions:Translate PinRemoveText}"
+                Command="{Binding RemoveCommand}"
+                IsVisible="{Binding HasPin, FallbackValue=False}"
+                HeightRequest="44"
+                CornerRadius="12" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

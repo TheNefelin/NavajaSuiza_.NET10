@@ -58,4 +58,10 @@ public partial class AboutViewModel : BaseViewModel
     {
         await _navigationService.PushAsync("GuidePage");
     }
+
+    [RelayCommand]
+    private async Task OpenPinSetupAsync()
+    {
+        await _navigationService.PushAsync("PinSetupPage");
+    }
 }

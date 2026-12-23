@@ -17,7 +17,7 @@
 
         <ActivityIndicator
             IsRunning="{Binding IsBusy}"
-            IsVisible="{Binding IsBusy}"
+            IsVisible="{Binding IsBusy, FallbackValue=False}"
             HorizontalOptions="Center"
             VerticalOptions="Center" />
 

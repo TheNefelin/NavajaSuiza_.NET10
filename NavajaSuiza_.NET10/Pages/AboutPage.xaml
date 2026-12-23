@@ -7,7 +7,7 @@
 
     <ScrollView>
         <Grid 
-            RowDefinitions="auto,auto,auto,*,auto" 
+            RowDefinitions="auto,auto,auto,auto,*,auto" 
             RowSpacing="20"
             Padding="20">
 
@@ -39,9 +39,32 @@
                 </Grid>
             </Border>
 
-            <!-- Manual y Compartir app: botones lado a lado, como en el menú -->
-            <HorizontalStackLayout 
+            <Border 
                 Grid.Row="1"
+                Padding="10" VerticalOptions="Start">
+                
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="10" />
+                </Border.StrokeShape>
+                
+                <VerticalStackLayout Spacing="10" VerticalOptions="Center">
+                    <Label
+                        Text="{extensions:Translate SecurityText}"
+                        FontSize="18"
+                        FontAttributes="Bold" />
+
+                    <Button
+                        Text="{extensions:Translate PinText}"
+                        Command="{Binding OpenPinSetupCommand}"
+                        CornerRadius="8"
+                        BackgroundColor="{StaticResource MyAccentBlue}"
+                        TextColor="White"
+                        HeightRequest="44" />
+                </VerticalStackLayout>
+            </Border>
+
+            <HorizontalStackLayout 
+                Grid.Row="2"
                 HorizontalOptions="Center"
                 Spacing="8">
 
@@ -71,7 +94,7 @@
             </HorizontalStackLayout>
 
             <Border 
-                Grid.Row="2"
+                Grid.Row="3"
                 Padding="10" VerticalOptions="Start">
                 
                 <Border.StrokeShape>
@@ -95,7 +118,7 @@
             </Border>
 
             <Border 
-                Grid.Row="3"
+                Grid.Row="4"
                 Padding="10" VerticalOptions="Start">
                 
                 <Border.StrokeShape>
@@ -134,7 +157,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <VerticalStackLayout Grid.Row="4" Spacing="10">
+            <VerticalStackLayout Grid.Row="5" Spacing="10">
                 <Image Source="logo.svg" HeightRequest="100" HorizontalOptions="Center"/>
                 <Label Text="{Binding VersionText}" HorizontalTextAlignment="Center" Opacity="0.7"/>
 

@@ -23,9 +23,9 @@
                 HorizontalOptions="Center"
                 WidthRequest="100" />
 
-            <components:LoadingComponent IsVisible="{Binding IsLoading}" />
+            <components:LoadingComponent IsVisible="{Binding IsLoading, FallbackValue=False}" />
 
-            <Grid IsVisible="{Binding IsBusy}">
+            <Grid IsVisible="{Binding IsBusy, FallbackValue=False}">
                 <!-- Cuerpo del instrumento -->
                 <components:InstrumentBody />
 

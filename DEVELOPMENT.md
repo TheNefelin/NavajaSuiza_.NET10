@@ -44,8 +44,10 @@
 
 ## Pendientes
 
-- Escáner QR in-app para 2FA (dependencia por autorizar).
-- Enmascarar la contraseña del respaldo (hoy `DisplayPromptAsync` no la oculta).
+- Huella biométrica para el bloqueo 2FA (requiere autorizar una dependencia).
+- Escáner QR: linterna y guía de encuadre.
+- Verificar DEX ≥25 % del AAB en Play (App bundle explorer).
+- Probar el bloqueo por PIN en el A11.
 
 ## Problemas conocidos
 
@@ -55,4 +57,14 @@
 
 ## Deuda técnica
 
-- ...
+- El spinner de arranque de cámara es heurístico (no hay evento de "cámara lista").
+
+## Lecciones (errores recurrentes)
+
+- **Rutas**: el proyecto está en `D:\Repo\.NET\NavajaSuiza_.NET10` (con `.NET`). Confirmar con `Test-Path` después de escribir; nunca crear árboles fuera del repo.
+- **Ciclo de vida**: no asumir el orden `OnNavigatedTo`/`OnAppearing`; cargar desde ambos con guard.
+- **BindingContext**: resolver el ViewModel una sola vez por página.
+- **Bindings**: `IsVisible="{Binding X}"` siempre con `FallbackValue=False`; en `DataTemplate`, `x:DataType` del ítem.
+- **Hilos**: timers de UI con `Dispatcher.StartTimer` de la página, no `PeriodicTimer` en la VM.
+- **Persistencia**: verificar la escritura releyendo; `SecureStorage` se borra al reinstalar.
+- **Verificación**: build + tests no equivalen a "funciona en dispositivo".

@@ -13,7 +13,7 @@
 
         <Label Grid.Row="0"
                Text="{Binding ListError}"
-               IsVisible="{Binding HasListError}"
+               IsVisible="{Binding HasListError, FallbackValue=False}"
                TextColor="{StaticResource MyOn}"
                HorizontalTextAlignment="Center"
                FontSize="13" />
@@ -63,6 +63,7 @@
                                         BorderWidth="0"
                                         WidthRequest="44"
                                         HeightRequest="44"
+                                        SemanticProperties.Description="{extensions:Translate NotesDeleteTitleText}"
                                         Command="{Binding BindingContext.DeleteCommand, Source={x:Reference TotpListPageRoot}}"
                                         CommandParameter="{Binding .}" />
 
@@ -74,6 +75,7 @@
                                         BorderWidth="0"
                                         WidthRequest="44"
                                         HeightRequest="44"
+                                        SemanticProperties.Description="{extensions:Translate CommonEditText}"
                                         Command="{Binding BindingContext.EditCommand, Source={x:Reference TotpListPageRoot}}"
                                         CommandParameter="{Binding .}" />
                                 </VerticalStackLayout>
@@ -86,13 +88,13 @@
 
         <components:LoadingComponent
             Grid.Row="1"
-            IsVisible="{Binding IsLoadingList}"
+            IsVisible="{Binding IsLoadingList, FallbackValue=False}"
             HorizontalOptions="Center"
             VerticalOptions="Center" />
 
         <Label Grid.Row="1"
                Text="{extensions:Translate TotpEmptyText}"
-               IsVisible="{Binding IsEmpty}"
+               IsVisible="{Binding IsEmpty, FallbackValue=False}"
                HorizontalTextAlignment="Center"
                VerticalOptions="Center"
                Padding="20,40"
@@ -105,6 +107,47 @@
                 TextColor="White"
                 CornerRadius="12"
                 HeightRequest="48" />
+
+        <Grid x:Name="LockOverlay"
+              Grid.RowSpan="3"
+              IsVisible="False"
+              BackgroundColor="{AppThemeBinding Light={StaticResource MyPrimaryLight}, Dark={StaticResource MyPrimaryDark}}">
+
+            <VerticalStackLayout
+                Spacing="12"
+                Padding="24"
+                WidthRequest="260"
+                HorizontalOptions="Center"
+                VerticalOptions="Center">
+
+                <Label
+                    Text="{extensions:Translate AppLockedText}"
+                    FontSize="18"
+                    FontAttributes="Bold"
+                    HorizontalTextAlignment="Center" />
+
+                <Entry
+                    x:Name="PinEntry"
+                    IsPassword="True"
+                    Keyboard="Numeric"
+                    MaxLength="12" />
+
+                <Label
+                    x:Name="LockMessage"
+                    IsVisible="False"
+                    FontSize="12"
+                    TextColor="{StaticResource MyOn}"
+                    HorizontalTextAlignment="Center" />
+
+                <Button
+                    Text="{extensions:Translate UnlockText}"
+                    Clicked="OnUnlockClicked"
+                    BackgroundColor="{StaticResource MyAccentBlue}"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="44" />
+            </VerticalStackLayout>
+        </Grid>
     </Grid>
 
 </ContentPage>

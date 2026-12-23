@@ -97,7 +97,7 @@
                 TextColor="{AppThemeBinding Light={StaticResource MyDangerLight}, Dark={StaticResource MyDangerDark}}"
                 FontSize="12"
                 HorizontalTextAlignment="Center"
-                IsVisible="{Binding IsFlashIntensityUnsupported}"
+                IsVisible="{Binding IsFlashIntensityUnsupported, FallbackValue=False}"
                 Padding="30,0,30,0" />
 
             <Label 

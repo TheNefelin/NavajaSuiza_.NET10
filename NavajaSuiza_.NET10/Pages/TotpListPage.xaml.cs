@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using NavajaSuiza_.NET10.Extensions;
+using NavajaSuiza.Core.Interfaces;
+using NavajaSuiza.Core.Models;
 using NavajaSuiza.Core.ViewModels;
 
 namespace NavajaSuiza_.NET10.Pages;
@@ -6,6 +9,8 @@ namespace NavajaSuiza_.NET10.Pages;
 public partial class TotpListPage : ContentPage
 {
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAppLockService _lockService;
+
     private TotpViewModel? _viewModel;
     private bool _timerRunning;
 
@@ -13,6 +18,7 @@ public partial class TotpListPage : ContentPage
     {
         InitializeComponent();
         _serviceProvider = serviceProvider;
+        _lockService = serviceProvider.GetRequiredService<IAppLockService>();
     }
 
     protected override void OnNavigatedTo(NavigatedToEventArgs args)
@@ -39,13 +45,22 @@ public partial class TotpListPage : ContentPage
         _timerRunning = false;
     }
 
+    private void Start() => _ = StartAsync();
+
     /// <summary>
-    /// Carga la lista y arranca el refresco. Se llama desde OnNavigatedTo y OnAppearing
-    /// porque el orden entre ambos no está garantizado en el primer push.
+    /// Si hay PIN configurado y la sesión no está desbloqueada, no se cargan los códigos:
+    /// se muestra el bloqueo hasta ingresar el PIN.
     /// </summary>
-    private void Start()
+    private async Task StartAsync()
     {
         if (_viewModel is null)
+            return;
+
+        var hasPin = await _lockService.IsPinSetAsync();
+        var locked = hasPin && !_lockService.IsUnlocked;
+
+        LockOverlay.IsVisible = locked;
+        if (locked)
             return;
 
         _ = _viewModel.OnAppearingAsync();
@@ -62,5 +77,33 @@ public partial class TotpListPage : ContentPage
             _viewModel.Refresh();
             return true;
         });
+    }
+
+    private async void OnUnlockClicked(object? sender, EventArgs e)
+    {
+        var local = LocalizationResourceManager.Instance;
+
+        switch (await _lockService.VerifyPinAsync(PinEntry.Text ?? string.Empty))
+        {
+            case PinVerifyResult.Success:
+                PinEntry.Text = string.Empty;
+                LockMessage.IsVisible = false;
+                LockOverlay.IsVisible = false;
+                Start();
+                break;
+
+            case PinVerifyResult.LockedOut:
+                var remaining = await _lockService.GetRemainingLockoutAsync();
+                LockMessage.Text = string.Format(
+                    local["LockedOutText"]?.ToString() ?? string.Empty,
+                    $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}");
+                LockMessage.IsVisible = true;
+                break;
+
+            default:
+                LockMessage.Text = local["PinWrongText"]?.ToString();
+                LockMessage.IsVisible = true;
+                break;
+        }
     }
 }

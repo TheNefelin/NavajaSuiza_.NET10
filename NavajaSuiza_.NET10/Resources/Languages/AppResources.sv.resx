@@ -426,6 +426,42 @@
   <data name="TotpNot2faText" xml:space="preserve">
     <value>Den här koden är inte ett 2FA-konto.</value>
   </data>
+  <data name="TotpBackupErrorText" xml:space="preserve">
+    <value>Det gick inte att spara säkerhetskopian.</value>
+  </data>
+  <data name="CommonEditText" xml:space="preserve">
+    <value>Redigera</value>
+  </data>
+  <data name="SecurityText" xml:space="preserve">
+    <value>Säkerhet</value>
+  </data>
+  <data name="PinText" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="ConfirmPinText" xml:space="preserve">
+    <value>Upprepa PIN</value>
+  </data>
+  <data name="PinMismatchText" xml:space="preserve">
+    <value>PIN-koden måste vara minst 4 siffror och matcha.</value>
+  </data>
+  <data name="PinRemoveText" xml:space="preserve">
+    <value>Ta bort PIN</value>
+  </data>
+  <data name="PinRemoveConfirmText" xml:space="preserve">
+    <value>Ta bort PIN-låset?</value>
+  </data>
+  <data name="AppLockedText" xml:space="preserve">
+    <value>Ange din PIN</value>
+  </data>
+  <data name="UnlockText" xml:space="preserve">
+    <value>Lås upp</value>
+  </data>
+  <data name="PinWrongText" xml:space="preserve">
+    <value>Fel PIN.</value>
+  </data>
+  <data name="LockedOutText" xml:space="preserve">
+    <value>För många försök. Försök igen om {0}.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Skärmljus</value>
   </data>

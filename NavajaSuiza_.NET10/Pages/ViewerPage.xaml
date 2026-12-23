@@ -11,7 +11,7 @@
 
     <Grid>
 
-        <ContentView x:Name="PdfHost" IsVisible="{Binding IsPdfMode}" />
+        <ContentView x:Name="PdfHost" IsVisible="{Binding IsPdfMode, FallbackValue=False}" />
 
         <Editor
             Text="{Binding TextContent}"
@@ -19,12 +19,12 @@
             IsSpellCheckEnabled="False"
             IsTextPredictionEnabled="False"
             AutoSize="Disabled"
-            IsVisible="{Binding IsTextMode}"
+            IsVisible="{Binding IsTextMode, FallbackValue=False}"
             BackgroundColor="Transparent" />
 
         <!-- Lupa principal cuando aún no hay documento (mismas dimensiones que los botones del menú) -->
         <Button
-            IsVisible="{Binding ShowEmptyOpen}"
+            IsVisible="{Binding ShowEmptyOpen, FallbackValue=False}"
             Text="{extensions:Translate ViewerOpenFileText}"
             ImageSource="icon_search.png"
             ContentLayout="Top, 0"
@@ -40,7 +40,7 @@
 
         <!-- Lupa flotante cuando ya hay documento (a la izquierda: no tapa los controles del visor) -->
         <Button
-            IsVisible="{Binding ShowFloatingOpen}"
+            IsVisible="{Binding ShowFloatingOpen, FallbackValue=False}"
             ImageSource="icon_search.png"
             Command="{Binding PickFileCommand}"
             HorizontalOptions="Start"
@@ -51,14 +51,14 @@
             HeightRequest="44" />
 
         <components:LoadingComponent
-            IsVisible="{Binding IsBusyView}"
+            IsVisible="{Binding IsBusyView, FallbackValue=False}"
             Text="{Binding BusyText}"
             HorizontalOptions="Center"
             VerticalOptions="Center" />
 
         <Label
             Text="{Binding ErrorMessage}"
-            IsVisible="{Binding HasError}"
+            IsVisible="{Binding HasError, FallbackValue=False}"
             TextColor="{StaticResource MyOn}"
             HorizontalOptions="Center"
             VerticalOptions="Center"

@@ -426,6 +426,42 @@
   <data name="TotpNot2faText" xml:space="preserve">
     <value>This code is not a 2FA account.</value>
   </data>
+  <data name="TotpBackupErrorText" xml:space="preserve">
+    <value>Could not save the backup.</value>
+  </data>
+  <data name="CommonEditText" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="SecurityText" xml:space="preserve">
+    <value>Security</value>
+  </data>
+  <data name="PinText" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="ConfirmPinText" xml:space="preserve">
+    <value>Repeat the PIN</value>
+  </data>
+  <data name="PinMismatchText" xml:space="preserve">
+    <value>The PIN must be at least 4 digits and match.</value>
+  </data>
+  <data name="PinRemoveText" xml:space="preserve">
+    <value>Remove PIN</value>
+  </data>
+  <data name="PinRemoveConfirmText" xml:space="preserve">
+    <value>Remove the PIN lock?</value>
+  </data>
+  <data name="AppLockedText" xml:space="preserve">
+    <value>Enter your PIN</value>
+  </data>
+  <data name="UnlockText" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="PinWrongText" xml:space="preserve">
+    <value>Wrong PIN.</value>
+  </data>
+  <data name="LockedOutText" xml:space="preserve">
+    <value>Too many attempts. Try again in {0}.</value>
+  </data>
   <data name="FlashlightScreenLightText" xml:space="preserve">
     <value>Screen Light</value>
   </data>
