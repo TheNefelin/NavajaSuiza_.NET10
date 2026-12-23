@@ -27,6 +27,7 @@
 | 2026-12-22 | Aceptado | Respaldo JSON cifrado (AES-GCM + PBKDF2) reimportable | Se puede restaurar tras formatear y no queda en claro | PDF/XML como respaldo |
 | 2026-12-22 | Aceptado | Refresco de UI con `Dispatcher.StartTimer` de la página | Evita timers de fondo actualizando bindings | `PeriodicTimer` en la VM |
 | 2026-12-23 | Aceptado | Escáner QR con `BarcodeScanning.Native.Maui` (ML Kit) | ZXing no abría la cámara en el A11 | `ZXing.Net.Maui.Controls` (retirado) |
+| 2026-12-23 | Aceptado | Un solo `LoadingComponent` (color y texto opcionales) para todos los estados de carga | Consistencia y menos duplicación | `ActivityIndicator` sueltos por pantalla |
 
 `Estado`: **Aceptado** (vigente), **Propuesto** (aún sin aprobar) o **Pendiente** (por confirmar).
 

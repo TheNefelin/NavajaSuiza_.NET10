@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Name="Root"
              x:Class="NavajaSuiza_.NET10.Pages.Components.LoadingComponent">
 
-    <ActivityIndicator 
-        IsRunning="True"
-        IsVisible="True"
-        Color="{StaticResource MyAccentBlue}"
-        Scale="1" />
+    <VerticalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+
+        <ActivityIndicator
+            x:Name="Indicator"
+            IsRunning="{Binding IsVisible, Source={x:Reference Root}}"
+            IsVisible="True"
+            Scale="1" />
+
+        <Label
+            x:Name="Message"
+            IsVisible="False"
+            FontSize="13"
+            HorizontalTextAlignment="Center" />
+    </VerticalStackLayout>
 
 </ContentView>

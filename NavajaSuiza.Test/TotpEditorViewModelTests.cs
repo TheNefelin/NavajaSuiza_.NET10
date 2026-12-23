@@ -25,7 +25,7 @@ public class TotpEditorViewModelTests
     }
 
     [Fact]
-    public void Initialize_WithParameter_PrefillsFields()
+    public void Initialize_WithParameter_OnlyPrefillsSecret()
     {
         _navigationMock
             .Setup(n => n.TakeNavigationParameter())
@@ -34,9 +34,11 @@ public class TotpEditorViewModelTests
         var sut = CreateSut();
         sut.Initialize();
 
-        Assert.Equal("GitHub", sut.Issuer);
-        Assert.Equal("dev", sut.AccountName);
+        // Servicio y cuenta los escribe el usuario; solo llega el secreto, bloqueado.
+        Assert.Equal(string.Empty, sut.Issuer);
+        Assert.Equal(string.Empty, sut.AccountName);
         Assert.Equal("JBSWY3DPEHPK3PXP", sut.Secret);
+        Assert.True(sut.IsLocked);
     }
 
     [Fact]
@@ -50,6 +52,28 @@ public class TotpEditorViewModelTests
         sut.Initialize();
 
         Assert.True(sut.IsLocked);
+    }
+
+    [Fact]
+    public async Task Save_AfterScan_PreservesAlgorithmFromQr()
+    {
+        _navigationMock
+            .Setup(n => n.TakeNavigationParameter())
+            .Returns(new TotpAccount
+            {
+                Secret = "JBSWY3DPEHPK3PXP",
+                Algorithm = TotpAlgorithm.Sha256,
+                Digits = 8,
+                Period = 60
+            });
+        _repositoryMock.Setup(r => r.AddAsync(It.IsAny<TotpAccount>())).ReturnsAsync(true);
+        var sut = CreateSut();
+        sut.Initialize();
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        _repositoryMock.Verify(r => r.AddAsync(It.Is<TotpAccount>(a =>
+            a.Algorithm == TotpAlgorithm.Sha256 && a.Digits == 8 && a.Period == 60)), Times.Once);
     }
 
     [Fact]

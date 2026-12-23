@@ -15,6 +15,7 @@ public partial class TotpEditorViewModel : BaseViewModel
     private readonly ILanguageService _languageService;
     private readonly ILogger<TotpEditorViewModel> _logger;
     private TotpAccount? _original;
+    private TotpAccount? _source;
 
     [ObservableProperty]
     public partial string Issuer { get; set; } = string.Empty;
@@ -52,30 +53,27 @@ public partial class TotpEditorViewModel : BaseViewModel
 
     public void Initialize()
     {
-        // Desde un QR/otpauth el formulario se prellena y se bloquea; al modificar, se edita.
         var parameter = _navigationService.TakeNavigationParameter();
 
-        TotpAccount account;
         switch (parameter)
         {
             case TotpEditorRequest request:
+                // Edición: se muestran todos los datos y el secreto queda bloqueado.
                 _original = request.Account;
-                account = request.Account;
-                IsLocked = true;   // el secreto ya existe (se escaneó al crearlo)
-                break;
-
-            case TotpAccount direct:
-                account = direct;
+                _source = request.Account;
+                Issuer = request.Account.Issuer;
+                AccountName = request.Account.AccountName;
+                Secret = request.Account.Secret;
                 IsLocked = true;
                 break;
 
-            default:
-                return;
+            case TotpAccount scanned:
+                // Escaneado: solo el secreto (bloqueado); servicio y cuenta los escribe el usuario.
+                _source = scanned;
+                Secret = scanned.Secret;
+                IsLocked = true;
+                break;
         }
-
-        Issuer = account.Issuer;
-        AccountName = account.AccountName;
-        Secret = account.Secret;
     }
 
     partial void OnSecretChanged(string value) => RefreshPreview();
@@ -90,8 +88,9 @@ public partial class TotpEditorViewModel : BaseViewModel
             var account = new TotpAccount
             {
                 Secret = Secret.Trim().ToUpperInvariant(),
-                Digits = 6,
-                Period = 30
+                Algorithm = _source?.Algorithm ?? TotpAlgorithm.Sha1,
+                Digits = _source?.Digits ?? 6,
+                Period = _source?.Period ?? 30
             };
 
             PreviewCode = TotpService.GenerateCode(account, now);
@@ -116,7 +115,10 @@ public partial class TotpEditorViewModel : BaseViewModel
         {
             Issuer = Issuer.Trim(),
             AccountName = AccountName.Trim(),
-            Secret = Secret.Trim().ToUpperInvariant()
+            Secret = Secret.Trim().ToUpperInvariant(),
+            Algorithm = _source?.Algorithm ?? TotpAlgorithm.Sha1,
+            Digits = _source?.Digits ?? 6,
+            Period = _source?.Period ?? 30
         };
 
         byte[] secretBytes;

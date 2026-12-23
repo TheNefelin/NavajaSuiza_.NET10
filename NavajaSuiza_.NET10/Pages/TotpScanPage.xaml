@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
              xmlns:scanner="clr-namespace:BarcodeScanning;assembly=BarcodeScanning.Native.Maui"
+             xmlns:components="clr-namespace:NavajaSuiza_.NET10.Pages.Components"
              x:Class="NavajaSuiza_.NET10.Pages.TotpScanPage"
              Title="{extensions:Translate TotpScanText}">
 
@@ -13,13 +14,9 @@
             OnDetectionFinished="OnDetectionFinished" />
 
         <Grid x:Name="ProcessingOverlay" IsVisible="False" BackgroundColor="#80000000">
-            <ActivityIndicator
-                IsRunning="True"
-                Color="White"
-                HeightRequest="48"
-                WidthRequest="48"
-                HorizontalOptions="Center"
-                VerticalOptions="Center" />
+            <components:LoadingComponent
+                IsVisible="{Binding Source={x:Reference ProcessingOverlay}, Path=IsVisible}"
+                IndicatorColor="White" />
         </Grid>
     </Grid>
 

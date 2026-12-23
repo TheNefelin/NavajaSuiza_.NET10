@@ -41,11 +41,14 @@ public partial class ViewerViewModel : BaseViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusyView))]
+    [NotifyPropertyChangedFor(nameof(BusyText))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyOpen))]
     [NotifyPropertyChangedFor(nameof(ShowFloatingOpen))]
     public partial bool IsConverting { get; set; }
 
     public bool IsBusyView => IsConverting || IsRendering;
+
+    public string BusyText => IsConverting ? _languageService.GetString("PdfReaderConvertingText") : string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmptyOpen))]

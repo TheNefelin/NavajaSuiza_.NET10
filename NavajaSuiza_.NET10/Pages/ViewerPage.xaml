@@ -4,6 +4,7 @@
              xmlns:extensions="clr-namespace:NavajaSuiza_.NET10.Extensions"
              xmlns:syncfusion="clr-namespace:Syncfusion.Maui.PdfViewer;assembly=Syncfusion.Maui.PdfViewer"
              xmlns:viewModels="clr-namespace:NavajaSuiza.Core.ViewModels;assembly=NavajaSuiza.Core"
+             xmlns:components="clr-namespace:NavajaSuiza_.NET10.Pages.Components"
              x:Class="NavajaSuiza_.NET10.Pages.ViewerPage"
              x:DataType="viewModels:ViewerViewModel"
              Title="{extensions:Translate PdfReaderText}">
@@ -49,23 +50,11 @@
             WidthRequest="44"
             HeightRequest="44" />
 
-        <VerticalStackLayout
+        <components:LoadingComponent
             IsVisible="{Binding IsBusyView}"
-            Spacing="12"
+            Text="{Binding BusyText}"
             HorizontalOptions="Center"
-            VerticalOptions="Center">
-            <ActivityIndicator
-                IsRunning="{Binding IsBusyView}"
-                Color="{StaticResource MyAccentBlue}"
-                HeightRequest="48"
-                WidthRequest="48"
-                HorizontalOptions="Center" />
-            <Label
-                Text="{extensions:Translate PdfReaderConvertingText}"
-                IsVisible="{Binding IsConverting}"
-                FontAttributes="Bold"
-                HorizontalOptions="Center" />
-        </VerticalStackLayout>
+            VerticalOptions="Center" />
 
         <Label
             Text="{Binding ErrorMessage}"
