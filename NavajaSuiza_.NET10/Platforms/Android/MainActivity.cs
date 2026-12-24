@@ -46,6 +46,14 @@ public class MainActivity : MauiAppCompatActivity
         TryHandleIntent(intent);
     }
 
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        IPlatformApplication.Current?.Services
+            .GetService<IAppUpdateService>()?
+            .HandleActivityResult(requestCode, (int)resultCode);
+    }
+
     private void TryHandleIntent(Intent? intent)
     {
         if (intent?.Action != Intent.ActionView || intent.Data is not global::Android.Net.Uri uri)

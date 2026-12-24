@@ -156,6 +156,15 @@
   <data name="AboutNoUpdateText" xml:space="preserve">
     <value>No updates available.</value>
   </data>
+  <data name="AboutUpdateReadyTitleText" xml:space="preserve">
+    <value>Update ready</value>
+  </data>
+  <data name="AboutUpdateReadyMessageText" xml:space="preserve">
+    <value>The update has been downloaded. Restart the app to install it?</value>
+  </data>
+  <data name="AboutUpdateRestartText" xml:space="preserve">
+    <value>Restart</value>
+  </data>
   <data name="AboutSaveDiagnosticsText" xml:space="preserve">
     <value>Save to device</value>
   </data>

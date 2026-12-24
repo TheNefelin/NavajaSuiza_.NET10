@@ -9,7 +9,6 @@ public partial class App : Application
     private readonly ILanguageService _languageService;
     private readonly IThemeService _themeService;
     private readonly ILogger<App> _logger;
-    private bool _updateChecked;
 
     public App(
         IServiceProvider serviceProvider, 
@@ -38,22 +37,26 @@ public partial class App : Application
         var lockService = _serviceProvider.GetRequiredService<IAppLockService>();
         window.Stopped += (_, _) => lockService.Lock();
 
+#if ANDROID
+        // Activated equivale a OnResume en Android: se dispara al abrir y cada vez que vuelve a primer plano.
+        // Permite detectar tanto actualizaciones disponibles como descargas pendientes de instalar.
+        window.Activated += (_, _) => CheckForUpdateAsync();
+#endif
+
         return window;
     }
 
     protected override void OnStart()
     {
         _languageService.InitializeLanguage();
-#if ANDROID
-        if (!_updateChecked)
-        {
-            _updateChecked = true;
-            _ = CheckForUpdateAsync();
-        }
-#endif
     }
 
-    private async Task CheckForUpdateAsync()
+    private void CheckForUpdateAsync()
+    {
+        _ = CheckForUpdateCoreAsync();
+    }
+
+    private async Task CheckForUpdateCoreAsync()
     {
         try
         {

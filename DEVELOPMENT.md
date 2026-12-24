@@ -32,13 +32,13 @@ Core: lógica y ViewModels testeables. MAUI: páginas, servicios de plataforma y
 | 2026-12-23 | Aceptado | Exportar/Importar en la lista, con contraseña de respaldo | Heredan el bloqueo |
 | 2026-12-23 | Aceptado | `PinLockView` único (lista y Seguridad): solo factores activos, bloquea cambiarlos | Cierra bypass desde Acerca de |
 | 2026-12-23 | Aceptado | Flag `app_lock_biometric_enabled`; activar exige huella | Evita activación en falso |
-| 2026-12-23 | Aceptado | Updates flexibles `Xamarin.Google.Android.Play.App.Update` 2.1.0.21 | Binding oficial / `Plugin.Maui.AppUpdate` |
+| 2026-12-23 | Aceptado | Updates flexibles `Xamarin.Google.Android.Play.App.Update` 2.1.0.21, listeners con `Activity` y confirmación antes de `CompleteUpdate` | Guía oficial de Google / `Plugin.Maui.AppUpdate` |
 
 ## Estado
 
 - [x] 2FA: TOTP/Base32, `SecureStorage`, hub, lista con cuenta atrás, editor con secreto bloqueado tras QR, respaldo cifrado, cámara e imagen, aviso QR no 2FA.
-- [x] Seguridad: PIN con retraso progresivo, biometría opcional, `PinLockView` compartido, botón "Seguridad", aviso rojo en hub, bloqueo en segundo plano; Exportar/Importar bajo "Agregar cuenta"; manual es/en/sv y README.
-- [x] Play in-app updates: chequeo al arrancar y botón en Acerca de, flujo flexible + `CompleteUpdate` al descargar; Alineados `Collection.Ktx` 1.7.0, `Fragment.Ktx` 1.9.1, `Tracing.Ktx` 2.0.3 para evitar duplicados R8. Suite 510/510; build Android 0 errores.
+- [x] Seguridad: PIN con retraso progresivo, biometría opcional, `PinLockView` compartido, botón "Seguridad", aviso rojo y bloqueo en segundo plano; Exportar/Importar bajo "Agregar cuenta"; manual y README.
+- [x] Play in-app updates: flexible + `CompleteUpdate` con confirmación; chequeo en `Window.Activated` (incluye descarga pendiente), resultado logueado y botón en Acerca de; Ktx 1.7.0/1.9.1/2.0.3 alineados (R8). 510/510 tests; build Android 0 errores.
 
 ## Pendientes
 
@@ -49,7 +49,7 @@ Core: lógica y ViewModels testeables. MAUI: páginas, servicios de plataforma y
 
 ## Deuda técnica
 
-- PIN/huella es puerta de UI sobre `SecureStorage`: sin root no hay bypass, pero un dispositivo root desbloqueado podría leer secretos. Mejora opcional: cifrar el repositorio con clave ligada al factor.
+- PIN/huella es puerta de UI sobre `SecureStorage`: con root desbloqueado podrían leerse secretos. Mejora opcional: cifrar el repositorio con clave ligada al factor.
 
 ## Lecciones (errores recurrentes)
 
@@ -60,4 +60,4 @@ Core: lógica y ViewModels testeables. MAUI: páginas, servicios de plataforma y
 - **Switch**: `Toggled` salta también al actualizar el binding; suprime durante inicialización.
 - **Persistencia**: relee tras escribir; `SecureStorage` se borra al reinstalar.
 - **Verificación**: build + tests no equivalen a "funciona en dispositivo".
-- **AndroidX Ktx**: versiones Ktx y no Ktx deben coincidir; si no, R8 falla con clases duplicadas (`FragmentKt`).
+- **AndroidX Ktx**: Ktx y no Ktx deben coincidir; si no, R8 falla por clases duplicadas (`FragmentKt`).

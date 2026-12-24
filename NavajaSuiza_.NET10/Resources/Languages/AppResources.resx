@@ -156,6 +156,15 @@
   <data name="AboutNoUpdateText" xml:space="preserve">
     <value>No hay actualizaciones disponibles.</value>
   </data>
+  <data name="AboutUpdateReadyTitleText" xml:space="preserve">
+    <value>Actualización lista</value>
+  </data>
+  <data name="AboutUpdateReadyMessageText" xml:space="preserve">
+    <value>La actualización se ha descargado. ¿Reiniciar la app para instalarla?</value>
+  </data>
+  <data name="AboutUpdateRestartText" xml:space="preserve">
+    <value>Reiniciar</value>
+  </data>
   <data name="AboutSaveDiagnosticsText" xml:space="preserve">
     <value>Guardar en el dispositivo</value>
   </data>

@@ -4,17 +4,17 @@
 
 ## Tarea activa
 
-Feature de actualizaciones in-app de Google Play (flujo flexible), implementada y verificada en código; pendiente prueba en A11 y commit por el usuario.
+Feature de actualizaciones in-app de Google Play (flujo flexible), ajustada a la guía oficial de Google; pendiente commit del usuario y prueba funcional en A11.
 
 ## Último avance comprobado
 
-Seguridad 2FA (PIN + biometría + Seguridad), guía es/en/sv, README y botones Exportar/Importar bajo "Agregar cuenta" ya commiteados (`2757ce3`). Añadido `Xamarin.Google.Android.Play.App.Update` 2.1.0.21 (autorizado): `IAppUpdateService` + `PlayAppUpdateService` (flujo flexible, `CompleteUpdate` al descargar), chequeo silencioso en `App.OnStart` y botón "Buscar actualización" en Acerca de (solo Android, claves es/en/sv). Alineados `Collection.Ktx` 1.7.0, `Fragment.Ktx` 1.9.1 y `Tracing.Ktx` 2.0.3 para evitar duplicados R8.
+Seguridad 2FA (PIN + biometría + Seguridad), guía es/en/sv, README y botones Exportar/Importar ya commiteados (`2757ce3`). Play updates (sin commitear): `Xamarin.Google.Android.Play.App.Update` 2.1.0.21 + Ktx alineados (1.7.0/1.9.1/2.0.3, evita duplicados R8), `IAppUpdateService` + `PlayAppUpdateService` con listeners `AddOnSuccessListener(Activity, …)`/`AddOnFailureListener` en hilo UI, comprobación de `InstallStatus.Downloaded` en `Window.Activated`, confirmación localizada es/en/sv antes de `CompleteUpdate`, registro del resultado en `MainActivity.OnActivityResult`, y botón "Buscar actualización" en Acerca de.
 
 ## Archivos tocados (sin commitear)
 
 - `Directory.Packages.props`, `NavajaSuiza_.NET10.csproj`, `DEVELOPMENT.md`
 - `NavajaSuiza.Core/Interfaces/IAppUpdateService.cs`
-- `NavajaSuiza_.NET10/Platforms/Android/Services/PlayAppUpdateService.cs`
+- `NavajaSuiza_.NET10/Platforms/Android/Services/PlayAppUpdateService.cs`, `Platforms/Android/MainActivity.cs`
 - `NavajaSuiza_.NET10/App.xaml.cs`, `MauiProgram.cs`, `Pages/AboutPage.xaml(.cs)`, `Resources/Languages/AppResources*.resx`
 
 ## Verificación (solo el resultado final)
@@ -28,5 +28,5 @@ Seguridad 2FA (PIN + biometría + Seguridad), guía es/en/sv, README y botones E
 
 ## Siguiente paso
 
-1. Usuario ejecuta el commit propuesto y genera APK/AAB para probar en A11: abrir Acerca de → "Buscar actualización" desde una versión anterior publicada en Play; comprobar que con APK sideload no muestra error.
-2. Si el flujo en A11 pasa, documentar la opción en `USER_GUIDE` es/en/sv.
+1. Usuario ejecuta el commit propuesto y prueba con Internal App Sharing (dos versiones con `versionCode` creciente, mismos `applicationId` y keystore); con APK sideload no aplica.
+2. Validar también PIN, retraso progresivo, huella y factores en A11; tras validar, cerrar la feature.

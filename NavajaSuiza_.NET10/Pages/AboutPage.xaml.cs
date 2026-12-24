@@ -33,7 +33,7 @@ public partial class AboutPage : ContentPage
         _isBusy = true;
         try
         {
-            var started = await _serviceProvider.GetRequiredService<IAppUpdateService>().CheckAndStartAsync();
+            var started = await _serviceProvider.GetRequiredService<IAppUpdateService>().CheckAndStartAsync(userInitiated: true);
             if (!started)
             {
                 var local = LocalizationResourceManager.Instance;
