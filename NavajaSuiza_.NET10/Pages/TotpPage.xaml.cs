@@ -27,7 +27,7 @@ public partial class TotpPage : ContentPage
     {
         var hasPin = await _lockService.IsPinSetAsync();
         var hasBiometric = await _lockService.IsBiometricEnabledAsync()
-            && await _biometricService.IsAvailableAsync();
+            && await _biometricService.IsVaultAvailableAsync();
         SecurityWarningLabel.IsVisible = !hasPin && !hasBiometric;
     }
 }

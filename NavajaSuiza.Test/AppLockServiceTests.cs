@@ -25,7 +25,7 @@ public class AppLockServiceTests
     private readonly FakeSecureStorage _storage = new();
     private DateTimeOffset _now = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
 
-    private AppLockService CreateSut() => new(_storage, () => _now);
+    private AppLockService CreateSut() => new(_storage, () => _now, new FakeKeystoreKeyCipher());
 
     [Fact]
     public async Task Verify_WithoutPin_Fails()
@@ -45,6 +45,31 @@ public class AppLockServiceTests
         Assert.True(await sut.IsPinSetAsync());
         Assert.Equal(PinVerifyResult.Success, await sut.VerifyPinAsync("1234"));
         Assert.True(sut.IsUnlocked);
+    }
+
+    [Fact]
+    public async Task SetPinThenVerify_LoadsDataKey()
+    {
+        var sut = CreateSut();
+        await sut.SetPinAsync("1234");
+
+        Assert.True(await sut.VerifyPinAsync("1234") == PinVerifyResult.Success);
+        Assert.NotNull(sut.DataKey);
+        Assert.Equal(32, sut.DataKey!.Length);
+    }
+
+    [Fact]
+    public async Task Lock_ClearsDataKey()
+    {
+        var sut = CreateSut();
+        await sut.SetPinAsync("1234");
+        await sut.VerifyPinAsync("1234");
+        Assert.NotNull(sut.DataKey);
+
+        sut.Lock();
+
+        Assert.Null(sut.DataKey);
+        Assert.False(sut.IsUnlocked);
     }
 
     [Fact]
@@ -133,8 +158,8 @@ public class AppLockServiceTests
     public async Task RemovePin_KeepsBiometricEnabled()
     {
         var sut = CreateSut();
-        await sut.SetPinAsync("1234");
         await sut.SetBiometricEnabledAsync(true);
+        await sut.SetPinAsync("1234");
 
         await sut.RemovePinAsync();
 

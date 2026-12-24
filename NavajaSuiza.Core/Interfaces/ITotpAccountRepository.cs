@@ -13,4 +13,10 @@ public interface ITotpAccountRepository
     Task<bool> UpdateAsync(TotpAccount original, TotpAccount updated);
 
     Task DeleteAsync(TotpAccount account);
+
+    /// <summary>Cifra el repositorio heredado en texto plano al configurar el primer factor.</summary>
+    Task EncryptIfNeededAsync(byte[]? dataKey);
+
+    /// <summary>Descifra el repositorio al eliminar el último factor de desbloqueo.</summary>
+    Task DecryptIfNeededAsync(byte[]? dataKey);
 }

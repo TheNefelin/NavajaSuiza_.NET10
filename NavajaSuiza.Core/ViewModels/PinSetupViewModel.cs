@@ -13,6 +13,7 @@ public partial class PinSetupViewModel : BaseViewModel
     private readonly IBiometricService _biometricService;
     private readonly INavigationService _navigationService;
     private readonly ILanguageService _languageService;
+    private readonly ITotpAccountRepository _repository;
 
     [ObservableProperty]
     public partial string Pin { get; set; } = string.Empty;
@@ -40,19 +41,21 @@ public partial class PinSetupViewModel : BaseViewModel
         IAppLockService lockService,
         IBiometricService biometricService,
         INavigationService navigationService,
-        ILanguageService languageService)
+        ILanguageService languageService,
+        ITotpAccountRepository repository)
     {
         _lockService = lockService;
         _biometricService = biometricService;
         _navigationService = navigationService;
         _languageService = languageService;
+        _repository = repository;
     }
 
     public async Task InitializeAsync()
     {
         HasPin = await _lockService.IsPinSetAsync();
         IsBiometricEnabled = await _lockService.IsBiometricEnabledAsync();
-        IsBiometricAvailable = await _biometricService.IsAvailableAsync();
+        IsBiometricAvailable = await _biometricService.IsVaultAvailableAsync();
     }
 
     /// <summary>
@@ -67,7 +70,7 @@ public partial class PinSetupViewModel : BaseViewModel
         // Sin factores utilizables no hay nada que proteger: se permite configurarlos.
         var hasPin = await _lockService.IsPinSetAsync();
         var hasUsableBiometric = await _lockService.IsBiometricEnabledAsync()
-            && await _biometricService.IsAvailableAsync();
+            && await _biometricService.IsVaultAvailableAsync();
 
         return !hasPin && !hasUsableBiometric;
     }
@@ -87,7 +90,8 @@ public partial class PinSetupViewModel : BaseViewModel
             return;
         }
 
-        await _lockService.SetPinAsync(Pin);
+        var dataKey = await _lockService.SetPinAsync(Pin);
+        await _repository.EncryptIfNeededAsync(dataKey);
         Pin = string.Empty;
         ConfirmPin = string.Empty;
         HasPin = true;
@@ -109,7 +113,8 @@ public partial class PinSetupViewModel : BaseViewModel
         if (!confirmed)
             return;
 
-        await _lockService.RemovePinAsync();
+        var dataKey = await _lockService.RemovePinAsync();
+        await _repository.DecryptIfNeededAsync(dataKey);
         HasPin = false;
         await _navigationService.PopAsync();
     }
@@ -125,13 +130,13 @@ public partial class PinSetupViewModel : BaseViewModel
 
         if (enable)
         {
-            if (!await _biometricService.IsAvailableAsync())
+            if (!await _biometricService.IsVaultAvailableAsync())
             {
                 IsBiometricEnabled = false;
                 return;
             }
 
-            var authenticated = await _biometricService.AuthenticateAsync(
+            var authenticated = await _biometricService.AuthenticateForVaultAsync(
                 _languageService.GetString("BiometricEnableTitle"),
                 _languageService.GetString("CancelText"));
 
@@ -142,7 +147,12 @@ public partial class PinSetupViewModel : BaseViewModel
             }
         }
 
-        await _lockService.SetBiometricEnabledAsync(enable);
+        var dataKey = await _lockService.SetBiometricEnabledAsync(enable);
+        if (enable)
+            await _repository.EncryptIfNeededAsync(dataKey);
+        else
+            await _repository.DecryptIfNeededAsync(dataKey);
+
         IsBiometricEnabled = enable;
     }
 }

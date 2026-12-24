@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using JsonException = System.Text.Json.JsonException;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
@@ -146,5 +147,79 @@ public class TotpAccountRepositoryTests
         var sut = CreateSut();
 
         await Assert.ThrowsAsync<JsonException>(() => sut.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task Add_WithDataKey_StoresEncryptedPayload()
+    {
+        var lockService = new FakeAppLockService { DataKey = RandomNumberGenerator.GetBytes(32) };
+        var sut = new TotpAccountRepository(_storage, lockService);
+
+        await sut.AddAsync(Account());
+
+        var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
+        Assert.StartsWith(TotpAccountRepository.EncryptedPrefix, raw);
+
+        var stored = Assert.Single(await sut.GetAllAsync());
+        Assert.Equal("GitHub", stored.Issuer);
+    }
+
+    [Fact]
+    public async Task GetAll_WithEncryptedPayload_WithoutDataKey_Throws()
+    {
+        var lockService = new FakeAppLockService { DataKey = RandomNumberGenerator.GetBytes(32) };
+        var sut = new TotpAccountRepository(_storage, lockService);
+        await sut.AddAsync(Account());
+
+        var sutBlocked = CreateSut();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sutBlocked.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task GetAll_WithLegacyPlaintextAndConfiguredPinWithoutSession_Throws()
+    {
+        var sut = CreateSut();
+        await sut.AddAsync(Account());
+
+        // PIN configurado pero sesión bloqueada y repositorio aún en texto plano.
+        var lockService = new FakeAppLockService();
+        var sutBlocked = new TotpAccountRepository(_storage, lockService);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sutBlocked.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task EncryptIfNeeded_EncodesLegacyPlaintext()
+    {
+        var sut = CreateSut();
+        await sut.AddAsync(Account());
+
+        var dataKey = RandomNumberGenerator.GetBytes(32);
+        var sutEncrypted = new TotpAccountRepository(_storage, new FakeAppLockService { DataKey = dataKey });
+        await sutEncrypted.EncryptIfNeededAsync(dataKey);
+
+        var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
+        Assert.StartsWith(TotpAccountRepository.EncryptedPrefix, raw);
+
+        var stored = Assert.Single(await sutEncrypted.GetAllAsync());
+        Assert.Equal("GitHub", stored.Issuer);
+    }
+
+    [Fact]
+    public async Task DecryptIfNeeded_DecodesEncryptedToPlaintext()
+    {
+        var lockService = new FakeAppLockService { DataKey = RandomNumberGenerator.GetBytes(32) };
+        var sut = new TotpAccountRepository(_storage, lockService);
+        await sut.AddAsync(Account());
+
+        var dataKey = lockService.DataKey;
+        Assert.NotNull(dataKey);
+        var sutPlain = new TotpAccountRepository(_storage);
+        await sutPlain.DecryptIfNeededAsync(dataKey);
+
+        var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
+        Assert.DoesNotContain(TotpAccountRepository.EncryptedPrefix, raw ?? string.Empty);
+
+        var stored = Assert.Single(await sutPlain.GetAllAsync());
+        Assert.Equal("GitHub", stored.Issuer);
     }
 }

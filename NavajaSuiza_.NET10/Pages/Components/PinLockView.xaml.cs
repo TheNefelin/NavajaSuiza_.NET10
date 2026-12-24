@@ -70,7 +70,7 @@ public partial class PinLockView : ContentView
         var biometricEnabled = await LockService.IsBiometricEnabledAsync();
         var biometricAvailable = biometricEnabled
             && BiometricService is not null
-            && await BiometricService.IsAvailableAsync();
+            && await BiometricService.IsVaultAvailableAsync();
 
         if (!hasPin && !biometricAvailable)
         {
@@ -149,14 +149,22 @@ public partial class PinLockView : ContentView
             return;
 
         var local = LocalizationResourceManager.Instance;
-        var authenticated = await BiometricService.AuthenticateAsync(
+        var authenticated = await BiometricService.AuthenticateForVaultAsync(
             local["BiometricLockedText"]?.ToString() ?? string.Empty,
             local["CancelText"]?.ToString() ?? string.Empty);
 
         if (!authenticated)
             return;
 
-        LockService.Unlock();
+        // La autenticación puede ser válida y la clave del Keystore no estar disponible
+        // (instalación anterior, clave invalidada por re-registro de huellas).
+        if (!await LockService.UnlockWithBiometricAsync())
+        {
+            ShowMessage(local["BiometricUnavailableText"]?.ToString() ?? string.Empty);
+            return;
+        }
+
+        // UnlockWithBiometricAsync deja la sesión desbloqueada y la clave de datos cargada.
         CompleteUnlock();
     }
 
