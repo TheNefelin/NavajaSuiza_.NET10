@@ -4,10 +4,6 @@ using NavajaSuiza.Core.Models;
 
 namespace NavajaSuiza_.NET10.Pages.Components;
 
-/// <summary>
-/// Bloqueo opaco compartido por la lista de secretos y la página de Seguridad.
-/// Muestra únicamente los factores activos (PIN, biometría o ambos).
-/// </summary>
 public partial class PinLockView : ContentView
 {
     public static readonly BindableProperty LockServiceProperty = BindableProperty.Create(
@@ -65,7 +61,22 @@ public partial class PinLockView : ContentView
             return false;
         }
 
-        var local = LocalizationResourceManager.Instance;
+        // NUEVO: Verificar si hay lockout activo por fallos consecutivos
+        var remainingLockout = await LockService.GetRemainingLockoutAsync();
+        if (remainingLockout > TimeSpan.Zero)
+        {
+            // Hay lockout activo: mostrar bloqueo con tiempo restante
+            IsVisible = true;
+            LockPanel.IsVisible = true;
+            SetupPanel.IsVisible = false;
+
+            LockMessage.Text = LocalizationResourceManager.Instance["LockedOutText"]?.ToString()
+                + $" {(int)remainingLockout.TotalSeconds:00}s";
+            LockMessage.IsVisible = true;
+
+            return true; // Bloqueado: no cargar lista
+        }
+
         var hasPin = await LockService.IsPinSetAsync();
         var biometricEnabled = await LockService.IsBiometricEnabledAsync();
         var biometricAvailable = biometricEnabled
@@ -87,7 +98,9 @@ public partial class PinLockView : ContentView
             // Si la huella estaba activa pero ya no está enrolada, no se ofrece bypass:
             // se envía a Seguridad para que el usuario reconfigure sus factores.
             var misconfigured = biometricEnabled && !biometricAvailable;
-            SetupMessageLabel.Text = local[misconfigured ? "BiometricUnavailableText" : "AppSecurityNeededText"]?.ToString();
+            SetupMessageLabel.Text = misconfigured
+                ? LocalizationResourceManager.Instance["BiometricUnavailableText"]?.ToString()
+                : LocalizationResourceManager.Instance["AppSecurityNeededText"]?.ToString();
             ContinueButton.IsVisible = !misconfigured;
             GoToSecurityButton.IsVisible = misconfigured;
             return true;
@@ -99,7 +112,9 @@ public partial class PinLockView : ContentView
 
         PinEntry.IsVisible = hasPin;
         UnlockButton.IsVisible = hasPin;
-        LockedTitleLabel.Text = local[hasPin ? "AppLockedText" : "BiometricLockedText"]?.ToString();
+        LockedTitleLabel.Text = hasPin
+            ? LocalizationResourceManager.Instance["AppLockedText"]?.ToString()
+            : LocalizationResourceManager.Instance["BiometricLockedText"]?.ToString();
         FingerprintButton.IsVisible = biometricAvailable;
 
         PinEntry.Text = string.Empty;
@@ -164,7 +179,7 @@ public partial class PinLockView : ContentView
             return;
         }
 
-        // UnlockWithBiometricAsync deja la sesión desbloqueada y la clave de datos cargada.
+        // Desbloquear con biometría y cargar la clave de datos.
         CompleteUnlock();
     }
 
