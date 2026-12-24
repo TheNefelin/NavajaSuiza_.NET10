@@ -47,7 +47,7 @@
 
                     <Switch
                         IsToggled="{Binding IsBiometricEnabled, Mode=TwoWay}"
-                        IsEnabled="{Binding ShowBiometricOption, FallbackValue=False}"
+                        IsEnabled="{Binding IsBiometricEnabled}"
                         Toggled="OnBiometricToggled" />
                 </HorizontalStackLayout>
 
