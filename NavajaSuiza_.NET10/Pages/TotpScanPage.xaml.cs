@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using BarcodeScanning;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,9 +11,18 @@ namespace NavajaSuiza_.NET10.Pages;
 
 public partial class TotpScanPage : ContentPage
 {
+    private const int PollDelayMs = 250;
+    private const int RetryDelayMs = 2000;
+    private const int GiveUpDelayMs = 6000;
+
     private readonly INavigationService _navigationService;
     private readonly ILogger<TotpScanPage> _logger;
+    private readonly Stopwatch _startupStopwatch = new();
+
     private bool _isHandling;
+    private bool _appeared;
+    private bool _cameraReady;
+    private int _startupGeneration;
     private string? _lastRejected;
 
     public TotpScanPage(IServiceProvider serviceProvider)
@@ -25,14 +36,28 @@ public partial class TotpScanPage : ContentPage
     {
         base.OnAppearing();
 
-        ProcessingOverlay.IsVisible = true;   // spinner mientras arranca la cámara
+        if (_appeared)
+            return;
+
+        _appeared = true;
+        _cameraReady = false;
+        var generation = ++_startupGeneration;
+
+        ProcessingOverlay.IsVisible = true;
+        TorchButton.IsVisible = false;
+        Camera.PropertyChanged += OnCameraPropertyChanged;
+        _startupStopwatch.Restart();
         _logger.LogInformation("Escaner: iniciando camara");
 
         var status = await Permissions.RequestAsync<Permissions.Camera>();
+        if (!_appeared || generation != _startupGeneration)
+            return;
+
         _logger.LogInformation("Escaner: permiso {Status}", status);
 
         if (status != PermissionStatus.Granted)
         {
+            ProcessingOverlay.IsVisible = false;
             var local = LocalizationResourceManager.Instance;
             await DisplayAlertAsync(
                 string.Empty,
@@ -47,56 +72,161 @@ public partial class TotpScanPage : ContentPage
         Camera.CameraEnabled = true;
         _logger.LogInformation("Escaner: camara activada");
 
-        // No hay evento de "cámara lista": se oculta el spinner tras un margen.
-        Dispatcher.StartTimer(TimeSpan.FromMilliseconds(1200), () =>
-        {
-            ProcessingOverlay.IsVisible = false;
-            _logger.LogInformation("Escaner: camara lista (estimado)");
-            return false;
-        });
+        WatchCameraStartup(generation);
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+
+        _appeared = false;
+        _startupGeneration++;
+        Camera.PropertyChanged -= OnCameraPropertyChanged;
+
+        SetTorch(false);
         Camera.CameraEnabled = false;
+    }
+
+    /// <summary>
+    /// La librería no expone un evento de "cámara lista": se detecta por CurrentZoomFactor
+    /// (publicado al abrirse la cámara) o por la primera detección, con un reintento y un
+    /// margen final para que el spinner nunca quede colgado.
+    /// </summary>
+    private void WatchCameraStartup(int generation)
+    {
+        var waited = 0;
+        var retried = false;
+
+        Dispatcher.StartTimer(TimeSpan.FromMilliseconds(PollDelayMs), () =>
+        {
+            if (!_appeared || generation != _startupGeneration)
+                return false;
+
+            if (_cameraReady || Camera.CurrentZoomFactor > 0)
+            {
+                MarkCameraReady();
+                return false;
+            }
+
+            waited += PollDelayMs;
+
+            if (!retried && waited >= RetryDelayMs)
+            {
+                retried = true;
+                _logger.LogWarning("Escaner: reintentando arranque de camara");
+                Camera.CameraEnabled = false;
+                Camera.CameraEnabled = true;
+            }
+
+            if (waited >= GiveUpDelayMs)
+            {
+                ProcessingOverlay.IsVisible = false;
+                _logger.LogWarning("Escaner: camara no confirmada tras {Ms} ms", waited);
+                return false;
+            }
+
+            return true;
+        });
+    }
+
+    private void OnCameraPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(Camera.CurrentZoomFactor) || Camera.CurrentZoomFactor <= 0)
+            return;
+
+        if (MainThread.IsMainThread)
+            MarkCameraReady();
+        else
+            Dispatcher.Dispatch(MarkCameraReady);
+    }
+
+    private void MarkCameraReady()
+    {
+        if (_cameraReady)
+            return;
+
+        _cameraReady = true;
+        ProcessingOverlay.IsVisible = false;
+        TorchButton.IsVisible = true;
+        _logger.LogInformation("Escaner: camara lista ({Ms} ms)", _startupStopwatch.ElapsedMilliseconds);
+    }
+
+    private void OnTorchClicked(object? sender, EventArgs e)
+    {
+        if (_cameraReady)
+            SetTorch(!Camera.TorchOn);
+    }
+
+    private void SetTorch(bool on)
+    {
+        if (!on && !Camera.TorchOn)
+            return;
+
+        try
+        {
+            Camera.TorchOn = on;
+            TorchButton.BackgroundColor = on
+                ? Color.FromArgb("#CCFF9800")
+                : Color.FromArgb("#80000000");
+            _logger.LogInformation("Escaner: linterna {State}", on ? "encendida" : "apagada");
+        }
+        catch (Exception ex)
+        {
+            Camera.TorchOn = false;
+            TorchButton.BackgroundColor = Color.FromArgb("#80000000");
+            _logger.LogWarning(ex, "Escaner: linterna no disponible");
+        }
     }
 
     private void OnDetectionFinished(object? sender, OnDetectionFinishedEventArg e)
     {
-        if (_isHandling)
-            return;
-
-        var value = e.BarcodeResults?.FirstOrDefault()?.DisplayValue;
-        if (string.IsNullOrEmpty(value))
-            return;
-
-        if (OtpauthUri.TryParse(value, out var account))
+        // La detección llega en el hilo de la cámara: la UI solo se toca en el hilo principal.
+        Dispatcher.Dispatch(() =>
         {
-            _isHandling = true;
+            MarkCameraReady();
 
-            // La detección llega en el hilo de la cámara: la UI solo se toca en el hilo principal.
-            Dispatcher.Dispatch(async () =>
+            if (_isHandling)
+                return;
+
+            var value = e.BarcodeResults?.FirstOrDefault()?.DisplayValue;
+            if (string.IsNullOrEmpty(value))
+                return;
+
+            if (OtpauthUri.TryParse(value, out var account))
             {
+                _isHandling = true;
                 _logger.LogInformation("Escaner: QR de 2FA detectado");
                 ProcessingOverlay.IsVisible = true;
+                SetTorch(false);
                 Camera.CameraEnabled = false;
 
                 // Se espera a que la cámara se detenga antes de desmontar la página.
-                await Task.Delay(200);
-                await _navigationService.PopAsync();   // cierra el escáner
-                await _navigationService.PushAsync("TotpEditorPage", account);
-            });
+                _ = FinishDetectionAsync(account);
 
-            return;
+                return;
+            }
+
+            // Se leyó un código, pero no es de 2FA: se avisa una vez por valor.
+            if (value == _lastRejected)
+                return;
+
+            _lastRejected = value;
+            _ = ShowNotTwoFactorAsync();
+        });
+    }
+
+    private async Task FinishDetectionAsync(NavajaSuiza.Core.Models.TotpAccount account)
+    {
+        try
+        {
+            await Task.Delay(200);
+            await _navigationService.PopAsync();   // cierra el escáner
+            await _navigationService.PushAsync("TotpEditorPage", account);
         }
-
-        // Se leyó un código, pero no es de 2FA: se avisa una vez por valor.
-        if (value == _lastRejected)
-            return;
-
-        _lastRejected = value;
-        Dispatcher.Dispatch(() => ShowNotTwoFactorAsync());
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Escaner: no se pudo abrir el editor tras la deteccion");
+        }
     }
 
     private async void OnPickImageClicked(object? sender, EventArgs e)

@@ -143,10 +143,7 @@ public partial class ViewerViewModel : BaseViewModel
                     break;
 
                 case DocumentType.Pdf:
-                    IsRendering = true;
-                    DocumentStream = File.OpenRead(path);
-                    IsTextMode = false;
-                    HasDocument = true;
+                    ShowPdf(File.OpenRead(path));
                     break;
 
                 case DocumentType.Docx:
@@ -163,10 +160,7 @@ public partial class ViewerViewModel : BaseViewModel
                         if (cached is not null)
                         {
                             _logger.LogInformation("Visor: cache reutilizado ({Ms} ms)", stopwatch.ElapsedMilliseconds);
-                            DocumentStream = cached;
-                            IsTextMode = false;
-                            IsRendering = true;
-                            HasDocument = true;
+                            ShowPdf(cached);
                         }
                         else
                         {
@@ -190,10 +184,7 @@ public partial class ViewerViewModel : BaseViewModel
                                 _cache.Store(cacheKey, buffer.ToArray());
                             }
 
-                            DocumentStream = stream;
-                            IsTextMode = false;
-                            IsRendering = true;
-                            HasDocument = true;
+                            ShowPdf(stream);
                         }
                     }
                     finally
@@ -236,6 +227,18 @@ public partial class ViewerViewModel : BaseViewModel
         _logger.LogWarning("Visor: render fallido");
         IsRendering = false;
         ErrorMessage = _languageService.GetString("PdfReaderOpenErrorText");
+    }
+
+    /// <summary>
+    /// Publica un PDF con el estado de render activado antes que el stream: la lupa flotante
+    /// nunca parpadea y el visor ya tiene suscritos DocumentLoaded/DocumentLoadFailed al cargar.
+    /// </summary>
+    private void ShowPdf(Stream stream)
+    {
+        IsRendering = true;
+        IsTextMode = false;
+        HasDocument = true;
+        DocumentStream = stream;
     }
 
     public void UnloadDocument()

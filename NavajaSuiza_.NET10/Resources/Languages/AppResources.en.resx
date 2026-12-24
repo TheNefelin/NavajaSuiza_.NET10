@@ -438,6 +438,12 @@
   <data name="TotpScanFromImageText" xml:space="preserve">
     <value>Scan from image</value>
   </data>
+  <data name="TotpScanFrameText" xml:space="preserve">
+    <value>Place the QR code inside the frame</value>
+  </data>
+  <data name="TotpScanTorchText" xml:space="preserve">
+    <value>Torch</value>
+  </data>
   <data name="TotpNot2faText" xml:space="preserve">
     <value>This code is not a 2FA account.</value>
   </data>

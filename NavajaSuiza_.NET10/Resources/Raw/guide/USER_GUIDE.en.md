@@ -281,7 +281,7 @@ Generates 6-digit verification codes (TOTP) for services that ask for two-factor
 1. Open **2FA** from the menu.
 2. To add an account:
    - **Add**: type the service, the account and the Base32 secret.
-   - **Scan QR**: point the camera at the code, or use **Scan from image** with a screenshot.
+   - **Scan QR**: place the code inside the frame; the **Torch** button helps in low light, or use **Scan from image** with a screenshot.
 3. In **Show codes** you will see each account's code and its countdown; it renews every 30 seconds. Below the list are **Add account**, **Export** and **Import**.
 4. Use **Edit** to change the service or account and **Delete** to remove it.
 

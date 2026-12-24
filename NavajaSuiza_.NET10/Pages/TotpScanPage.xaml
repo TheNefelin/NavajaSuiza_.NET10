@@ -9,16 +9,59 @@
 
     <Grid RowDefinitions="*,Auto">
 
-        <scanner:CameraView
-            Grid.Row="0"
-            x:Name="Camera"
-            CameraEnabled="False"
-            OnDetectionFinished="OnDetectionFinished" />
+        <Grid Grid.Row="0">
+            <scanner:CameraView
+                x:Name="Camera"
+                CameraEnabled="False"
+                ViewfinderMode="True"
+                TapToFocusEnabled="True"
+                OnDetectionFinished="OnDetectionFinished" />
 
-        <Grid Grid.Row="0" x:Name="ProcessingOverlay" IsVisible="False" BackgroundColor="#80000000">
-            <components:LoadingComponent
-                IsVisible="{Binding Source={x:Reference ProcessingOverlay}, Path=IsVisible}"
-                IndicatorColor="White" />
+            <!-- Guía de encuadre: atenúa el exterior y deja visible el centro -->
+            <Grid InputTransparent="True" RowDefinitions="*,Auto,*" ColumnDefinitions="*,Auto,*">
+                <BoxView Grid.Row="0" Grid.ColumnSpan="3" Color="#66000000" />
+                <BoxView Grid.Row="2" Grid.ColumnSpan="3" Color="#66000000" />
+                <BoxView Grid.Row="1" Grid.Column="0" Color="#66000000" />
+                <BoxView Grid.Row="1" Grid.Column="2" Color="#66000000" />
+                <Border Grid.Row="1" Grid.Column="1"
+                        WidthRequest="250"
+                        HeightRequest="250"
+                        Stroke="White"
+                        StrokeThickness="2"
+                        StrokeShape="RoundRectangle 12"
+                        BackgroundColor="Transparent" />
+                <Label Grid.Row="2" Grid.ColumnSpan="3"
+                       Text="{extensions:Translate TotpScanFrameText}"
+                       TextColor="White"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center"
+                       VerticalOptions="Start"
+                       Margin="0,12,0,0" />
+            </Grid>
+
+            <Grid x:Name="ProcessingOverlay" IsVisible="False" BackgroundColor="#80000000">
+                <components:LoadingComponent
+                    IsVisible="{Binding Source={x:Reference ProcessingOverlay}, Path=IsVisible}"
+                    IndicatorColor="White" />
+            </Grid>
+
+            <Button
+                x:Name="TorchButton"
+                ImageSource="icon_flash.png"
+                Text="{extensions:Translate TotpScanTorchText}"
+                ContentLayout="Top, 2"
+                FontSize="11"
+                TextColor="White"
+                BackgroundColor="#80000000"
+                CornerRadius="8"
+                Padding="6"
+                WidthRequest="76"
+                HeightRequest="76"
+                IsVisible="False"
+                Clicked="OnTorchClicked"
+                HorizontalOptions="End"
+                VerticalOptions="Start"
+                Margin="12" />
         </Grid>
 
         <Button

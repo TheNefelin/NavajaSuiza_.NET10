@@ -289,7 +289,7 @@ Genera códigos de verificación de 6 dígitos (TOTP) para servicios que piden d
 1. Entra a **2FA** desde el menú.
 2. Para agregar una cuenta:
    - **Agregar**: escribe el servicio, la cuenta y el secreto Base32.
-   - **Escanear QR**: apunta la cámara al código, o usa **Escanear desde imagen** con una captura.
+   - **Escanear QR**: coloca el código dentro del marco; el botón **Linterna** ayuda con poca luz, o usa **Escanear desde imagen** con una captura.
 3. En **Ver códigos** verás el código de cada cuenta y su cuenta atrás; se renueva cada 30 segundos. Debajo de la lista están **Agregar cuenta**, **Exportar** e **Importar**.
 4. Usa **Modificar** para cambiar el servicio o la cuenta y **Eliminar** para quitarla.
 

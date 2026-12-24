@@ -249,6 +249,86 @@ public class ViewerViewModelTests
     }
 
     [Fact]
+    public async Task OpenAsync_Office_WhenCached_HidesFloatingButtonUntilRendered()
+    {
+        var path = CreateTempDocx();
+        using var cached = new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 });
+        var sut = CreateSut();
+        _cacheMock.Setup(c => c.TryGet(It.IsAny<string>())).Returns(cached);
+
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsRendering);
+            Assert.False(sut.ShowFloatingOpen);
+
+            sut.MarkDocumentRendered();
+
+            Assert.True(sut.ShowFloatingOpen);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Office_WhenConverted_HidesFloatingButtonUntilRendered()
+    {
+        var path = CreateTempDocx();
+        var sut = CreateSut();
+        _converterMock
+            .Setup(c => c.ConvertToPdfAsync(DocumentType.Docx, path))
+            .ReturnsAsync(new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 }));
+
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.True(sut.HasDocument);
+            Assert.True(sut.IsRendering);
+            Assert.False(sut.ShowFloatingOpen);
+
+            sut.MarkDocumentRendered();
+
+            Assert.True(sut.ShowFloatingOpen);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenAsync_Pdf_WhenRenderCompletesDuringStreamAssignment_KeepsRenderedState()
+    {
+        var path = CreateTempFile(".pdf", "%PDF-1.7");
+        var sut = CreateSut();
+        sut.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ViewerViewModel.DocumentStream))
+                sut.MarkDocumentRendered();
+        };
+
+        try
+        {
+            await sut.OpenAsync(path);
+
+            Assert.False(sut.IsRendering);
+            Assert.True(sut.ShowFloatingOpen);
+        }
+        finally
+        {
+            sut.UnloadDocument();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void PreparingBeforeViewModel_KeepsPreparingState()
     {
         _incoming.BeginPreparing("archivo.pdf");

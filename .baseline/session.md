@@ -4,29 +4,27 @@
 
 ## Tarea activa
 
-Feature de actualizaciones in-app de Google Play (flujo flexible), ajustada a la guía oficial de Google; pendiente commit del usuario y prueba funcional en A11.
+Pulido de escáner QR y visor, y sincronización de memoria con código ya corregido; pendiente commit del usuario.
 
 ## Último avance comprobado
 
-Seguridad 2FA (PIN + biometría + Seguridad), guía es/en/sv, README y botones Exportar/Importar ya commiteados (`2757ce3`). Play updates (sin commitear): `Xamarin.Google.Android.Play.App.Update` 2.1.0.21 + Ktx alineados (1.7.0/1.9.1/2.0.3, evita duplicados R8), `IAppUpdateService` + `PlayAppUpdateService` con listeners `AddOnSuccessListener(Activity, …)`/`AddOnFailureListener` en hilo UI, comprobación de `InstallStatus.Downloaded` en `Window.Activated`, confirmación localizada es/en/sv antes de `CompleteUpdate`, registro del resultado en `MainActivity.OnActivityResult`, y botón "Buscar actualización" en Acerca de.
+`cb32aba` (Play updates) ya commiteado. Sin commitear: `TotpScanPage` con `ViewfinderMode`, marco de encuadre, botón `Linterna` (`Camera.TorchOn`) y arranque confirmado por `CurrentZoomFactor` + reintento a 2 s / margen 6 s; `ViewerViewModel.ShowPdf` activa `IsRendering` antes de asignar `DocumentStream` (evita parpadeo de lupa y spinner colgado) con 3 tests de regresión; claves es/en/sv, guías y README sincronizados; `DEVELOPMENT.md` podado y actualizado (4.469 caracteres; DEX, caché y lupa ya marcados como resueltos).
 
 ## Archivos tocados (sin commitear)
 
-- `Directory.Packages.props`, `NavajaSuiza_.NET10.csproj`, `DEVELOPMENT.md`
-- `NavajaSuiza.Core/Interfaces/IAppUpdateService.cs`
-- `NavajaSuiza_.NET10/Platforms/Android/Services/PlayAppUpdateService.cs`, `Platforms/Android/MainActivity.cs`
-- `NavajaSuiza_.NET10/App.xaml.cs`, `MauiProgram.cs`, `Pages/AboutPage.xaml(.cs)`, `Resources/Languages/AppResources*.resx`
+- `NavajaSuiza.Core/ViewModels/ViewerViewModel.cs`, `NavajaSuiza.Test/ViewerViewModelTests.cs`
+- `NavajaSuiza_.NET10/Pages/TotpScanPage.xaml(.cs)`
+- `NavajaSuiza_.NET10/Resources/Languages/AppResources{,.en,.sv}.resx`
+- `NavajaSuiza_.NET10/Resources/Raw/guide/USER_GUIDE.{es,en,sv}.md`, `README.md`, `DEVELOPMENT.md`
 
-## Verificación (solo el resultado final)
+## Verificación (resultado final)
 
-- `dotnet build NavajaSuiza_.NET10 -c Release -f net10.0-android`: 0 errores.
-- `dotnet run --project NavajaSuiza.Test -c Release`: 510/510 tests, 0 fallos.
-
-## Bloqueos
-
-- Sin bloqueos técnicos. No se ejecutó build Windows (cambio solo Android) ni prueba funcional en A11.
+- `dotnet build NavajaSuiza_.NET10 -c Release -f net10.0-android`: 0 errores, 417 advertencias preexistentes.
+- `dotnet run --project NavajaSuiza.Test -c Release`: 513/513 tests, 0 fallos.
+- DEX AAB firmado: 12,47 MB; 31,66 % ofuscación / 60,86 % optimización / 65,2 % reducción (cumple Play feb 2027).
 
 ## Siguiente paso
 
-1. Usuario ejecuta el commit propuesto y prueba con Internal App Sharing (dos versiones con `versionCode` creciente, mismos `applicationId` y keystore); con APK sideload no aplica.
-2. Validar también PIN, retraso progresivo, huella y factores en A11; tras validar, cerrar la feature.
+1. Usuario ejecuta el commit propuesto.
+2. Validación en A11/S22: escáner (linterna/encuadre/arranque), PIN + retraso, huella, factores y Play updates vía Internal App Sharing.
+3. Luego: deuda de cifrar el repositorio con clave ligada al factor; medir memoria (RSS anónimo + swap y bitmaps) antes de optimizar para el umbral Play de feb 2027.

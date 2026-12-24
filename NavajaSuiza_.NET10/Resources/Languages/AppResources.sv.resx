@@ -438,6 +438,12 @@
   <data name="TotpScanFromImageText" xml:space="preserve">
     <value>Skanna från bild</value>
   </data>
+  <data name="TotpScanFrameText" xml:space="preserve">
+    <value>Placera QR-koden inom ramen</value>
+  </data>
+  <data name="TotpScanTorchText" xml:space="preserve">
+    <value>Ficklampa</value>
+  </data>
   <data name="TotpNot2faText" xml:space="preserve">
     <value>Den här koden är inte ett 2FA-konto.</value>
   </data>

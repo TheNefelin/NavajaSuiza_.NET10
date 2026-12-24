@@ -281,7 +281,7 @@ Genererar 6-siffriga verifieringskoder (TOTP) för tjänster som kräver tvåfak
 1. Öppna **2FA** från menyn.
 2. För att lägga till ett konto:
    - **Lägg till**: skriv tjänsten, kontot och Base32-hemligheten.
-   - **Skanna QR**: rikta kameran mot koden, eller använd **Skanna från bild** med en skärmbild.
+   - **Skanna QR**: placera koden inom ramen; knappen **Ficklampa** hjälper i mörker, eller använd **Skanna från bild** med en skärmbild.
 3. Under **Visa koder** ser du varje kontos kod och nedräkningen; den förnyas var 30:e sekund. Under listan finns **Lägg till konto**, **Exportera** och **Importera**.
 4. Använd **Redigera** för att ändra tjänst eller konto och **Ta bort** för att ta bort det.
 
