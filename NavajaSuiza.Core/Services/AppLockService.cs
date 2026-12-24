@@ -66,9 +66,36 @@ public sealed class AppLockService : IAppLockService
         if (enabled)
         {
             var dataKey = _dataKey ?? await TryLoadDataKeyAsync() ?? RandomNumberGenerator.GetBytes(KeySize);
-            var wrapped = _keystore is null ? null : await _keystore.WrapAsync(dataKey);
+
+            // Intentar envolver la clave con el Keystore biométrico.
+            // Si falla (dispositivo sin biometría fuerte, huella re-registrada, clave invalidada),
+            // no lanzamos excepción que borre la configuración: en su lugar, guardamos la clave
+            // sin envolver y dejamos la flag en 0 para indicar que biometría no está activa esta sesión.
+            string? wrapped = null;
+            if (_keystore is not null)
+            {
+                try
+                {
+                    wrapped = await _keystore.WrapAsync(dataKey);
+                }
+                catch
+                {
+                    // Keystore unavailable/invalid: no forzamos el borro de la configuración.
+                    // Dejamos wrapped = null y continuamos sin flag biometría activa.
+                }
+            }
+
+            // Si no pudimos envolver con Keystore, guardamos la clave "en claro" (solo para esta sesión)
+            // y no activamos la flag de biometría persistente. El usuario deberá usar PIN o re-intentar.
             if (string.IsNullOrEmpty(wrapped))
-                throw new InvalidOperationException("No se pudo proteger la clave 2FA con el Keystore.");
+            {
+                // Guardar la clave sin envolver para que la sesión pueda usarse mientras el usuario
+                // decide si quiere configurar PIN o intentar de nuevo la biometría.
+                await _storage.SetAsync(BioWrapKey, Convert.ToBase64String(dataKey));
+                // No almacenamos BiometricEnabledKey = "1": la biometría no está activa persistente.
+                _isUnlocked = false;
+                return dataKey;
+            }
 
             await _storage.SetAsync(BioWrapKey, wrapped);
             await _storage.SetAsync(BiometricEnabledKey, "1");

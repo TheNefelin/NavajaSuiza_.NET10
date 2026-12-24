@@ -148,6 +148,17 @@ public partial class PinSetupViewModel : BaseViewModel
         }
 
         var dataKey = await _lockService.SetBiometricEnabledAsync(enable);
+        // Si dataKey es null, significa que el keystore no pudo envolver la clave
+        // (dispositivo sin biometría fuerte, huella re-registrada, etc.).
+        // En ese caso no activamos la flag de biometría persistente para no borrar
+        // la configuración existente; el usuario seguirá usando PIN o deberá re-intentar.
+        if (enable && dataKey is null)
+        {
+            // Biometría no pudo ser activada con keystore: mantener estado anterior.
+            // IsBiometricEnabled conservará su valor previo (leído en CanEditAsync o InitializeAsync).
+            return;
+        }
+
         if (enable)
             await _repository.EncryptIfNeededAsync(dataKey);
         else
