@@ -22,7 +22,8 @@ public sealed class AppLockService : IAppLockService
     private const string PinWrapKey = "totp_dek_pin";
     private const string BioWrapKey = "totp_dek_bio";
 
-    private const int Iterations = 100_000;
+    private const int LegacyIterations = 100_000;
+    private const int Iterations = 600_000;
     private const int KeySize = 32;
     private const int SaltSize = 16;
 
@@ -68,9 +69,7 @@ public sealed class AppLockService : IAppLockService
             var dataKey = _dataKey ?? await TryLoadDataKeyAsync() ?? RandomNumberGenerator.GetBytes(KeySize);
 
             // Intentar envolver la clave con el Keystore biométrico.
-            // Si falla (dispositivo sin biometría fuerte, huella re-registrada, clave invalidada),
-            // no lanzamos excepción que borre la configuración: en su lugar, guardamos la clave
-            // sin envolver y dejamos la flag en 0 para indicar que biometría no está activa esta sesión.
+            // Si falla, la biometría no debe activarse ni dejar una clave en texto plano.
             string? wrapped = null;
             if (_keystore is not null)
             {
@@ -80,21 +79,16 @@ public sealed class AppLockService : IAppLockService
                 }
                 catch
                 {
-                    // Keystore unavailable/invalid: no forzamos el borro de la configuración.
-                    // Dejamos wrapped = null y continuamos sin flag biometría activa.
+                    wrapped = null;
                 }
             }
 
-            // Si no pudimos envolver con Keystore, guardamos la clave "en claro" (solo para esta sesión)
-            // y no activamos la flag de biometría persistente. El usuario deberá usar PIN o re-intentar.
             if (string.IsNullOrEmpty(wrapped))
             {
-                // Guardar la clave sin envolver para que la sesión pueda usarse mientras el usuario
-                // decide si quiere configurar PIN o intentar de nuevo la biometría.
-                await _storage.SetAsync(BioWrapKey, Convert.ToBase64String(dataKey));
-                // No almacenamos BiometricEnabledKey = "1": la biometría no está activa persistente.
+                _storage.Remove(BioWrapKey);
+                _storage.Remove(BiometricEnabledKey);
                 _isUnlocked = false;
-                return dataKey;
+                return null;
             }
 
             await _storage.SetAsync(BioWrapKey, wrapped);
@@ -105,15 +99,16 @@ public sealed class AppLockService : IAppLockService
 
         _storage.Remove(BiometricEnabledKey);
         _storage.Remove(BioWrapKey);
+        _isUnlocked = false;
         if (!await IsPinSetAsync())
         {
             // Sin PIN queda ningún factor de desbloqueo: el repositorio debe descifrarse.
-            _isUnlocked = false;
             var dataKey = _dataKey;
             _dataKey = null;
             return dataKey;
         }
 
+        ClearDataKey();
         return null;
     }
 
@@ -176,7 +171,17 @@ public sealed class AppLockService : IAppLockService
             return PinVerifyResult.Failed;
 
         var expected = Convert.FromBase64String(hash);
-        var derived = DeriveKeys(pin, Convert.FromBase64String(salt));
+        var saltBytes = Convert.FromBase64String(salt);
+        var derived = DeriveKeys(pin, saltBytes, Iterations);
+        var usedLegacyDerivation = false;
+
+        if (!CryptographicOperations.FixedTimeEquals(expected, derived.AsSpan(0, KeySize)))
+        {
+            CryptographicOperations.ZeroMemory(derived);
+            derived = DeriveKeys(pin, saltBytes, LegacyIterations);
+            usedLegacyDerivation = CryptographicOperations.FixedTimeEquals(expected, derived.AsSpan(0, KeySize));
+        }
+
         byte[]? dataKey = null;
 
         try
@@ -211,6 +216,28 @@ public sealed class AppLockService : IAppLockService
             {
                 // Envoltura corrupta o clave incorrecta: nunca se desbloquea la sesión.
                 return PinVerifyResult.Failed;
+            }
+
+            if (usedLegacyDerivation)
+            {
+                var current = DeriveKeys(pin, saltBytes, Iterations);
+                try
+                {
+                    var migrationKek = current.AsSpan(KeySize, KeySize).ToArray();
+                    try
+                    {
+                        await _storage.SetAsync(PinWrapKey, AesGcmCrypto.Encrypt(migrationKek, dataKey));
+                    }
+                    finally
+                    {
+                        CryptographicOperations.ZeroMemory(migrationKek);
+                    }
+                    await _storage.SetAsync(HashKey, Convert.ToBase64String(current.AsSpan(0, KeySize)));
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(current);
+                }
             }
         }
         finally
@@ -302,7 +329,10 @@ public sealed class AppLockService : IAppLockService
     /// existente (PBKDF2 es prefijo-estable), los últimos 32 la clave de envoltura.
     /// </summary>
     private static byte[] DeriveKeys(string pin, byte[] salt) =>
-        Rfc2898DeriveBytes.Pbkdf2(pin, salt, Iterations, HashAlgorithmName.SHA256, KeySize * 2);
+        DeriveKeys(pin, salt, Iterations);
+
+    private static byte[] DeriveKeys(string pin, byte[] salt, int iterations) =>
+        Rfc2898DeriveBytes.Pbkdf2(pin, salt, iterations, HashAlgorithmName.SHA256, KeySize * 2);
 
     private void ClearDataKey()
     {

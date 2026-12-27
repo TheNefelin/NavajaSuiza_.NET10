@@ -14,6 +14,7 @@ public partial class TotpListPage : ContentPage
 
     private TotpViewModel? _viewModel;
     private bool _timerRunning;
+    private bool _startInProgress;
     private TaskCompletionSource<string?>? _passwordTcs;
 
     public TotpListPage(IServiceProvider serviceProvider)
@@ -62,26 +63,40 @@ public partial class TotpListPage : ContentPage
     /// </summary>
     private async Task StartAsync()
     {
-        if (_viewModel is null)
+        if (_viewModel is null || _startInProgress)
             return;
 
-        if (await LockView.CheckAsync())
-            return;
-
-        _ = _viewModel.OnAppearingAsync();
-
-        if (_timerRunning)
-            return;
-
-        _timerRunning = true;
-        Dispatcher.StartTimer(TimeSpan.FromSeconds(1), () =>
+        _startInProgress = true;
+        try
         {
-            if (!_timerRunning)
-                return false;
+            if (!_lockService.IsUnlocked)
+            {
+                _viewModel.ClearSensitiveData();
+                LockView.IsVisible = true;
+            }
 
-            _viewModel.Refresh();
-            return true;
-        });
+            if (await LockView.CheckAsync())
+                return;
+
+            await _viewModel.OnAppearingAsync();
+
+            if (_timerRunning)
+                return;
+
+            _timerRunning = true;
+            Dispatcher.StartTimer(TimeSpan.FromSeconds(1), () =>
+            {
+                if (!_timerRunning)
+                    return false;
+
+                _viewModel.Refresh();
+                return true;
+            });
+        }
+        finally
+        {
+            _startInProgress = false;
+        }
     }
 
     /// <summary>Las acciones de la barra quedan tapadas por el bloqueo: se comprueba antes.</summary>

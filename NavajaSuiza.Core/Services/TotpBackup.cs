@@ -14,12 +14,14 @@ public static class TotpBackup
     private const int NonceSize = 12;
     private const int TagSize = 16;
     private const int KeySize = 32;
-    private const int Iterations = 100_000;
-    private const byte Version = 1;
+    private const int LegacyIterations = 100_000;
+    private const int Iterations = 600_000;
+    private const byte LegacyVersion = 1;
+    private const byte Version = 2;
 
-    private static readonly byte[] Magic = "NSTB"u8.ToArray();   // Navaja Suiza TOTP Backup
+    private static readonly byte[] _magic = "NSTB"u8.ToArray();   // Navaja Suiza TOTP Backup
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
     public static byte[] Encrypt(IReadOnlyList<TotpAccount> accounts, string password)
     {
@@ -27,7 +29,7 @@ public static class TotpBackup
         if (string.IsNullOrEmpty(password))
             throw new ArgumentException("La contraseña no puede estar vacía.", nameof(password));
 
-        var plaintext = JsonSerializer.SerializeToUtf8Bytes(accounts, JsonOptions);
+        var plaintext = JsonSerializer.SerializeToUtf8Bytes(accounts, _jsonOptions);
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var nonce = RandomNumberGenerator.GetBytes(NonceSize);
         var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
@@ -46,7 +48,7 @@ public static class TotpBackup
         }
 
         using var output = new MemoryStream();
-        output.Write(Magic);
+        output.Write(_magic);
         output.WriteByte(Version);
         output.Write(salt);
         output.Write(nonce);
@@ -62,21 +64,23 @@ public static class TotpBackup
         if (string.IsNullOrEmpty(password))
             return false;
 
-        var headerSize = Magic.Length + 1 + SaltSize + NonceSize + TagSize;
+        var headerSize = _magic.Length + 1 + SaltSize + NonceSize + TagSize;
         if (data.Length <= headerSize)
             return false;
 
-        if (!data[..Magic.Length].SequenceEqual(Magic) || data[Magic.Length] != Version)
+        var version = data[_magic.Length];
+        if (!data[.._magic.Length].SequenceEqual(_magic) || version is not (LegacyVersion or Version))
             return false;
 
-        var offset = Magic.Length + 1;
+        var iterations = version == LegacyVersion ? LegacyIterations : Iterations;
+        var offset = _magic.Length + 1;
         var salt = data.Slice(offset, SaltSize).ToArray(); offset += SaltSize;
         var nonce = data.Slice(offset, NonceSize).ToArray(); offset += NonceSize;
         var tag = data.Slice(offset, TagSize).ToArray(); offset += TagSize;
         var ciphertext = data[offset..].ToArray();
 
         var plaintext = new byte[ciphertext.Length];
-        var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
+        var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, KeySize);
 
         try
         {
@@ -94,7 +98,7 @@ public static class TotpBackup
 
         try
         {
-            accounts = JsonSerializer.Deserialize<List<TotpAccount>>(plaintext, JsonOptions) ?? [];
+            accounts = JsonSerializer.Deserialize<List<TotpAccount>>(plaintext, _jsonOptions) ?? [];
             return true;
         }
         catch (JsonException)

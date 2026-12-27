@@ -17,6 +17,7 @@ public partial class TotpViewModel : BaseViewModel
     private readonly ILogger<TotpViewModel> _logger;
 
     private readonly SemaphoreSlim _reloadGate = new(1, 1);
+    private int _reloadGeneration;
 
     public ObservableCollection<TotpAccountItem> Accounts { get; } = [];
 
@@ -52,6 +53,15 @@ public partial class TotpViewModel : BaseViewModel
     public async Task OnAppearingAsync()
     {
         await ReloadAsync();
+    }
+
+    public void ClearSensitiveData()
+    {
+        _reloadGeneration++;
+        Accounts.Clear();
+        HasAccounts = false;
+        ListError = string.Empty;
+        IsLoadingList = false;
     }
 
     public Task AddAsync(string issuer, string accountName, string secret) =>
@@ -153,13 +163,20 @@ public partial class TotpViewModel : BaseViewModel
     {
         // OnAppearing puede repetirse (p. ej. al cerrar cada diálogo): sin serializar,
         // dos Clear/Add intercalados duplican los ítems en la lista.
+        var generation = _reloadGeneration;
         await _reloadGate.WaitAsync();
         try
         {
+            if (generation != _reloadGeneration)
+                return;
+
             IsLoadingList = true;
             ListError = string.Empty;
 
             var accounts = await _repository.GetAllAsync();
+            if (generation != _reloadGeneration)
+                return;
+
             _logger.LogInformation("2FA: {Count} cuentas cargadas", accounts.Count);
 
             Accounts.Clear();

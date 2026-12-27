@@ -126,6 +126,20 @@ public class TotpViewModelTests
     }
 
     [Fact]
+    public async Task ClearSensitiveData_RemovesVisibleCodesAndAccounts()
+    {
+        _repository.Accounts.Add(Account());
+        var sut = CreateSut();
+        await sut.OnAppearingAsync();
+
+        sut.ClearSensitiveData();
+
+        Assert.Empty(sut.Accounts);
+        Assert.False(sut.HasAccounts);
+        Assert.Null(sut.CreateBackup("clave-segura"));
+    }
+
+    [Fact]
     public async Task CreateBackup_WithAccounts_CanBeRestored()
     {
         _repository.Accounts.Add(Account());

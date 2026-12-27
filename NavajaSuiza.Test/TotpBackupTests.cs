@@ -53,6 +53,14 @@ public class TotpBackupTests
     }
 
     [Fact]
+    public void Encrypt_UsesCurrentBackupVersion()
+    {
+        var encrypted = TotpBackup.Encrypt([Account("GitHub")], "clave-segura");
+
+        Assert.Equal((byte)2, encrypted[4]);
+    }
+
+    [Fact]
     public void EncryptThenDecrypt_EmptyList_RestoresEmpty()
     {
         var encrypted = TotpBackup.Encrypt([], "clave-segura");

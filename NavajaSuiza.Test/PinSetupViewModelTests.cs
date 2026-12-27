@@ -45,6 +45,18 @@ public class PinSetupViewModelTests
         new(_lockService, _biometricMock.Object, _navigationMock.Object, _languageMock.Object, new NullTotpRepository());
 
     [Fact]
+    public async Task SaveCommand_AcceptsFourDigitPinWithLeadingZero()
+    {
+        var sut = CreateSut();
+        sut.Pin = "0123";
+        sut.ConfirmPin = "0123";
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(PinVerifyResult.Success, await _lockService.VerifyPinAsync("0123"));
+    }
+
+    [Fact]
     public async Task SaveCommand_WhenSessionLocked_DoesNotReplacePin()
     {
         await _lockService.SetPinAsync("1234");

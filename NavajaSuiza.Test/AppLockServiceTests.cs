@@ -25,7 +25,15 @@ public class AppLockServiceTests
     private readonly FakeSecureStorage _storage = new();
     private DateTimeOffset _now = new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
 
-    private AppLockService CreateSut() => new(_storage, () => _now, new FakeKeystoreKeyCipher());
+    private AppLockService CreateSut(IKeystoreKeyCipher? keystore = null) =>
+        new(_storage, () => _now, keystore ?? new FakeKeystoreKeyCipher());
+
+    private sealed class FailingKeystoreKeyCipher : IKeystoreKeyCipher
+    {
+        public Task<bool> IsAvailableAsync() => Task.FromResult(false);
+        public Task<string?> WrapAsync(byte[] key) => Task.FromResult<string?>(null);
+        public Task<byte[]?> UnwrapAsync(string payload) => Task.FromResult<byte[]?>(null);
+    }
 
     [Fact]
     public async Task Verify_WithoutPin_Fails()
@@ -138,6 +146,19 @@ public class AppLockServiceTests
         Assert.False(await sut.IsPinSetAsync());
         Assert.False(sut.IsUnlocked);
         Assert.Equal(TimeSpan.Zero, await sut.GetRemainingLockoutAsync());
+    }
+
+    [Fact]
+    public async Task EnableBiometric_WhenKeystoreFails_DoesNotStorePlaintextKey()
+    {
+        var sut = CreateSut(new FailingKeystoreKeyCipher());
+
+        var dataKey = await sut.SetBiometricEnabledAsync(true);
+
+        Assert.Null(dataKey);
+        Assert.False(await sut.IsBiometricEnabledAsync());
+        Assert.False(_storage.Values.ContainsKey("totp_dek_bio"));
+        Assert.False(_storage.Values.ContainsKey("app_lock_biometric_enabled"));
     }
 
     [Fact]

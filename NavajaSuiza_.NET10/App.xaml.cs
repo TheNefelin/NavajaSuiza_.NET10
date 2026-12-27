@@ -35,6 +35,7 @@ public partial class App : Application
 
         // Al pasar a segundo plano se bloquea el 2FA: al volver pedirá PIN o huella.
         var lockService = _serviceProvider.GetRequiredService<IAppLockService>();
+        window.Deactivated += (_, _) => lockService.Lock();
         window.Stopped += (_, _) => lockService.Lock();
 
 #if ANDROID
