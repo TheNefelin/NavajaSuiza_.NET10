@@ -299,7 +299,7 @@ Genera códigos de verificación de 6 dígitos (TOTP) para servicios que piden d
 - Con algún factor activo, al entrar a **Ver códigos** o a **Seguridad** aparece la pantalla de bloqueo y muestra **solo** los métodos que activaste: PIN, huella o ambos. No se puede cambiar ni quitar el PIN ni desactivar la biometría sin desbloquear primero.
 - Si no configuraste ningún factor, el menú de 2FA muestra un aviso en rojo y la lista ofrece **Continuar sin seguridad**: tus secretos quedan accesibles sin protección hasta que configures PIN y/o biometría.
 - **Bloqueo progresivo**: tras fallar el PIN varias veces, el acceso se castiga 30 s, luego 5 min, 30 min y finalmente 1 h; el tiempo restante se muestra en pantalla y se conserva aunque cierres la app.
-- Una vez desbloqueado, la sesión dura mientras la app esté abierta. Al pasar la app a segundo plano o cerrarla, vuelve a pedir PIN y/o huella al entrar de nuevo.
+- Al cambiar desde la lista a **Visor** o **Acerca de**, los códigos se ocultan y vuelves al hub; al regresar a Menú, abre **Ver códigos** y se mostrará el aviso o el bloqueo según los factores configurados. Al pasar la app a segundo plano o cerrarla, se vuelve a bloquear.
 
 #### Consejos
 
