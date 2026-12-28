@@ -14,9 +14,6 @@ public interface ITotpAccountRepository
 
     Task DeleteAsync(TotpAccount account);
 
-    /// <summary>Cifra el repositorio heredado en texto plano al configurar el primer factor.</summary>
-    Task EncryptIfNeededAsync(byte[]? dataKey);
-
-    /// <summary>Descifra el repositorio al eliminar el último factor de desbloqueo.</summary>
-    Task DecryptIfNeededAsync(byte[]? dataKey);
+    /// <summary>Migra el formato v2 legado a SecureStorage después de autenticar al usuario.</summary>
+    Task MigrateLegacyEncryptionAsync(byte[]? dataKey);
 }

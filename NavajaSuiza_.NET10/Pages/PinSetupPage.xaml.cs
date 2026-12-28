@@ -10,6 +10,7 @@ public partial class PinSetupPage : ContentPage
     private readonly IAppLockService _lockService;
     private readonly IBiometricService _biometricService;
     private bool _suppressToggle;
+    private bool _refreshingSecurityState;
 
     public PinSetupPage(IServiceProvider serviceProvider)
     {
@@ -29,11 +30,7 @@ public partial class PinSetupPage : ContentPage
         var viewModel = _serviceProvider.GetRequiredService<PinSetupViewModel>();
         BindingContext = viewModel;
 
-        _suppressToggle = true;
-        _ = viewModel.InitializeAsync().ContinueWith(
-            _ => _suppressToggle = false,
-            TaskScheduler.FromCurrentSynchronizationContext());
-
+        RefreshSecurityState();
         _ = LockView.CheckAsync();
     }
 
@@ -41,35 +38,40 @@ public partial class PinSetupPage : ContentPage
     {
         base.OnAppearing();
 
-        // Al volver a entrar a la página, refrescar el estado de biometría
-        // para que el toggle refleje si está activa o no persistida en storage.
-        _suppressToggle = true;
-        if (BindingContext is PinSetupViewModel viewModel)
-        {
-            try
-            {
-                // Lectura sincrónica de SecureStorage (operación rápida, < 100 ms).
-                // Usamos GetAwaiter().GetResult() para evitar hacer OnAppearing async.
-                viewModel.IsBiometricEnabled = _lockService.IsBiometricEnabledAsync().GetAwaiter().GetResult();
-                viewModel.IsBiometricAvailable = _biometricService.IsVaultAvailableAsync().GetAwaiter().GetResult();
-            }
-            catch
-            {
-                // Si falla la lectura (por ejemplo, sin permisos), se mantiene el estado actual.
-            }
-        }
-
+        RefreshSecurityState();
         _ = LockView.CheckAsync();
-
-        // Volver a permitir cambios del toggle después de que el estado se haya cargado.
-        _suppressToggle = false;
     }
 
-    private void OnBiometricToggled(object? sender, ToggledEventArgs e)
+    private void RefreshSecurityState()
+    {
+        if (_refreshingSecurityState || BindingContext is not PinSetupViewModel viewModel)
+            return;
+
+        _ = RefreshSecurityStateAsync(viewModel);
+    }
+
+    private async Task RefreshSecurityStateAsync(PinSetupViewModel viewModel)
+    {
+        _refreshingSecurityState = true;
+        _suppressToggle = true;
+        try
+        {
+            await viewModel.InitializeAsync();
+        }
+        finally
+        {
+            _suppressToggle = false;
+            _refreshingSecurityState = false;
+        }
+    }
+
+    private async void OnBiometricToggled(object? sender, ToggledEventArgs e)
     {
         if (_suppressToggle || BindingContext is not PinSetupViewModel viewModel)
             return;
 
-        _ = viewModel.SetBiometricAsync(e.Value);
+        await viewModel.SetBiometricAsync(e.Value);
+        if (!_lockService.IsUnlocked)
+            await LockView.CheckAsync();
     }
 }

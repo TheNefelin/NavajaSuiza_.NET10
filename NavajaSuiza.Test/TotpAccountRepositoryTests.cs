@@ -35,6 +35,23 @@ public class TotpAccountRepositoryTests
         Secret = secret
     };
 
+    private async Task StoreAsLegacyEncryptedAsync(byte[] key)
+    {
+        var json = await _storage.GetAsync(TotpAccountRepository.StorageKey)
+            ?? throw new InvalidOperationException("No hay JSON para cifrar en la prueba.");
+        var plain = System.Text.Encoding.UTF8.GetBytes(json);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var encrypted = new byte[plain.Length + 16];
+        using var aes = new AesGcm(key, 16);
+        aes.Encrypt(nonce, plain, encrypted.AsSpan(0, plain.Length), encrypted.AsSpan(plain.Length));
+
+        var payload = new byte[nonce.Length + encrypted.Length];
+        Buffer.BlockCopy(nonce, 0, payload, 0, nonce.Length);
+        Buffer.BlockCopy(encrypted, 0, payload, nonce.Length, encrypted.Length);
+        await _storage.SetAsync(TotpAccountRepository.StorageKey,
+            TotpAccountRepository.EncryptedPrefix + Convert.ToBase64String(payload));
+    }
+
     [Fact]
     public async Task GetAll_WhenEmpty_ReturnsEmpty()
     {
@@ -150,7 +167,7 @@ public class TotpAccountRepositoryTests
     }
 
     [Fact]
-    public async Task Add_WithDataKey_StoresEncryptedPayload()
+    public async Task Add_WithAuthenticatedSession_StoresInSecureStorageWithoutFactorEncryption()
     {
         var lockService = new FakeAppLockService { DataKey = RandomNumberGenerator.GetBytes(32) };
         var sut = new TotpAccountRepository(_storage, lockService);
@@ -158,18 +175,20 @@ public class TotpAccountRepositoryTests
         await sut.AddAsync(Account());
 
         var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
-        Assert.StartsWith(TotpAccountRepository.EncryptedPrefix, raw);
+        Assert.NotNull(raw);
+        Assert.False(raw.StartsWith(TotpAccountRepository.EncryptedPrefix, StringComparison.Ordinal));
 
         var stored = Assert.Single(await sut.GetAllAsync());
         Assert.Equal("GitHub", stored.Issuer);
     }
 
     [Fact]
-    public async Task GetAll_WithEncryptedPayload_WithoutDataKey_Throws()
+    public async Task GetAll_WithLegacyEncryptedPayload_WithoutDataKey_Throws()
     {
-        var lockService = new FakeAppLockService { DataKey = RandomNumberGenerator.GetBytes(32) };
-        var sut = new TotpAccountRepository(_storage, lockService);
+        var key = RandomNumberGenerator.GetBytes(32);
+        var sut = CreateSut();
         await sut.AddAsync(Account());
+        await StoreAsLegacyEncryptedAsync(key);
 
         var sutBlocked = CreateSut();
         await Assert.ThrowsAsync<InvalidOperationException>(() => sutBlocked.GetAllAsync());
@@ -188,38 +207,32 @@ public class TotpAccountRepositoryTests
     }
 
     [Fact]
-    public async Task EncryptIfNeeded_EncodesLegacyPlaintext()
+    public async Task GetAll_WithLegacyEncryptedPayload_MigratesToSecureStorage()
     {
-        var sut = CreateSut();
-        await sut.AddAsync(Account());
-
         var dataKey = RandomNumberGenerator.GetBytes(32);
-        var sutEncrypted = new TotpAccountRepository(_storage, new FakeAppLockService { DataKey = dataKey });
-        await sutEncrypted.EncryptIfNeededAsync(dataKey);
+        var lockService = new FakeAppLockService { DataKey = dataKey };
+        var sut = new TotpAccountRepository(_storage, lockService);
+        await sut.AddAsync(Account());
+        await StoreAsLegacyEncryptedAsync(dataKey);
 
-        var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
-        Assert.StartsWith(TotpAccountRepository.EncryptedPrefix, raw);
+        var stored = Assert.Single(await sut.GetAllAsync());
 
-        var stored = Assert.Single(await sutEncrypted.GetAllAsync());
         Assert.Equal("GitHub", stored.Issuer);
+        Assert.Null(lockService.DataKey);
+        var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
+        Assert.DoesNotContain(TotpAccountRepository.EncryptedPrefix, raw ?? string.Empty);
     }
 
     [Fact]
-    public async Task DecryptIfNeeded_DecodesEncryptedToPlaintext()
+    public async Task MigrateLegacyEncryption_WithoutDataKey_DoesNotOverwriteLegacyPayload()
     {
-        var lockService = new FakeAppLockService { DataKey = RandomNumberGenerator.GetBytes(32) };
-        var sut = new TotpAccountRepository(_storage, lockService);
+        var sut = CreateSut();
         await sut.AddAsync(Account());
+        await StoreAsLegacyEncryptedAsync(RandomNumberGenerator.GetBytes(32));
+        var original = await _storage.GetAsync(TotpAccountRepository.StorageKey);
 
-        var dataKey = lockService.DataKey;
-        Assert.NotNull(dataKey);
-        var sutPlain = new TotpAccountRepository(_storage);
-        await sutPlain.DecryptIfNeededAsync(dataKey);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.MigrateLegacyEncryptionAsync(null));
 
-        var raw = await _storage.GetAsync(TotpAccountRepository.StorageKey);
-        Assert.DoesNotContain(TotpAccountRepository.EncryptedPrefix, raw ?? string.Empty);
-
-        var stored = Assert.Single(await sutPlain.GetAllAsync());
-        Assert.Equal("GitHub", stored.Issuer);
+        Assert.Equal(original, await _storage.GetAsync(TotpAccountRepository.StorageKey));
     }
 }

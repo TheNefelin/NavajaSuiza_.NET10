@@ -4,7 +4,7 @@
 
 ## Mapa
 
-TOTP/respaldo/PIN → `Core/Services/`, `Core/Interfaces/`; ViewModels → `Core/ViewModels/`; UI y bloqueo → `NavajaSuiza_.NET10/Pages/`, `PinLockView.xaml`; Biometría/Play/DI → `Services/Implementations/`, `MauiProgram.cs`; Textos/guía → `AppResources*.resx`, `USER_GUIDE.*.md`; Tests → `NavajaSuiza.Test/`.
+TOTP/PIN → `NavajaSuiza.Core/Services/`, `NavajaSuiza.Core/Interfaces/`, `NavajaSuiza.Core/ViewModels/`; UI/bloqueo → `NavajaSuiza_.NET10/Pages/`, `NavajaSuiza_.NET10/Pages/Components/PinLockView.xaml`; biometría/DI → `NavajaSuiza_.NET10/Services/Implementations/`, `NavajaSuiza_.NET10/MauiProgram.cs`; textos/guía → `NavajaSuiza_.NET10/Resources/`; tests → `NavajaSuiza.Test/`.
 
 ## Decisiones técnicas
 
@@ -20,22 +20,19 @@ TOTP/respaldo/PIN → `Core/Services/`, `Core/Interfaces/`; ViewModels → `Core
 | 2026-12-23 | Aceptado | Bloquear lectura/exportación, no alta ni escaneo QR | Amenaza: secretos guardados |
 | 2026-12-23 | Aceptado | Exportar/Importar en la lista, con contraseña propia | Heredan el bloqueo |
 | 2026-12-23 | Aceptado | `PinLockView` único (lista y Seguridad): solo factores activos | Cierra bypass |
-| 2026-12-23 | Aceptado | Flag `app_lock_biometric_enabled`; activar exige huella | Evita activación en falso |
+| 2026-12-23 | Aceptado | Flag `app_lock_biometric_enabled`; se habilita si hay hardware y enrolamiento, el prompt se solicita al desbloquear | Persistencia independiente del cifrado |
 | 2026-12-23 | Aceptado | Updates `Xamarin.Google.Android.Play.App.Update` 2.1.0.21, listeners con `Activity` y confirmación antes de `CompleteUpdate` | Guía oficial / `Plugin.Maui.AppUpdate` |
 | 2026-12-23 | Aceptado | Escáner: `ViewfinderMode`, marco, `TorchOn` y arranque por `CurrentZoomFactor` + reintento 2 s / margen 6 s | Sin evento "cámara lista" |
-| 2026-12-23 | Aceptado | Repositorio 2FA cifrado (AES-GCM-256, "v2." + nonce‖ct‖tag) bajo clave de datos ligada al factor | Cierra bypass con root |
-| 2026-12-23 | Aceptado | Clave del Keystore biométrico (AES-256, autenticación fuerte) para envolver la clave de datos | Biometría débil no sirve |
+| 2026-12-23 | Aceptado | Secretos TOTP en `SecureStorage`; PIN y biometría son solo controles de acceso | Los factores no cifran ni derivan claves de datos |
+| 2026-12-23 | Aceptado | Migrar `v2.` heredado tras recuperar y validar su clave; almacenar JSON en `SecureStorage` antes de borrar envolturas | Compatibilidad sin perder secretos existentes |
 
 ## Estado
 
-- [x] 2FA: TOTP/Base32, `SecureStorage`, hub, lista, editor, respaldo cifrado, cámara/imagen y aviso QR no 2FA.
-- [x] Seguridad: PIN progresivo, biometría fuerte, `PinLockView`, aviso rojo, bloqueo en segundo plano; Exportar/Importar bajo "Agregar cuenta"; manual y README.
-- [x] Play updates: flexible + confirmación, `Window.Activated`, descarga pendiente, log; Ktx 1.7.0/1.9.1/2.0.3 (R8).
-- [x] Escáner QR: linterna, encuadre y arranque heurístico; textos es/en/sv y guía.
-- [x] Visor: caché SHA-256 (25 MB/7 días/LRU; 62 s → 0,3 s en A11) e `IsRendering` antes del stream.
-- [x] DEX AAB cumple Play feb 2027 (12,47 MB; 31,66 %/60,86 %/65,2 % ofuscación/optimización/reducción).
-- [x] Repositorio 2FA cifrado bajo clave ligada al factor (PIN derivado PBKDF2 o Keystore biométrico); migración v1→v2 automática.
-- Verificación: build Android 0 errores; suite 519/519 tests.
+- [x] 2FA: TOTP/Base32, `SecureStorage`, lista/hub/editor, respaldo cifrado, importación/exportación y QR/cámara.
+- [x] Seguridad: PIN con retraso progresivo, prompt biométrico independiente, `PinLockView` y bloqueo al salir de la lista/segundo plano.
+- [x] Play updates flexibles; escáner QR; visor con caché; AAB dentro de los requisitos Play feb 2027 (12,47 MB).
+- [x] Secretos TOTP nuevos en `SecureStorage`; PIN/biometría solo controlan acceso. Migración `v2.` heredada tras autenticar.
+- Verificación actual: suite 529/529; Android arm64 0 errores/7 advertencias.
 
 ## Pendientes
 
@@ -44,7 +41,7 @@ TOTP/respaldo/PIN → `Core/Services/`, `Core/Interfaces/`; ViewModels → `Core
 
 ## Deuda técnica
 
-- Antes: PIN/huella era solo puerta de UI sobre `SecureStorage`; el repositorio 2FA ahora se cifra bajo la clave de sesión (PIN/Keystore).
+- Datos `v2.` de versiones anteriores requieren recuperar la clave heredada con el PIN o Keystore correspondiente antes de migrar; la autenticación no cifra los datos nuevos.
 
 ## Lecciones
 

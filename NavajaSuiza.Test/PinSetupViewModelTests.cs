@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
@@ -26,23 +27,24 @@ public class PinSetupViewModelTests
 
     private readonly FakeSecureStorage _storage = new();
     private readonly AppLockService _lockService;
-    private readonly IKeystoreKeyCipher _keystore = new FakeKeystoreKeyCipher();
+    private readonly FakeKeystoreKeyCipher _keystore = new();
     private readonly Mock<IBiometricService> _biometricMock = new();
     private readonly Mock<INavigationService> _navigationMock = new();
     private readonly Mock<ILanguageService> _languageMock = new();
+    private readonly Mock<ILogger<PinSetupViewModel>> _loggerMock = new();
 
     public PinSetupViewModelTests()
     {
         _lockService = new AppLockService(_storage, null, _keystore);
         _languageMock.Setup(x => x.GetString(It.IsAny<string>())).Returns((string key) => key);
-        _biometricMock.Setup(x => x.IsVaultAvailableAsync()).ReturnsAsync(true);
-        _biometricMock.Setup(x => x.AuthenticateForVaultAsync(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
+        _biometricMock.Setup(x => x.IsBiometricHardwarePresentAsync()).ReturnsAsync(true);
+        _biometricMock.Setup(x => x.IsBiometricAvailableAsync()).ReturnsAsync(true);
         _navigationMock.Setup(x => x.DisplayAlertConfirmAsync(
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
     }
 
     private PinSetupViewModel CreateSut() =>
-        new(_lockService, _biometricMock.Object, _navigationMock.Object, _languageMock.Object, new NullTotpRepository());
+        new(_loggerMock.Object, _lockService, _biometricMock.Object, _navigationMock.Object, _languageMock.Object, new NullTotpRepository());
 
     [Fact]
     public async Task SaveCommand_AcceptsFourDigitPinWithLeadingZero()
@@ -84,7 +86,61 @@ public class PinSetupViewModelTests
     }
 
     [Fact]
-    public async Task SetBiometricAsync_WhenNoFactorsAndAuthSucceeds_EnablesBiometric()
+    public async Task Initialize_WhenBiometricHardwareIsAbsent_HidesAndDisablesToggle()
+    {
+        _biometricMock.Setup(x => x.IsBiometricHardwarePresentAsync()).ReturnsAsync(false);
+        var sut = CreateSut();
+
+        await sut.InitializeAsync();
+
+        Assert.False(sut.ShowBiometricOption);
+        Assert.False(sut.CanToggleBiometric);
+        Assert.False(sut.IsBiometricEnabled);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenHardwareExistsButNothingIsEnrolled_ShowsDisabledToggle()
+    {
+        _biometricMock.Setup(x => x.IsBiometricAvailableAsync()).ReturnsAsync(false);
+        var sut = CreateSut();
+
+        await sut.InitializeAsync();
+
+        Assert.True(sut.HasBiometricHardware);
+        Assert.True(sut.ShowBiometricOption);
+        Assert.False(sut.CanToggleBiometric);
+    }
+
+    [Fact]
+    public async Task Initialize_WhenBiometricIsAvailable_EnablesToggleIndependentlyOfPin()
+    {
+        await _lockService.SetPinAsync("1234");
+        Assert.Equal(PinVerifyResult.Success, await _lockService.VerifyPinAsync("1234"));
+        var sut = CreateSut();
+
+        await sut.InitializeAsync();
+
+        Assert.True(sut.HasPin);
+        Assert.True(sut.ShowBiometricOption);
+        Assert.True(sut.CanToggleBiometric);
+    }
+
+    [Fact]
+    public async Task SetBiometricAsync_WhenPinExistsAndSessionAuthenticated_EnablesBiometricToo()
+    {
+        await _lockService.SetPinAsync("1234");
+        await _lockService.VerifyPinAsync("1234");
+        var sut = CreateSut();
+
+        await sut.SetBiometricAsync(true);
+
+        Assert.True(await _lockService.IsPinSetAsync());
+        Assert.True(await _lockService.IsBiometricEnabledAsync());
+        Assert.Null(_keystore.LastPromptTitle);
+    }
+
+    [Fact]
+    public async Task SetBiometricAsync_WhenNoFactors_PersistsAccessFactorWithoutKeystorePrompt()
     {
         var sut = CreateSut();
 
@@ -92,20 +148,24 @@ public class PinSetupViewModelTests
 
         Assert.True(await _lockService.IsBiometricEnabledAsync());
         Assert.True(sut.IsBiometricEnabled);
-        _biometricMock.Verify(x => x.AuthenticateForVaultAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        Assert.Null(_keystore.LastPromptTitle);
     }
 
     [Fact]
-    public async Task SetBiometricAsync_WhenAuthFails_DoesNotEnable()
+    public async Task SetBiometricAsync_WhenHardwareExists_PersistsBiometricIndependentlyOfPin()
     {
-        _biometricMock.Setup(x => x.AuthenticateForVaultAsync(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(false);
         var sut = CreateSut();
+        await sut.InitializeAsync();
 
+        Assert.True(sut.CanToggleBiometric);
         await sut.SetBiometricAsync(true);
 
-        Assert.False(await _lockService.IsBiometricEnabledAsync());
-        Assert.False(sut.IsBiometricEnabled);
+        Assert.True(await _lockService.IsBiometricEnabledAsync());
+        Assert.True(sut.IsBiometricEnabled);
+        Assert.Null(_keystore.LastPromptTitle);
     }
+
+
 
     [Fact]
     public async Task SetBiometricAsync_WhenSessionLockedByPin_DoesNotAuthenticate()
@@ -117,14 +177,14 @@ public class PinSetupViewModelTests
         await sut.SetBiometricAsync(true);
 
         Assert.False(await _lockService.IsBiometricEnabledAsync());
-        _biometricMock.Verify(x => x.AuthenticateForVaultAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        Assert.Null(_keystore.LastPromptTitle);
     }
 
     [Fact]
     public async Task SetBiometricAsync_CanDisableWhenEnrollmentWasRemoved()
     {
         await _lockService.SetBiometricEnabledAsync(true);
-        _biometricMock.Setup(x => x.IsVaultAvailableAsync()).ReturnsAsync(false);
+        _biometricMock.Setup(x => x.IsBiometricAvailableAsync()).ReturnsAsync(false);
         var sut = CreateSut();
 
         await sut.SetBiometricAsync(false);

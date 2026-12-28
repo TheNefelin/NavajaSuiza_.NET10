@@ -73,6 +73,7 @@ public partial class PinLockView : ContentView
             LockMessage.Text = LocalizationResourceManager.Instance["LockedOutText"]?.ToString()
                 + $" {(int)remainingLockout.TotalSeconds:00}s";
             LockMessage.IsVisible = true;
+            GoToSecurityButton.IsVisible = false;
 
             return true; // Bloqueado: no cargar lista
         }
@@ -81,9 +82,9 @@ public partial class PinLockView : ContentView
         var biometricEnabled = await LockService.IsBiometricEnabledAsync();
         var biometricAvailable = biometricEnabled
             && BiometricService is not null
-            && await BiometricService.IsVaultAvailableAsync();
+            && await BiometricService.IsBiometricAvailableAsync();
 
-        if (!hasPin && !biometricAvailable)
+        if (!hasPin && !biometricEnabled)
         {
             if (!ShowSetupPrompt)
             {
@@ -94,16 +95,16 @@ public partial class PinLockView : ContentView
             IsVisible = true;
             LockPanel.IsVisible = false;
             SetupPanel.IsVisible = true;
-
-            // Si la huella estaba activa pero ya no está enrolada, no se ofrece bypass:
-            // se envía a Seguridad para que el usuario reconfigure sus factores.
-            var misconfigured = biometricEnabled && !biometricAvailable;
-            SetupMessageLabel.Text = misconfigured
-                ? LocalizationResourceManager.Instance["BiometricUnavailableText"]?.ToString()
-                : LocalizationResourceManager.Instance["AppSecurityNeededText"]?.ToString();
-            ContinueButton.IsVisible = !misconfigured;
-            GoToSecurityButton.IsVisible = misconfigured;
+            SetupMessageLabel.Text = LocalizationResourceManager.Instance["AppSecurityNeededText"]?.ToString();
+            ContinueButton.IsVisible = true;
+            GoToSecurityButton.IsVisible = false;
             return true;
+        }
+
+        if (!hasPin && !biometricAvailable && !ShowSetupPrompt)
+        {
+            IsVisible = false;
+            return false;
         }
 
         IsVisible = true;
@@ -115,8 +116,9 @@ public partial class PinLockView : ContentView
         LockedTitleLabel.Text = hasPin
             ? LocalizationResourceManager.Instance["AppLockedText"]?.ToString()
             : LocalizationResourceManager.Instance["BiometricLockedText"]?.ToString();
-        FingerprintButton.IsVisible = biometricAvailable;
+        FingerprintButton.IsVisible = biometricEnabled;
 
+        GoToSecurityButton.IsVisible = !hasPin && biometricEnabled && !biometricAvailable;
         PinEntry.Text = string.Empty;
         LockMessage.IsVisible = false;
         return true;
@@ -164,22 +166,24 @@ public partial class PinLockView : ContentView
             return;
 
         var local = LocalizationResourceManager.Instance;
-        var authenticated = await BiometricService.AuthenticateForVaultAsync(
-            local["BiometricLockedText"]?.ToString() ?? string.Empty,
-            local["CancelText"]?.ToString() ?? string.Empty);
-
-        if (!authenticated)
-            return;
-
-        // La autenticación puede ser válida y la clave del Keystore no estar disponible
-        // (instalación anterior, clave invalidada por re-registro de huellas).
-        if (!await LockService.UnlockWithBiometricAsync())
+        try
         {
-            ShowMessage(local["BiometricUnavailableText"]?.ToString() ?? string.Empty);
+            // La operación de descifrado se autentica con el mismo cipher que usa el Keystore.
+            if (!await LockService.UnlockWithBiometricAsync(
+                local["BiometricLockedText"]?.ToString() ?? string.Empty,
+                local["CancelText"]?.ToString() ?? string.Empty))
+            {
+                ShowMessage(local["BiometricUnavailableText"]?.ToString() ?? string.Empty);
+                if (!await LockService.IsPinSetAsync() && await LockService.IsBiometricEnabledAsync())
+                    GoToSecurityButton.IsVisible = true;
+                return;
+            }
+        }
+        catch (OperationCanceledException)
+        {
             return;
         }
 
-        // Desbloquear con biometría y cargar la clave de datos.
         CompleteUnlock();
     }
 

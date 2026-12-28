@@ -4,11 +4,11 @@
 
 ## Tarea activa
 
-Cifrado del repositorio 2FA ligado al factor de desbloqueo (PIN/Keystore biométrico), y medición de memoria entregada solo como pasos (decisión del usuario). Pendiente commit del usuario.
+Separar PIN/biometría del cifrado 2FA: factores como control de acceso y secretos protegidos por `SecureStorage`. Pendiente validación física en S22 y commit del usuario.
 
 ## Último avance comprobado
 
-Repo 2FA cifrado (AES-GCM-256, prefijo "v2.", migración automática v1→v2): la clave de datos de 32 bytes se envuelve por KEK PBKDF2 (64 bytes derivados, prefijo estable) con el PIN, o por clave no exportable del Keystore (Android Keystore, autenticación fuerte) con la biometría; `IAppLockService` es dueño de la clave de sesión y la borra en `Lock()`.
+Los datos nuevos se guardan como JSON directamente en `SecureStorage`; PIN y biometría solo abren la sesión. El prompt biométrico nuevo no usa `CryptoObject`; se conserva `UnwrapAsync` con `CryptoObject` solo para recuperar datos `v2.` heredados. Migración valida JSON, lo almacena y verifica antes de borrar las envolturas antiguas. Build Android arm64 correcto y suite 529/529.
 
 ## Archivos tocados (sin commitear)
 
@@ -16,16 +16,19 @@ Repo 2FA cifrado (AES-GCM-256, prefijo "v2.", migración automática v1→v2): l
 - `NavajaSuiza.Core/Services/AesGcmCrypto.cs` (nuevo), `AppLockService.cs`, `TotpAccountRepository.cs`
 - `NavajaSuiza.Core/ViewModels/PinSetupViewModel.cs`
 - `NavajaSuiza.Test/AppLockServiceTests.cs`, `TotpAccountRepositoryTests.cs`, `TotpViewModelTests.cs`, `TotpHubViewModelTests.cs`, `PinSetupViewModelTests.cs`, `TestDoubles.cs` (nuevo)
-- `NavajaSuiza_.NET10/MauiProgram.cs`, `Services/Implementations/BiometricService.cs`, `KeystoreKeyCipher.cs` (nuevo), `Pages/Components/PinLockView.xaml.cs`, `Pages/TotpEditorPage.xaml(.cs)`, `Pages/TotpPage.xaml.cs`
+- `NavajaSuiza_.NET10/MauiProgram.cs`, `Services/Implementations/BiometricService.cs`, `KeystoreKeyCipher.cs` (nuevo)
+- `NavajaSuiza_.NET10/Pages/Components/PinLockView.xaml.cs`, `Pages/PinSetupPage.xaml(.cs)`, `Pages/TotpEditorPage.xaml(.cs)`, `Pages/TotpPage.xaml.cs`, `Pages/TotpListPage.xaml.cs`
+- `NavajaSuiza_.NET10/Resources/Raw/guide/USER_GUIDE.{es,en,sv}.md`, `DEVELOPMENT.md`
 
-## Verificación (resultado final)
+## Verificación
 
-- Build Android Release net10.0-android: 0 errores.
-- Suite: 520/520 tests, 0 fallos.
-- `DEVELOPMENT.md`: 4.418 caracteres (presupuesto blando 4.500).
+- Build Android Debug arm64: correcto, 0 errores, 2 advertencias preexistentes.
+- Suite: 530/530 tests, 0 fallos.
+- `git diff --check`: correcto.
+- ADB no está disponible en este entorno; no se probó en teléfono.
 
 ## Siguiente paso
 
-1. Usuario ejecuta el commit propuesto.
-2. Validación en A11/S22: escáner (linterna/encuadre/arranque), PIN, 3 fallos y retraso progresivo, huella, factores en lista/Seguridad y Play updates vía Internal App Sharing con dos AAB de versionCode creciente, mismo applicationId y keystore; ante fallo, log de Acerca de → Diagnóstico → Compartir/Guardar.
+1. Validar en el S22 activación, cancelación, desbloqueo con huella y recuperación a Seguridad si Android no permite el prompt.
+2. Usuario ejecuta el commit.
 3. Medir memoria (RSS anónimo + swap y bitmaps) antes de optimizar: Play Console → Android vitals, Perfetto, `dumpsys meminfo`.

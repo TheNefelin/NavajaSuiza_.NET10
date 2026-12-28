@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -500,6 +500,9 @@
   </data>
   <data name="BiometricUnavailableText" xml:space="preserve">
     <value>La biometría está activada pero no está disponible en este dispositivo. Configura tus factores en Seguridad.</value>
+  </data>
+  <data name="SecurityMigrationErrorText" xml:space="preserve">
+    <value>No se pudo actualizar el almacenamiento seguro. No se cambiaron los factores de acceso ni se eliminaron los datos.</value>
   </data>
   <data name="GoToSecurityText" xml:space="preserve">
     <value>Ir a Seguridad</value>

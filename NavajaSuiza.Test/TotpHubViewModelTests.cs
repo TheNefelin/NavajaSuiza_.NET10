@@ -39,9 +39,7 @@ public class TotpHubViewModelTests
             return Task.CompletedTask;
         }
 
-        public Task EncryptIfNeededAsync(byte[]? dataKey) => Task.CompletedTask;
-
-        public Task DecryptIfNeededAsync(byte[]? dataKey) => Task.CompletedTask;
+        public Task MigrateLegacyEncryptionAsync(byte[]? dataKey) => Task.CompletedTask;
     }
 
     private readonly FakeRepository _repository = new();

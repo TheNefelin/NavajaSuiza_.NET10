@@ -31,16 +31,6 @@
                 TextColor="White"
                 CornerRadius="8"
                 HeightRequest="44" />
-
-            <Button
-                x:Name="GoToSecurityButton"
-                IsVisible="False"
-                Text="{extensions:Translate GoToSecurityText}"
-                Clicked="OnGoToSecurityClicked"
-                BackgroundColor="{StaticResource MyAccentBlue}"
-                TextColor="White"
-                CornerRadius="8"
-                HeightRequest="44" />
         </VerticalStackLayout>
 
         <!-- Bloqueado: solo se muestran los factores activos -->
@@ -91,6 +81,16 @@
                 HeightRequest="80"
                 Padding="12"
                 HorizontalOptions="Center" />
+
+            <Button
+                x:Name="GoToSecurityButton"
+                IsVisible="False"
+                Text="{extensions:Translate GoToSecurityText}"
+                Clicked="OnGoToSecurityClicked"
+                BackgroundColor="{StaticResource MyAccentBlue}"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="44" />
         </VerticalStackLayout>
     </Grid>
 

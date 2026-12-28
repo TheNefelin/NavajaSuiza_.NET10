@@ -1,9 +1,12 @@
-using System.Security.Cryptography;
+using Microsoft.Extensions.Logging;
+using Microsoft.Maui.ApplicationModel;
 using NavajaSuiza.Core.Interfaces;
 #if ANDROID
-using Android.OS;
 using Android.Security;
 using Android.Security.Keystore;
+using AndroidX.Biometric;
+using AndroidX.Core.Content;
+using AndroidX.Fragment.App;
 using Java.Security;
 using Javax.Crypto;
 using Javax.Crypto.Spec;
@@ -11,74 +14,76 @@ using Javax.Crypto.Spec;
 
 namespace NavajaSuiza_.NET10.Services.Implementations;
 
-/// <summary>
-/// Envuelve la clave de datos 2FA con una clave AES-256 no exportable de Android Keystore,
-/// autorizada solo tras autenticación fuerte (Clase 3) o credencial de pantalla (API 30+).
-/// </summary>
+/// <summary>Autentica el acceso biométrico y descifra envolturas de datos de versiones anteriores.</summary>
 public sealed class KeystoreKeyCipher : IKeystoreKeyCipher
 {
 #if ANDROID
     private const string KeyStoreName = "AndroidKeyStore";
     private const string Alias = "navaja_vault_key";
-    private const int ValiditySeconds = 60;
     private const int NonceSize = 12;
     private const int TagBits = 128;
     private const string Transformation =
         KeyProperties.KeyAlgorithmAes + "/" + KeyProperties.BlockModeGcm + "/" + KeyProperties.EncryptionPaddingNone;
 #endif
 
-    public Task<bool> IsAvailableAsync()
+    private readonly ILogger<KeystoreKeyCipher> _logger;
+
+    public KeystoreKeyCipher(ILogger<KeystoreKeyCipher> logger) => _logger = logger;
+
+    public Task<bool> AuthenticateAsync(
+        string promptTitle = "Autenticación biométrica",
+        string cancelText = "Cancelar")
     {
 #if ANDROID
-        return Task.FromResult(true);
+        return AuthenticateAndroidAsync(promptTitle, cancelText);
 #else
         return Task.FromResult(false);
 #endif
     }
 
-    public Task<string?> WrapAsync(byte[] key)
+    public Task<byte[]?> UnwrapAsync(
+        string payload,
+        string promptTitle = "Autenticación biométrica",
+        string cancelText = "Cancelar")
     {
 #if ANDROID
-        try
-        {
-            var cipher = Cipher.GetInstance(Transformation)!;
-            var secretKey = GetOrCreateKey();
-            var nonce = RandomNumberGenerator.GetBytes(NonceSize);
-            cipher.Init(Javax.Crypto.CipherMode.EncryptMode, secretKey, new GCMParameterSpec(TagBits, nonce));
-            var encrypted = cipher.DoFinal(key);
-            var payload = new byte[NonceSize + encrypted.Length];
-            Buffer.BlockCopy(nonce, 0, payload, 0, NonceSize);
-            Buffer.BlockCopy(encrypted, 0, payload, NonceSize, encrypted.Length);
-            return Task.FromResult<string?>(Convert.ToBase64String(payload));
-        }
-        catch (KeyPermanentlyInvalidatedException)
-        {
-            DeleteKey();
-            return Task.FromResult<string?>(null);
-        }
-        catch (Exception)
-        {
-            return Task.FromResult<string?>(null);
-        }
+        return UnwrapAndroidAsync(payload, promptTitle, cancelText);
 #else
-        return Task.FromResult<string?>(null);
+        return Task.FromResult<byte[]?>(null);
 #endif
     }
 
-    public Task<byte[]?> UnwrapAsync(string payload)
-    {
 #if ANDROID
+    private async Task<bool> AuthenticateAndroidAsync(string promptTitle, string cancelText)
+    {
+        try
+        {
+            return await AuthenticateUserAsync(promptTitle, cancelText);
+        }
+        catch (System.OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo autenticar el acceso biométrico.");
+            return false;
+        }
+    }
+
+    private async Task<byte[]?> UnwrapAndroidAsync(string payload, string promptTitle, string cancelText)
+    {
         try
         {
             var raw = Convert.FromBase64String(payload);
             if (raw.Length < NonceSize + TagBits / 8)
-                return Task.FromResult<byte[]?>(null);
+                return null;
 
-            var store = KeyStore.GetInstance(KeyStoreName);
+            var store = KeyStore.GetInstance(KeyStoreName)!;
             store.Load(null);
             var storedKey = store.GetKey(Alias, null);
             if (storedKey is null)
-                return Task.FromResult<byte[]?>(null);
+                return null;
 
             var nonce = new byte[NonceSize];
             var encrypted = new byte[raw.Length - NonceSize];
@@ -87,70 +92,99 @@ public sealed class KeystoreKeyCipher : IKeystoreKeyCipher
 
             var cipher = Cipher.GetInstance(Transformation)!;
             cipher.Init(Javax.Crypto.CipherMode.DecryptMode, storedKey, new GCMParameterSpec(TagBits, nonce));
-            return Task.FromResult<byte[]?>(cipher.DoFinal(encrypted));
+            var authenticatedCipher = await AuthenticateCipherAsync(cipher, promptTitle, cancelText);
+            return authenticatedCipher.DoFinal(encrypted)
+                ?? throw new InvalidOperationException("El Keystore no devolvió datos descifrados.");
         }
-        catch (KeyPermanentlyInvalidatedException)
+        catch (System.OperationCanceledException)
         {
-            DeleteKey();
-            return Task.FromResult<byte[]?>(null);
+            throw;
         }
-        catch (Exception)
+        catch (KeyPermanentlyInvalidatedException ex)
         {
-            return Task.FromResult<byte[]?>(null);
+            _logger.LogWarning(ex, "La clave biométrica heredada del Keystore fue invalidada.");
+            return null;
         }
-#else
-        return Task.FromResult<byte[]?>(null);
-#endif
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo desenvolver la clave de datos con biometría.");
+            return null;
+        }
     }
 
-#if ANDROID
-    private static Java.Security.IKey GetOrCreateKey()
+    private static Task<bool> AuthenticateUserAsync(string promptTitle, string cancelText)
     {
-        var store = KeyStore.GetInstance(KeyStoreName);
-        store.Load(null);
-        var existing = store.GetKey(Alias, null);
-        if (existing is not null)
-            return existing;
+        if (Platform.CurrentActivity is not FragmentActivity activity)
+            throw new InvalidOperationException("No hay una actividad Android disponible para autenticar.");
 
-        var builder = new KeyGenParameterSpec.Builder(Alias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
-            .SetBlockModes(KeyProperties.BlockModeGcm)
-            .SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone)
-            .SetKeySize(256)
-            .SetUserAuthenticationRequired(true)
-            .SetInvalidatedByBiometricEnrollment(true);
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var prompt = new BiometricPrompt(
+            activity,
+            ContextCompat.GetMainExecutor(activity)!,
+            new BooleanPromptCallback(completion));
+        var promptInfo = new BiometricPrompt.PromptInfo.Builder()
+            .SetTitle(promptTitle)
+            .SetAllowedAuthenticators(BiometricManager.Authenticators.BiometricWeak)
+            .SetNegativeButtonText(cancelText)
+            .Build();
 
-        // API 30+: biometría fuerte o credencial de pantalla; antes, cualquier auth del keyguard.
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.R)
-        {
-            var authType = (int)KeyPropertiesAuthType.BiometricStrong | (int)KeyPropertiesAuthType.DeviceCredential;
-            builder.SetUserAuthenticationParameters(ValiditySeconds, authType);
-        }
-        else
-        {
-            builder.SetUserAuthenticationValidityDurationSeconds(ValiditySeconds);
-        }
-
-        var generator = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, KeyStoreName)!;
-        generator.Init(builder.Build());
-        generator.GenerateKey();
-
-        var generated = store.GetKey(Alias, null);
-        if (generated is null)
-            throw new InvalidOperationException("La clave del Keystore no se pudo generar.");
-        return generated;
+        prompt.Authenticate(promptInfo);
+        return completion.Task;
     }
 
-    private static void DeleteKey()
+    private static Task<Cipher> AuthenticateCipherAsync(Cipher cipher, string promptTitle, string cancelText)
     {
-        try
+        if (Platform.CurrentActivity is not FragmentActivity activity)
+            throw new InvalidOperationException("No hay una actividad Android disponible para autenticar.");
+
+        var completion = new TaskCompletionSource<Cipher>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var prompt = new BiometricPrompt(
+            activity,
+            ContextCompat.GetMainExecutor(activity)!,
+            new CipherPromptCallback(completion));
+        var promptInfo = new BiometricPrompt.PromptInfo.Builder()
+            .SetTitle(promptTitle)
+            .SetAllowedAuthenticators(BiometricManager.Authenticators.BiometricStrong)
+            .SetNegativeButtonText(cancelText)
+            .Build();
+
+        prompt.Authenticate(promptInfo, new BiometricPrompt.CryptoObject(cipher));
+        return completion.Task;
+    }
+
+    private sealed class BooleanPromptCallback : BiometricPrompt.AuthenticationCallback
+    {
+        private readonly TaskCompletionSource<bool> _completion;
+
+        public BooleanPromptCallback(TaskCompletionSource<bool> completion) => _completion = completion;
+
+        public override void OnAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) =>
+            _completion.TrySetResult(true);
+
+        public override void OnAuthenticationError(int errorCode, Java.Lang.ICharSequence errString) =>
+            _completion.TrySetCanceled();
+    }
+
+    private sealed class CipherPromptCallback : BiometricPrompt.AuthenticationCallback
+    {
+        private readonly TaskCompletionSource<Cipher> _completion;
+
+        public CipherPromptCallback(TaskCompletionSource<Cipher> completion) => _completion = completion;
+
+        public override void OnAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result)
         {
-            var store = KeyStore.GetInstance(KeyStoreName);
-            store.Load(null);
-            store.DeleteEntry(Alias);
+            var cipher = result.CryptoObject?.Cipher;
+            if (cipher is null)
+                _completion.TrySetException(new InvalidOperationException("La autenticación no devolvió el cipher protegido."));
+            else
+                _completion.TrySetResult(cipher);
         }
-        catch (Exception)
+
+        public override void OnAuthenticationError(int errorCode, Java.Lang.ICharSequence errString) =>
+            _completion.TrySetCanceled();
+
+        public override void OnAuthenticationFailed()
         {
-            // El Keystore puede rechazar el borrado; el siguiente intento lo reportará.
         }
     }
 #endif

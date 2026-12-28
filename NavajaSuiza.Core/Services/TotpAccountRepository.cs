@@ -5,16 +5,15 @@ using NavajaSuiza.Core.Models;
 namespace NavajaSuiza.Core.Services;
 
 /// <summary>
-/// Guarda las cuentas 2FA en almacenamiento seguro (en Android, cifrado con el Keystore).
-/// Con al menos un factor de desbloqueo activo, el JSON se cifra además con AES-GCM-256
-/// bajo una clave de datos ligada al PIN y/o a la biometría: "v2." + base64(nonce||ct||tag).
+/// Guarda las cuentas 2FA en SecureStorage, protegido por la plataforma.
+/// Solo descifra y migra el formato v2 ligado a factores de versiones anteriores.
 /// </summary>
 public sealed class TotpAccountRepository : ITotpAccountRepository
 {
     public const string StorageKey = "totp_accounts";
     public const string EncryptedPrefix = "v2.";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly ISecureStorageService _secureStorage;
     private readonly IAppLockService? _lockService;
@@ -104,39 +103,29 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         }
     }
 
-    public async Task EncryptIfNeededAsync(byte[]? dataKey)
+    public async Task MigrateLegacyEncryptionAsync(byte[]? dataKey)
     {
-        if (dataKey is null)
-            return;
-
-        await _gate.WaitAsync();
-        try
-        {
-            var raw = await _secureStorage.GetAsync(StorageKey);
-            if (string.IsNullOrWhiteSpace(raw) || raw.StartsWith(EncryptedPrefix, StringComparison.Ordinal))
-                return;
-
-            await StoreRawAsync(EncryptedPrefix + AesGcmCrypto.Encrypt(dataKey, raw));
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    public async Task DecryptIfNeededAsync(byte[]? dataKey)
-    {
-        if (dataKey is null)
-            return;
-
         await _gate.WaitAsync();
         try
         {
             var raw = await _secureStorage.GetAsync(StorageKey);
             if (raw is null || !raw.StartsWith(EncryptedPrefix, StringComparison.Ordinal))
+            {
+                if (_lockService is not null)
+                    await _lockService.ClearLegacyDataKeyAsync();
                 return;
+            }
 
-            await StoreRawAsync(AesGcmCrypto.DecryptString(dataKey, raw[EncryptedPrefix.Length..]));
+            if (dataKey is null)
+                throw new InvalidOperationException("Se requiere la clave heredada para migrar el repositorio 2FA.");
+
+            var json = AesGcmCrypto.DecryptString(dataKey, raw[EncryptedPrefix.Length..]);
+            _ = JsonSerializer.Deserialize<List<TotpAccount>>(json, _jsonOptions)
+                ?? throw new JsonException("El repositorio 2FA heredado está vacío o no es válido.");
+
+            await StoreRawAsync(json);
+            if (_lockService is not null)
+                await _lockService.ClearLegacyDataKeyAsync();
         }
         finally
         {
@@ -152,46 +141,39 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         if (string.IsNullOrWhiteSpace(raw))
             return [];
 
-        string json;
+        if (_lockService is not null && !_lockService.IsUnlocked &&
+            (await _lockService.IsPinSetAsync() || await _lockService.IsBiometricEnabledAsync()))
+        {
+            throw new InvalidOperationException("Sesión bloqueada: no se pueden leer los secretos 2FA.");
+        }
+
         if (raw.StartsWith(EncryptedPrefix, StringComparison.Ordinal))
         {
             var key = RequireDataKey();
-            json = AesGcmCrypto.DecryptString(key, raw[EncryptedPrefix.Length..]);
-        }
-        else
-        {
-            // Repositorio heredado en texto plano: si ya existe un factor de
-            // desbloqueo configurado, solo se puede leer con la sesión desbloqueada.
-            if (_lockService is not null && _lockService.DataKey is null &&
-                (await _lockService.IsPinSetAsync() || await _lockService.IsBiometricEnabledAsync()))
-            {
-                throw new InvalidOperationException(
-                    "Sesión bloqueada: no se pueden leer los secretos 2FA.");
-            }
-
-            json = raw;
+            var json = AesGcmCrypto.DecryptString(key, raw[EncryptedPrefix.Length..]);
+            var accounts = JsonSerializer.Deserialize<List<TotpAccount>>(json, _jsonOptions) ?? [];
+            await StoreRawAsync(json);
+            if (_lockService is not null)
+                await _lockService.ClearLegacyDataKeyAsync();
+            return accounts;
         }
 
-        return JsonSerializer.Deserialize<List<TotpAccount>>(json, JsonOptions) ?? [];
+        var plainAccounts = JsonSerializer.Deserialize<List<TotpAccount>>(raw, _jsonOptions) ?? [];
+        if (_lockService is not null)
+            await _lockService.ClearLegacyDataKeyAsync();
+        return plainAccounts;
     }
 
     private async Task WriteAsync(List<TotpAccount> accounts)
     {
-        var json = JsonSerializer.Serialize(accounts, JsonOptions);
-        var payload = _lockService?.DataKey is { } key
-            ? EncryptedPrefix + AesGcmCrypto.Encrypt(key, json)
-            : await EnsurePlaintextAllowedAsync(json);
-
-        await StoreRawAsync(payload);
-    }
-
-    private async Task<string> EnsurePlaintextAllowedAsync(string json)
-    {
-        if (_lockService is not null &&
+        var json = JsonSerializer.Serialize(accounts, _jsonOptions);
+        if (_lockService is not null && !_lockService.IsUnlocked &&
             (await _lockService.IsPinSetAsync() || await _lockService.IsBiometricEnabledAsync()))
+        {
             throw new InvalidOperationException("Sesión bloqueada: no se pueden modificar los secretos 2FA.");
+        }
 
-        return json;
+        await StoreRawAsync(json);
     }
 
     private byte[] RequireDataKey() =>

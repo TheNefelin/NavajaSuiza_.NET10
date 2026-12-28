@@ -291,7 +291,7 @@ Generates 6-digit verification codes (TOTP) for services that ask for two-factor
 - With any factor enabled, opening **Show codes** or **Security** shows the lock screen, displaying **only** the methods you enabled: PIN, fingerprint, or both. You cannot change or remove the PIN, or disable biometrics, without unlocking first.
 - If you have not configured any factor, the 2FA menu shows a red warning and the list offers **Continue without security**: your secrets remain unprotected until you set up a PIN and/or biometrics.
 - **Progressive lockout**: after several failed PIN attempts, access is blocked for 30 s, then 5 min, 30 min and finally 1 h; the remaining time is shown on screen and persists even if you close the app.
-- Once unlocked, the session lasts while the app stays open. When the app goes to the background or is closed, it asks for your PIN and/or fingerprint again.
+- When switching from the list to **Viewer** or **About**, the codes are hidden and you return to the hub. When you return to Menu, open **Show codes** again to see the warning or lock screen for your configured factors. The app also locks when sent to the background or closed.
 
 ### Tips
 

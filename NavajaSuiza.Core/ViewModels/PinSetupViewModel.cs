@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
 
 namespace NavajaSuiza.Core.ViewModels;
@@ -9,6 +10,7 @@ public partial class PinSetupViewModel : BaseViewModel
 {
     private const int MinLength = 4;
 
+    private readonly ILogger<PinSetupViewModel> _logger;
     private readonly IAppLockService _lockService;
     private readonly IBiometricService _biometricService;
     private readonly INavigationService _navigationService;
@@ -28,22 +30,31 @@ public partial class PinSetupViewModel : BaseViewModel
     public partial bool IsBiometricEnabled { get; set; }
 
     [ObservableProperty]
-    public partial bool IsBiometricAvailable { get; set; }
+    [NotifyPropertyChangedFor(nameof(ShowBiometricOption))]
+    [NotifyPropertyChangedFor(nameof(CanToggleBiometric))]
+    public partial bool HasBiometricHardware { get; set; }
 
-    /// <summary>Se muestra si el dispositivo ofrece biometría o si estaba activada.</summary>
-    public bool ShowBiometricOption => IsBiometricAvailable || IsBiometricEnabled;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanToggleBiometric))]
+    private bool _isBiometricAvailable;
 
-    partial void OnIsBiometricAvailableChanged(bool value) => OnPropertyChanged(nameof(ShowBiometricOption));
+    /// <summary>Se muestra si el dispositivo tiene sensor o si la opción estaba activada.</summary>
+    public bool ShowBiometricOption => HasBiometricHardware || IsBiometricEnabled;
 
-    partial void OnIsBiometricEnabledChanged(bool value) => OnPropertyChanged(nameof(ShowBiometricOption));
+    /// <summary>Solo se permite activar si hay hardware y biometría enrolada; si ya está activa, se puede desactivar.</summary>
+    public bool CanToggleBiometric => (HasBiometricHardware && IsBiometricAvailable) || IsBiometricEnabled;
+
+    partial void OnIsBiometricEnabledChanged(bool value) => OnPropertyChanged(nameof(CanToggleBiometric));
 
     public PinSetupViewModel(
+        ILogger<PinSetupViewModel> logger,
         IAppLockService lockService,
         IBiometricService biometricService,
         INavigationService navigationService,
         ILanguageService languageService,
         ITotpAccountRepository repository)
     {
+        _logger = logger;
         _lockService = lockService;
         _biometricService = biometricService;
         _navigationService = navigationService;
@@ -55,7 +66,8 @@ public partial class PinSetupViewModel : BaseViewModel
     {
         HasPin = await _lockService.IsPinSetAsync();
         IsBiometricEnabled = await _lockService.IsBiometricEnabledAsync();
-        IsBiometricAvailable = await _biometricService.IsVaultAvailableAsync();
+        HasBiometricHardware = await _biometricService.IsBiometricHardwarePresentAsync();
+        IsBiometricAvailable = await _biometricService.IsBiometricAvailableAsync();
     }
 
     /// <summary>
@@ -70,7 +82,7 @@ public partial class PinSetupViewModel : BaseViewModel
         // Sin factores utilizables no hay nada que proteger: se permite configurarlos.
         var hasPin = await _lockService.IsPinSetAsync();
         var hasUsableBiometric = await _lockService.IsBiometricEnabledAsync()
-            && await _biometricService.IsVaultAvailableAsync();
+            && await _biometricService.IsBiometricAvailableAsync();
 
         return !hasPin && !hasUsableBiometric;
     }
@@ -90,8 +102,8 @@ public partial class PinSetupViewModel : BaseViewModel
             return;
         }
 
-        var dataKey = await _lockService.SetPinAsync(Pin);
-        await _repository.EncryptIfNeededAsync(dataKey);
+        await _repository.MigrateLegacyEncryptionAsync(_lockService.DataKey);
+        await _lockService.SetPinAsync(Pin);
         Pin = string.Empty;
         ConfirmPin = string.Empty;
         HasPin = true;
@@ -113,13 +125,13 @@ public partial class PinSetupViewModel : BaseViewModel
         if (!confirmed)
             return;
 
-        var dataKey = await _lockService.RemovePinAsync();
-        await _repository.DecryptIfNeededAsync(dataKey);
+        await _repository.MigrateLegacyEncryptionAsync(_lockService.DataKey);
+        await _lockService.RemovePinAsync();
         HasPin = false;
         await _navigationService.PopAsync();
     }
 
-    /// <summary>Activar la biometría exige demostrar primero la huella enrolada.</summary>
+    /// <summary>Activa o desactiva la biometría como control de acceso, no como clave de cifrado.</summary>
     public async Task SetBiometricAsync(bool enable)
     {
         if (!await CanEditAsync())
@@ -128,42 +140,20 @@ public partial class PinSetupViewModel : BaseViewModel
             return;
         }
 
-        if (enable)
+        try
         {
-            if (!await _biometricService.IsVaultAvailableAsync())
-            {
-                IsBiometricEnabled = false;
-                return;
-            }
-
-            var authenticated = await _biometricService.AuthenticateForVaultAsync(
-                _languageService.GetString("BiometricEnableTitle"),
-                _languageService.GetString("CancelText"));
-
-            if (!authenticated)
-            {
-                IsBiometricEnabled = false;
-                return;
-            }
+            await _repository.MigrateLegacyEncryptionAsync(_lockService.DataKey);
+            await _lockService.SetBiometricEnabledAsync(enable);
+            IsBiometricEnabled = enable;
         }
-
-        var dataKey = await _lockService.SetBiometricEnabledAsync(enable);
-        // Si dataKey es null, significa que el keystore no pudo envolver la clave
-        // (dispositivo sin biometría fuerte, huella re-registrada, etc.).
-        // En ese caso no activamos la flag de biometría persistente para no borrar
-        // la configuración existente; el usuario seguirá usando PIN o deberá re-intentar.
-        if (enable && dataKey is null)
+        catch (Exception ex)
         {
-            // Biometría no pudo ser activada con keystore: mantener estado anterior.
-            // IsBiometricEnabled conservará su valor previo (leído en CanEditAsync o InitializeAsync).
-            return;
+            _logger.LogError(ex, "No se pudo migrar la configuración biométrica heredada.");
+            IsBiometricEnabled = await _lockService.IsBiometricEnabledAsync();
+            await _navigationService.DisplayAlertAsync(
+                _languageService.GetString("SecurityText"),
+                _languageService.GetString("SecurityMigrationErrorText"),
+                _languageService.GetString("CommonOkText"));
         }
-
-        if (enable)
-            await _repository.EncryptIfNeededAsync(dataKey);
-        else
-            await _repository.DecryptIfNeededAsync(dataKey);
-
-        IsBiometricEnabled = enable;
     }
 }

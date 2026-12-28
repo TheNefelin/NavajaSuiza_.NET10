@@ -7,10 +7,7 @@ public interface IAppLockService
     /// <summary>La sesión actual está autenticada (PIN, huella o "continuar sin seguridad").</summary>
     bool IsUnlocked { get; }
 
-    /// <summary>
-    /// Clave de datos de 32 bytes para el repositorio 2FA. Solo está en memoria mientras
-    /// la sesión está desbloqueada mediante un factor activo; se borra al bloquear.
-    /// </summary>
+    /// <summary>Clave temporal para migrar datos cifrados por versiones anteriores.</summary>
     byte[]? DataKey { get; }
 
     Task<bool> IsPinSetAsync();
@@ -18,17 +15,17 @@ public interface IAppLockService
     /// <summary>El usuario activó el acceso biométrico en Seguridad.</summary>
     Task<bool> IsBiometricEnabledAsync();
 
-    /// <summary>
-    /// Activa o desactiva el factor biométrico; devuelve la clave de datos vigente para
-    /// migrar el repositorio, o null si no corresponde re-cifrar. Al cambiarlo se cierra la sesión.
-    /// </summary>
-    Task<byte[]?> SetBiometricEnabledAsync(bool enabled);
+    /// <summary>Activa o desactiva la biometría como factor de acceso, sin cifrar datos.</summary>
+    Task SetBiometricEnabledAsync(bool enabled);
 
-    /// <summary>Define el PIN y devuelve la clave de datos envuelta para migrar el repositorio.</summary>
-    Task<byte[]?> SetPinAsync(string pin);
+    /// <summary>Define el PIN como factor de acceso, independiente del cifrado de los datos.</summary>
+    Task SetPinAsync(string pin);
 
-    /// <summary>Quita el PIN y devuelve la clave de datos si queda otro factor o hay que descifrar.</summary>
-    Task<byte[]?> RemovePinAsync();
+    /// <summary>Quita el PIN como factor de acceso.</summary>
+    Task RemovePinAsync();
+
+    /// <summary>Elimina envolturas de claves obsoletas después de migrar el repositorio v2.</summary>
+    Task ClearLegacyDataKeyAsync();
 
     Task<PinVerifyResult> VerifyPinAsync(string pin);
 
@@ -38,8 +35,10 @@ public interface IAppLockService
     /// <summary>Marca la sesión como desbloqueada sin factores ("continuar sin seguridad").</summary>
     void Unlock();
 
-    /// <summary>Desbloquea con biometría y carga la clave de datos; false si el Keystore no la autoriza.</summary>
-    Task<bool> UnlockWithBiometricAsync();
+    /// <summary>Desbloquea con biometría; usa envoltura Keystore solo para migrar datos heredados.</summary>
+    Task<bool> UnlockWithBiometricAsync(
+        string promptTitle = "Autenticación biométrica",
+        string cancelText = "Cancelar");
 
     void Lock();
 }

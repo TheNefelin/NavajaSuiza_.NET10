@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NavajaSuiza_.NET10.Extensions;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.ViewModels;
@@ -11,10 +12,12 @@ public partial class TotpListPage : ContentPage
     private readonly IServiceProvider _serviceProvider;
     private readonly IAppLockService _lockService;
     private readonly IBiometricService _biometricService;
+    private readonly ILogger<TotpListPage> _logger;
 
     private TotpViewModel? _viewModel;
     private bool _timerRunning;
     private bool _startInProgress;
+    private bool _isReturningToHub;
     private TaskCompletionSource<string?>? _passwordTcs;
 
     public TotpListPage(IServiceProvider serviceProvider)
@@ -23,6 +26,7 @@ public partial class TotpListPage : ContentPage
         _serviceProvider = serviceProvider;
         _lockService = serviceProvider.GetRequiredService<IAppLockService>();
         _biometricService = serviceProvider.GetRequiredService<IBiometricService>();
+        _logger = serviceProvider.GetRequiredService<ILogger<TotpListPage>>();
 
         LockView.LockService = _lockService;
         LockView.BiometricService = _biometricService;
@@ -53,6 +57,64 @@ public partial class TotpListPage : ContentPage
     {
         base.OnDisappearing();
         _timerRunning = false;
+        _ = ReturnToHubIfStillTopAsync();
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        if (_isReturningToHub)
+            return true;
+
+        _isReturningToHub = true;
+        _timerRunning = false;
+        _ = ReturnToTotpHubAsync();
+        return true;
+    }
+
+    private async Task ReturnToHubIfStillTopAsync()
+    {
+        await Task.Yield();
+        var selectedContentRoute = Shell.Current?.CurrentItem?.CurrentItem?.CurrentItem?.Route;
+        if (selectedContentRoute == "MenuPage"
+            || _isReturningToHub
+            || Navigation.NavigationStack.LastOrDefault() != this)
+        {
+            return;
+        }
+
+        _isReturningToHub = true;
+        await ReturnToTotpHubAsync();
+    }
+
+    private async Task ReturnToTotpHubAsync()
+    {
+        try
+        {
+            _viewModel?.ClearSensitiveData();
+            _lockService.Lock();
+
+            var navigation = Navigation;
+            var hubIndex = navigation.NavigationStack.ToList().FindLastIndex(page => page is TotpPage);
+            if (hubIndex >= 0)
+            {
+                while (navigation.NavigationStack.Count - 1 > hubIndex)
+                    await navigation.PopAsync();
+                return;
+            }
+
+            if (navigation.NavigationStack.LastOrDefault() == this && navigation.NavigationStack.Count > 1)
+                await navigation.PopAsync();
+
+            await _serviceProvider.GetRequiredService<INavigationService>().PushAsync("TotpPage");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo volver al inicio de la función TOTP.");
+        }
+        finally
+        {
+            _isReturningToHub = false;
+        }
     }
 
     private void Start() => _ = StartAsync();

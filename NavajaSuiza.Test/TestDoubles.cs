@@ -5,14 +5,24 @@ namespace NavajaSuiza.Test;
 /// <summary>Fake de IKeystoreKeyCipher para tests: guarda la clave como base64.</summary>
 internal sealed class FakeKeystoreKeyCipher : IKeystoreKeyCipher
 {
-    private readonly Dictionary<string, string> _payloads = [];
+    public bool FailAuthentication { get; set; }
+    public bool CancelAuthentication { get; set; }
+    public string? LastPromptTitle { get; private set; }
 
-    public Task<bool> IsAvailableAsync() => Task.FromResult(true);
+    public Task<bool> AuthenticateAsync(
+        string promptTitle = "Autenticación biométrica",
+        string cancelText = "Cancelar")
+    {
+        LastPromptTitle = promptTitle;
+        if (CancelAuthentication)
+            return Task.FromCanceled<bool>(new CancellationToken(true));
+        return Task.FromResult(!FailAuthentication);
+    }
 
-    public Task<string?> WrapAsync(byte[] key) =>
-        Task.FromResult<string?>(Convert.ToBase64String(key));
-
-    public Task<byte[]?> UnwrapAsync(string payload) =>
+    public Task<byte[]?> UnwrapAsync(
+        string payload,
+        string promptTitle = "Autenticación biométrica",
+        string cancelText = "Cancelar") =>
         Task.FromResult<byte[]?>(Convert.FromBase64String(payload));
 }
 
@@ -20,31 +30,41 @@ internal sealed class FakeKeystoreKeyCipher : IKeystoreKeyCipher
 internal sealed class FakeAppLockService : IAppLockService
 {
     public byte[]? DataKey { get; set; }
+    public bool SessionUnlocked { get; set; }
 
-    public bool IsUnlocked => DataKey is not null;
+    public bool IsUnlocked => SessionUnlocked || DataKey is not null;
 
     public Task<bool> IsPinSetAsync() => Task.FromResult(true);
 
     public Task<bool> IsBiometricEnabledAsync() => Task.FromResult(false);
 
-    public Task<byte[]?> SetBiometricEnabledAsync(bool enabled) => Task.FromResult<byte[]?>(null);
+    public Task SetBiometricEnabledAsync(bool enabled) => Task.CompletedTask;
 
-    public Task<byte[]?> SetPinAsync(string pin) => Task.FromResult<byte[]?>(null);
+    public Task SetPinAsync(string pin) => Task.CompletedTask;
 
-    public Task<byte[]?> RemovePinAsync() => Task.FromResult<byte[]?>(null);
+    public Task RemovePinAsync() => Task.CompletedTask;
+
+    public Task ClearLegacyDataKeyAsync()
+    {
+        SessionUnlocked = IsUnlocked;
+        DataKey = null;
+        return Task.CompletedTask;
+    }
 
     public Task<PinVerifyResult> VerifyPinAsync(string pin) => Task.FromResult(PinVerifyResult.Failed);
 
     public Task<TimeSpan> GetRemainingLockoutAsync() => Task.FromResult(TimeSpan.Zero);
 
-    public void Unlock()
-    {
-    }
+    public void Unlock() => SessionUnlocked = true;
 
-    public Task<bool> UnlockWithBiometricAsync() => Task.FromResult(true);
+    public Task<bool> UnlockWithBiometricAsync(
+        string promptTitle = "Autenticación biométrica",
+        string cancelText = "Cancelar") => Task.FromResult(true);
 
     public void Lock()
     {
+        SessionUnlocked = false;
+        DataKey = null;
     }
 }
 
@@ -59,7 +79,5 @@ internal sealed class NullTotpRepository : ITotpAccountRepository
 
     public Task DeleteAsync(TotpAccount account) => Task.CompletedTask;
 
-    public Task EncryptIfNeededAsync(byte[]? dataKey) => Task.CompletedTask;
-
-    public Task DecryptIfNeededAsync(byte[]? dataKey) => Task.CompletedTask;
+    public Task MigrateLegacyEncryptionAsync(byte[]? dataKey) => Task.CompletedTask;
 }

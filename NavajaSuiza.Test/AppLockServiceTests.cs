@@ -30,9 +30,14 @@ public class AppLockServiceTests
 
     private sealed class FailingKeystoreKeyCipher : IKeystoreKeyCipher
     {
-        public Task<bool> IsAvailableAsync() => Task.FromResult(false);
-        public Task<string?> WrapAsync(byte[] key) => Task.FromResult<string?>(null);
-        public Task<byte[]?> UnwrapAsync(string payload) => Task.FromResult<byte[]?>(null);
+        public Task<bool> AuthenticateAsync(
+            string promptTitle = "Autenticación biométrica",
+            string cancelText = "Cancelar") => Task.FromResult(false);
+
+        public Task<byte[]?> UnwrapAsync(
+            string payload,
+            string promptTitle = "Autenticación biométrica",
+            string cancelText = "Cancelar") => Task.FromResult<byte[]?>(null);
     }
 
     [Fact]
@@ -56,23 +61,23 @@ public class AppLockServiceTests
     }
 
     [Fact]
-    public async Task SetPinThenVerify_LoadsDataKey()
+    public async Task SetPinThenVerify_DoesNotCreateDataEncryptionKey()
     {
         var sut = CreateSut();
         await sut.SetPinAsync("1234");
 
-        Assert.True(await sut.VerifyPinAsync("1234") == PinVerifyResult.Success);
-        Assert.NotNull(sut.DataKey);
-        Assert.Equal(32, sut.DataKey!.Length);
+        Assert.Equal(PinVerifyResult.Success, await sut.VerifyPinAsync("1234"));
+        Assert.True(sut.IsUnlocked);
+        Assert.Null(sut.DataKey);
     }
 
     [Fact]
-    public async Task Lock_ClearsDataKey()
+    public async Task Lock_ClosesAuthenticatedSession()
     {
         var sut = CreateSut();
         await sut.SetPinAsync("1234");
         await sut.VerifyPinAsync("1234");
-        Assert.NotNull(sut.DataKey);
+        Assert.True(sut.IsUnlocked);
 
         sut.Lock();
 
@@ -149,16 +154,16 @@ public class AppLockServiceTests
     }
 
     [Fact]
-    public async Task EnableBiometric_WhenKeystoreFails_DoesNotStorePlaintextKey()
+    public async Task EnableBiometric_PersistsAccessFactorWithoutCallingKeystoreEncryption()
     {
-        var sut = CreateSut(new FailingKeystoreKeyCipher());
+        var keystore = new FailingKeystoreKeyCipher();
+        var sut = new AppLockService(_storage, () => _now, keystore);
 
-        var dataKey = await sut.SetBiometricEnabledAsync(true);
+        await sut.SetBiometricEnabledAsync(true);
 
-        Assert.Null(dataKey);
-        Assert.False(await sut.IsBiometricEnabledAsync());
+        Assert.True(await sut.IsBiometricEnabledAsync());
+        Assert.False(sut.IsUnlocked);
         Assert.False(_storage.Values.ContainsKey("totp_dek_bio"));
-        Assert.False(_storage.Values.ContainsKey("app_lock_biometric_enabled"));
     }
 
     [Fact]
@@ -173,6 +178,18 @@ public class AppLockServiceTests
 
         var reloaded = CreateSut();
         Assert.True(await reloaded.IsBiometricEnabledAsync());
+    }
+
+    [Fact]
+    public async Task BiometricUnlock_AuthenticatesSessionWithoutDataEncryptionKey()
+    {
+        var first = CreateSut();
+        await first.SetBiometricEnabledAsync(true);
+        var second = CreateSut();
+
+        Assert.True(await second.UnlockWithBiometricAsync());
+        Assert.True(second.IsUnlocked);
+        Assert.Null(second.DataKey);
     }
 
     [Fact]

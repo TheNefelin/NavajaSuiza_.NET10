@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -500,6 +500,9 @@
   </data>
   <data name="BiometricUnavailableText" xml:space="preserve">
     <value>Biometri är aktiverat men inte tillgängligt på den här enheten. Konfigurera dina säkerhetsalternativ under Säkerhet.</value>
+  </data>
+  <data name="SecurityMigrationErrorText" xml:space="preserve">
+    <value>Säker lagring kunde inte uppdateras. Åtkomstfaktorerna ändrades inte och data raderades inte.</value>
   </data>
   <data name="GoToSecurityText" xml:space="preserve">
     <value>Gå till Säkerhet</value>

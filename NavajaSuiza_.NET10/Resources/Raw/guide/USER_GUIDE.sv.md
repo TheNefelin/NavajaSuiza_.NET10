@@ -291,7 +291,7 @@ Genererar 6-siffriga verifieringskoder (TOTP) för tjänster som kräver tvåfak
 - När minst en faktor är aktiv visas låsskärmen när du öppnar **Visa koder** eller **Säkerhet**, och den visar **endast** de metoder du aktiverat: PIN, fingeravtryck eller båda. Du kan inte ändra eller ta bort PIN:en, eller inaktivera biometri, utan att låsa upp först.
 - Om du inte har konfigurerat någon faktor visar 2FA-menyn en röd varning och listan erbjuder **Fortsätt utan säkerhet**: dina hemligheter förblir oskyddade tills du ställer in PIN och/eller biometri.
 - **Progressiv låsning**: efter flera felaktiga PIN-försök blockeras åtkomsten i 30 s, sedan 5 min, 30 min och slutligen 1 h. Återstående tid visas på skärmen och sparas även om du stänger appen.
-- När du väl låst upp gäller sessionen så länge appen är öppen. När appen går till bakgrunden eller stängs måste du ange PIN och/eller fingeravtryck igen.
+- När du byter från listan till **Visaren** eller **Om appen** döljs koderna och du återgår till 2FA-hubben. När du återvänder till Meny öppnar du **Visa koder** igen; varningen eller låsskärmen visas enligt dina inställda faktorer. Appen låses också när den går till bakgrunden eller stängs.
 
 ### Tips
 
