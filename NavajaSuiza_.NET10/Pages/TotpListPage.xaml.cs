@@ -18,6 +18,7 @@ public partial class TotpListPage : ContentPage
     private TotpViewModel? _viewModel;
     private bool _timerRunning;
     private bool _startInProgress;
+    private bool _securityCheckStartedForVisit;
     private bool _isReturningToHub;
     private TaskCompletionSource<string?>? _passwordTcs;
 
@@ -59,6 +60,7 @@ public partial class TotpListPage : ContentPage
     {
         base.OnDisappearing();
         _timerRunning = false;
+        _securityCheckStartedForVisit = false;
 
         _ = LockIfLeavingListAsync();
         _ = ReturnToHubIfStillTopAsync();
@@ -145,9 +147,11 @@ public partial class TotpListPage : ContentPage
         _startInProgress = true;
         try
         {
-            if (!_lockService.IsUnlocked)
+            if (!_securityCheckStartedForVisit)
             {
+                _securityCheckStartedForVisit = true;
                 _viewModel.ClearSensitiveData();
+                _lockService.Lock();
                 LockView.IsVisible = true;
             }
 

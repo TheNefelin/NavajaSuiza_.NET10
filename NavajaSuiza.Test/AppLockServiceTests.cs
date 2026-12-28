@@ -9,13 +9,15 @@ public class AppLockServiceTests
     private sealed class FakeSecureStorage : ISecureStorageService
     {
         public Dictionary<string, string> Values { get; } = [];
+        public bool IgnoreBiometricWrites { get; set; }
 
         public Task<string?> GetAsync(string key) =>
             Task.FromResult(Values.TryGetValue(key, out var value) ? value : null);
 
         public Task SetAsync(string key, string value)
         {
-            Values[key] = value;
+            if (!(IgnoreBiometricWrites && key == "app_lock_biometric_enabled"))
+                Values[key] = value;
             return Task.CompletedTask;
         }
 
@@ -178,6 +180,16 @@ public class AppLockServiceTests
 
         var reloaded = CreateSut();
         Assert.True(await reloaded.IsBiometricEnabledAsync());
+    }
+
+    [Fact]
+    public async Task EnableBiometric_WhenStorageDoesNotPersist_Throws()
+    {
+        var storage = new FakeSecureStorage { IgnoreBiometricWrites = true };
+        var sut = new AppLockService(storage, () => _now);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SetBiometricEnabledAsync(true));
+        Assert.False(await sut.IsBiometricEnabledAsync());
     }
 
     [Fact]

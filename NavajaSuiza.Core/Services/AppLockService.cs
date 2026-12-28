@@ -67,6 +67,10 @@ public sealed class AppLockService : IAppLockService
         else
             _storage.Remove(BiometricEnabledKey);
 
+        var persistedValue = await IsBiometricEnabledAsync();
+        if (persistedValue != enabled)
+            throw new InvalidOperationException("No se pudo confirmar la persistencia de la configuración biométrica.");
+
         _isUnlocked = false;
         ClearDataKey();
     }

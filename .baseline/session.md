@@ -11,7 +11,9 @@ Corregir la demora/autenticación intermitente al entrar a 2FA y evitar que el b
 - PBKDF2 se ejecuta fuera del hilo UI; bloqueo y setup muestran progreso y registran errores.
 - `PinLockView.CheckAsync` serializa verificaciones y `PinSetupPage` muestra el bloqueo antes de inicializar el estado.
 - Solo la lista exige PIN/biometría para leer claves. El formulario no bloquea la creación/escaneo QR; `AddAsync` permite altas sin desbloquear, mientras lectura, edición y borrado siguen protegidos.
-- Al editar desde la lista se conserva la sesión; guardar/editar retorna a la lista, que recarga las cuentas.
+- Cada entrada a la lista inicia una autorización nueva; al editar desde ella se conserva la sesión para guardar y al volver la lista limpia datos y pide autorización nuevamente.
+- Switch biométrico con binding OneWay: permanece deshabilitado durante inicialización/guardado y refleja el estado del ViewModel tras persistir.
+- `SetBiometricEnabledAsync` relee SecureStorage y lanza error si el valor no coincide; el ViewModel registra solicitud, rechazo, éxito verificado o excepción, sin valores sensibles.
 - Eliminado el archivo XAML vacío accidental bajo `Pages/Components`.
 
 ## Archivos tocados (sin commitear)
@@ -28,12 +30,12 @@ Corregir la demora/autenticación intermitente al entrar a 2FA y evitar que el b
 
 ## Verificación
 
-- Build MAUI: correcto.
-- Tests más recientes: 26/26 superados (TotpAccountRepository y TotpEditorViewModel); la corrida previa de PIN/AppLock pasó 35/35.
+- Build MAUI tras los cambios de autorización/logging: correcto.
+- Tests PIN/AppLock: 26/26 superados (incluye SecureStorage que no persiste); corrida TOTP/AppLock anterior: 54/54.
 - `git diff --check`: correcto; Git reporta avisos de conversión LF/CRLF en archivos modificados.
-- No validado en dispositivo físico.
+- Sin depuración ni validación física; falta revisar el nuevo log del dispositivo.
 
 ## Siguiente paso
 
-1. Probar en Pixel 7 creación desde formulario/QR, lectura de lista, edición y retorno desde segundo plano.
+1. Probar en Pixel 7 PIN, biometría sola/ambos, aviso sin factores, entrada repetida y retorno de edición/segundo plano.
 2. El usuario ejecuta el commit tras validar.

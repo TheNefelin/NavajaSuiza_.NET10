@@ -504,6 +504,9 @@
   <data name="SecurityMigrationErrorText" xml:space="preserve">
     <value>Secure storage could not be updated. Access factors were not changed and data was not deleted.</value>
   </data>
+  <data name="BiometricSaveFailedText" xml:space="preserve">
+    <value>Could not confirm whether biometric access was saved. Check the logs and try again.</value>
+  </data>
   <data name="GoToSecurityText" xml:space="preserve">
     <value>Go to Security</value>
   </data>

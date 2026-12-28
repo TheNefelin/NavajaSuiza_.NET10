@@ -47,7 +47,7 @@ TOTP/PIN → `NavajaSuiza.Core/Services/`, `NavajaSuiza.Core/Interfaces/`, `Nava
 
 - **Rutas**: `D:\Repo\.NET\NavajaSuiza_.NET10` (con `.NET`); Ktx y no Ktx deben coincidir (R8: `FragmentKt`).
 - **Shell**: las pestañas conservan su stack; al seleccionar Acerca de se vuelve a `//AboutPage`; al volver a Menú desde Lista, Editor o Escáner TOTP, se regresa a `TotpPage` sin resetear otras features.
-- **Ciclo de vida**: carga en `OnNavigatedTo`/`OnAppearing` con guard; la lista conserva la sesión solo al abrir el editor TOTP y vuelve a cargar cuentas al regresar; al salir a otra página o al segundo plano, bloquea y exige comprobar acceso.
+- **Ciclo de vida**: carga en `OnNavigatedTo`/`OnAppearing` con guard; cada visita a la lista TOTP exige autorización o confirmación sin factores. Se conserva la sesión dentro del editor solo para guardar cambios; al volver a la lista se limpia y se vuelve a pedir acceso.
 - **Bindings**: `IsVisible` con `FallbackValue=False`; `DataTemplate` con `x:DataType`.
 - **Hilos**: `Dispatcher.StartTimer` en la página; detección de cámara al hilo UI.
 - **Switch/Persistencia**: `Toggled` salta al actualizar el binding; relee tras escribir; `SecureStorage` se borra al reinstalar.

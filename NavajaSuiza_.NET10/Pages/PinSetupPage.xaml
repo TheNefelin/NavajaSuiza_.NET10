@@ -46,8 +46,8 @@
                         HorizontalOptions="StartAndExpand" />
 
                     <Switch
-                        IsToggled="{Binding IsBiometricEnabled, Mode=TwoWay}"
-                        IsEnabled="{Binding CanToggleBiometric}"
+                        x:Name="BiometricSwitch"
+                        IsEnabled="False"
                         Toggled="OnBiometricToggled" />
                 </HorizontalStackLayout>
 

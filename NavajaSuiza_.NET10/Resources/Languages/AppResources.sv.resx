@@ -504,6 +504,9 @@
   <data name="SecurityMigrationErrorText" xml:space="preserve">
     <value>Säker lagring kunde inte uppdateras. Åtkomstfaktorerna ändrades inte och data raderades inte.</value>
   </data>
+  <data name="BiometricSaveFailedText" xml:space="preserve">
+    <value>Det gick inte att bekräfta om biometrisk åtkomst sparades. Kontrollera loggarna och försök igen.</value>
+  </data>
   <data name="GoToSecurityText" xml:space="preserve">
     <value>Gå till Säkerhet</value>
   </data>

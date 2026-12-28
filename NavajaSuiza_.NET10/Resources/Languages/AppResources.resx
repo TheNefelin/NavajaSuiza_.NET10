@@ -504,6 +504,9 @@
   <data name="SecurityMigrationErrorText" xml:space="preserve">
     <value>No se pudo actualizar el almacenamiento seguro. No se cambiaron los factores de acceso ni se eliminaron los datos.</value>
   </data>
+  <data name="BiometricSaveFailedText" xml:space="preserve">
+    <value>No se pudo confirmar si el acceso biométrico se guardó. Revisa los registros e inténtalo de nuevo.</value>
+  </data>
   <data name="GoToSecurityText" xml:space="preserve">
     <value>Ir a Seguridad</value>
   </data>

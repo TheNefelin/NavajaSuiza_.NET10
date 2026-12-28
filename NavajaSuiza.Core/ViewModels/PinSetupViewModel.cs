@@ -150,9 +150,12 @@ public partial class PinSetupViewModel : BaseViewModel
     /// <summary>Activa o desactiva la biometría como control de acceso, no como clave de cifrado.</summary>
     public async Task SetBiometricAsync(bool enable)
     {
+        _logger.LogInformation("Solicitud para {Action} el acceso biométrico.", enable ? "activar" : "desactivar");
+
         if (!await CanEditAsync())
         {
             IsBiometricEnabled = await _lockService.IsBiometricEnabledAsync();
+            _logger.LogWarning("No se cambió el acceso biométrico porque la sesión no está autorizada.");
             return;
         }
 
@@ -160,15 +163,16 @@ public partial class PinSetupViewModel : BaseViewModel
         {
             await _repository.MigrateLegacyEncryptionAsync(_lockService.DataKey);
             await _lockService.SetBiometricEnabledAsync(enable);
-            IsBiometricEnabled = enable;
+            IsBiometricEnabled = await _lockService.IsBiometricEnabledAsync();
+            _logger.LogInformation("Estado biométrico persistido y verificado: {Enabled}.", IsBiometricEnabled);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "No se pudo migrar la configuración biométrica heredada.");
+            _logger.LogError(ex, "No se pudo persistir el estado biométrico solicitado ({Enabled}).", enable);
             IsBiometricEnabled = await _lockService.IsBiometricEnabledAsync();
             await _navigationService.DisplayAlertAsync(
                 _languageService.GetString("SecurityText"),
-                _languageService.GetString("SecurityMigrationErrorText"),
+                _languageService.GetString("BiometricSaveFailedText"),
                 _languageService.GetString("CommonOkText"));
         }
     }
