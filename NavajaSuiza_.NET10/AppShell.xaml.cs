@@ -9,7 +9,7 @@ public partial class AppShell : Shell
 {
     private readonly ILogger<AppShell> _logger;
     private readonly ILanguageService _languageService;
-    private bool _isResettingAboutRoot;
+    private bool _isResettingTabRoot;
 
     public AppShell(
         ILogger<AppShell> logger,
@@ -26,18 +26,23 @@ public partial class AppShell : Shell
     {
         base.OnNavigated(args);
 
-        if (_isResettingAboutRoot
-            || args.Source != ShellNavigationSource.ShellSectionChanged
-            || CurrentItem?.CurrentItem?.CurrentItem?.Route != "AboutPage"
-            || CurrentPage is AboutPage)
+        if (_isResettingTabRoot || args.Source != ShellNavigationSource.ShellSectionChanged)
             return;
 
-        _ = ResetAboutRootAsync();
+        var selectedContentRoute = CurrentItem?.CurrentItem?.CurrentItem?.Route;
+        if (selectedContentRoute == "AboutPage" && CurrentPage is not AboutPage)
+        {
+            _ = ResetAboutRootAsync();
+            return;
+        }
+
+        if (selectedContentRoute == "MenuPage")
+            _ = ResetTotpRootAsync();
     }
 
     private async Task ResetAboutRootAsync()
     {
-        _isResettingAboutRoot = true;
+        _isResettingTabRoot = true;
         try
         {
             await GoToAsync("//AboutPage");
@@ -48,7 +53,33 @@ public partial class AppShell : Shell
         }
         finally
         {
-            _isResettingAboutRoot = false;
+            _isResettingTabRoot = false;
+        }
+    }
+
+    private async Task ResetTotpRootAsync()
+    {
+        if (CurrentPage is not (TotpListPage or TotpEditorPage or TotpScanPage))
+            return;
+
+        var navigation = CurrentPage.Navigation;
+        var hubIndex = navigation.NavigationStack.ToList().FindLastIndex(page => page is TotpPage);
+        if (hubIndex < 0)
+            return;
+
+        _isResettingTabRoot = true;
+        try
+        {
+            while (navigation.NavigationStack.Count - 1 > hubIndex)
+                await navigation.PopAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[AppShell] No se pudo volver a la raíz de la función TOTP");
+        }
+        finally
+        {
+            _isResettingTabRoot = false;
         }
     }
 

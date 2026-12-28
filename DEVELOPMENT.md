@@ -46,7 +46,7 @@ TOTP/PIN → `NavajaSuiza.Core/Services/`, `NavajaSuiza.Core/Interfaces/`, `Nava
 ## Lecciones
 
 - **Rutas**: `D:\Repo\.NET\NavajaSuiza_.NET10` (con `.NET`); Ktx y no Ktx deben coincidir (R8: `FragmentKt`).
-- **Shell**: las pestañas conservan su stack; al seleccionar Acerca de se vuelve a `//AboutPage` y no se restaura una subpágina anterior.
+- **Shell**: las pestañas conservan su stack; al seleccionar Acerca de se vuelve a `//AboutPage`; al volver a Menú desde Lista, Editor o Escáner TOTP, se regresa a `TotpPage` sin resetear otras features.
 - **Ciclo de vida**: carga en `OnNavigatedTo`/`OnAppearing` con guard; re-comprueba el bloqueo al volver.
 - **Bindings**: `IsVisible` con `FallbackValue=False`; `DataTemplate` con `x:DataType`.
 - **Hilos**: `Dispatcher.StartTimer` en la página; detección de cámara al hilo UI.
