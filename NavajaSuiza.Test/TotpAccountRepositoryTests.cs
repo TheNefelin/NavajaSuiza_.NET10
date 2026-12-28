@@ -74,6 +74,20 @@ public class TotpAccountRepositoryTests
     }
 
     [Fact]
+    public async Task Add_WhenSessionIsLocked_AllowsNewAccountWithoutUnlocking()
+    {
+        await CreateSut().AddAsync(Account());
+        var lockService = new FakeAppLockService();
+        var sut = new TotpAccountRepository(_storage, lockService);
+
+        Assert.True(await sut.AddAsync(Account("Zoho", "otro@example.com", "MZXW6YTBOI======")));
+        Assert.False(lockService.IsUnlocked);
+
+        lockService.Unlock();
+        Assert.Equal(2, (await sut.GetAllAsync()).Count);
+    }
+
+    [Fact]
     public async Task Add_Twice_KeepsBoth()
     {
         var sut = CreateSut();

@@ -1,26 +1,17 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.ViewModels;
-using NavajaSuiza_.NET10.Pages.Components;
 
 namespace NavajaSuiza_.NET10.Pages;
 
 public partial class TotpEditorPage : ContentPage
 {
     private readonly IServiceProvider _serviceProvider;
-    private readonly ILogger<TotpEditorPage> _logger;
-    private bool _lockCheckInProgress;
     private TotpEditorViewModel? _viewModel;
 
     public TotpEditorPage(IServiceProvider serviceProvider)
     {
         InitializeComponent();
         _serviceProvider = serviceProvider;
-        _logger = serviceProvider.GetRequiredService<ILogger<TotpEditorPage>>();
-        LockView.Logger = serviceProvider.GetRequiredService<ILogger<PinLockView>>();
-        LockView.LockService = serviceProvider.GetRequiredService<IAppLockService>();
-        LockView.BiometricService = serviceProvider.GetRequiredService<IBiometricService>();
     }
 
     protected override void OnNavigatedTo(NavigatedToEventArgs args)
@@ -35,7 +26,6 @@ public partial class TotpEditorPage : ContentPage
         BindingContext = _viewModel;
         _viewModel.Initialize();
         StartPreview();
-        CheckLock();
     }
 
     private bool _timerRunning;
@@ -44,29 +34,6 @@ public partial class TotpEditorPage : ContentPage
     {
         base.OnAppearing();
         StartPreview();
-        CheckLock();
-    }
-
-    private void CheckLock() => _ = CheckLockAsync();
-
-    private async Task CheckLockAsync()
-    {
-        if (_lockCheckInProgress)
-            return;
-
-        _lockCheckInProgress = true;
-        try
-        {
-            await LockView.CheckAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "No se pudo comprobar el bloqueo al abrir el editor 2FA.");
-        }
-        finally
-        {
-            _lockCheckInProgress = false;
-        }
     }
 
     /// <summary>

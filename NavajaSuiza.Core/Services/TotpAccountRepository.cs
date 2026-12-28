@@ -43,12 +43,12 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         await _gate.WaitAsync();
         try
         {
-            var accounts = await ReadAsync();
+            var accounts = await ReadAsync(allowAddWhenLocked: true);
             if (accounts.Any(a => string.Equals(a.Secret, account.Secret, StringComparison.Ordinal)))
                 return false;   // mismo secreto = misma cuenta
 
             accounts.Add(account);
-            await WriteAsync(accounts);
+            await WriteAsync(accounts, allowAddWhenLocked: true);
             return true;
         }
         finally
@@ -135,13 +135,13 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
 
     // Un JSON corrupto se propaga (JsonException/ CryptographicException) en vez de devolver
     // vacío: así una escritura posterior no pisa datos que quizá se puedan recuperar.
-    private async Task<List<TotpAccount>> ReadAsync()
+    private async Task<List<TotpAccount>> ReadAsync(bool allowAddWhenLocked = false)
     {
         var raw = await _secureStorage.GetAsync(StorageKey);
         if (string.IsNullOrWhiteSpace(raw))
             return [];
 
-        if (_lockService is not null && !_lockService.IsUnlocked &&
+        if (!allowAddWhenLocked && _lockService is not null && !_lockService.IsUnlocked &&
             (await _lockService.IsPinSetAsync() || await _lockService.IsBiometricEnabledAsync()))
         {
             throw new InvalidOperationException("Sesión bloqueada: no se pueden leer los secretos 2FA.");
@@ -164,10 +164,10 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         return plainAccounts;
     }
 
-    private async Task WriteAsync(List<TotpAccount> accounts)
+    private async Task WriteAsync(List<TotpAccount> accounts, bool allowAddWhenLocked = false)
     {
         var json = JsonSerializer.Serialize(accounts, _jsonOptions);
-        if (_lockService is not null && !_lockService.IsUnlocked &&
+        if (!allowAddWhenLocked && _lockService is not null && !_lockService.IsUnlocked &&
             (await _lockService.IsPinSetAsync() || await _lockService.IsBiometricEnabledAsync()))
         {
             throw new InvalidOperationException("Sesión bloqueada: no se pueden modificar los secretos 2FA.");
