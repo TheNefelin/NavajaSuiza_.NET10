@@ -57,6 +57,13 @@ public partial class TotpListPage : ContentPage
     {
         base.OnDisappearing();
         _timerRunning = false;
+
+        if (Navigation.NavigationStack.LastOrDefault() is not TotpEditorPage)
+        {
+            _viewModel?.ClearSensitiveData();
+            _lockService.Lock();
+        }
+
         _ = ReturnToHubIfStillTopAsync();
     }
 
@@ -120,8 +127,8 @@ public partial class TotpListPage : ContentPage
     private void Start() => _ = StartAsync();
 
     /// <summary>
-    /// Si hay PIN configurado y la sesión no está desbloqueada, no se cargan los códigos:
-    /// el bloqueo cubre la página hasta autenticarse.
+    /// La página carga secretos solo después de superar la advertencia o autenticación
+    /// de esta visita; al salir, OnDisappearing invalida la autorización anterior.
     /// </summary>
     private async Task StartAsync()
     {
