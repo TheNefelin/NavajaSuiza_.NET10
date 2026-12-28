@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using NavajaSuiza_.NET10.Extensions;
+using NavajaSuiza_.NET10.Pages;
 using NavajaSuiza.Core.Interfaces;
 
 namespace NavajaSuiza_.NET10;
@@ -8,6 +9,7 @@ public partial class AppShell : Shell
 {
     private readonly ILogger<AppShell> _logger;
     private readonly ILanguageService _languageService;
+    private bool _isResettingAboutRoot;
 
     public AppShell(
         ILogger<AppShell> logger,
@@ -18,6 +20,36 @@ public partial class AppShell : Shell
         _languageService = languageService;
 
         UpdateToolbarForCurrentLanguage();
+    }
+
+    protected override void OnNavigated(ShellNavigatedEventArgs args)
+    {
+        base.OnNavigated(args);
+
+        if (_isResettingAboutRoot
+            || args.Source != ShellNavigationSource.ShellSectionChanged
+            || CurrentItem?.CurrentItem?.CurrentItem?.Route != "AboutPage"
+            || CurrentPage is AboutPage)
+            return;
+
+        _ = ResetAboutRootAsync();
+    }
+
+    private async Task ResetAboutRootAsync()
+    {
+        _isResettingAboutRoot = true;
+        try
+        {
+            await GoToAsync("//AboutPage");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[AppShell] No se pudo restablecer Acerca de a su página raíz");
+        }
+        finally
+        {
+            _isResettingAboutRoot = false;
+        }
     }
 
     private void UpdateToolbarForCurrentLanguage()
