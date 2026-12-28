@@ -178,6 +178,7 @@ public class TaskEditorViewModelTests
             && g.Items.Count == 1
             && g.Items[0].Title == "Comprar leche"
             && g.Items[0].Importance == TaskImportance.High)), Times.Once);
+        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.TaskGroup, It.IsAny<int>()), Times.Never);
         _navigationServiceMock.Verify(n => n.PopAsync(), Times.Once);
     }
 
@@ -216,6 +217,30 @@ public class TaskEditorViewModelTests
     }
 
     [Fact]
+    public async Task Save_WhenReminderSchedulingFails_KeepsSavedGroupAndShowsWarning()
+    {
+        _repositoryMock.Setup(r => r.SaveAsync(It.IsAny<TaskGroup>())).ReturnsAsync(12);
+        _reminderSchedulerMock.Setup(r => r.RequestPermissionAsync()).ReturnsAsync(true);
+        _reminderSchedulerMock
+            .Setup(r => r.ScheduleAsync(It.IsAny<ReminderKind>(), 12, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>()))
+            .ThrowsAsync(new InvalidOperationException("scheduler unavailable"));
+        var future = DateTime.Now.AddDays(1);
+        var vm = CreateSut();
+        vm.Initialize();
+        vm.TitleText = "Grupo";
+        vm.HasReminder = true;
+        vm.ReminderDate = future.Date;
+        vm.ReminderTime = future.TimeOfDay;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _repositoryMock.Verify(r => r.SaveAsync(It.IsAny<TaskGroup>()), Times.Once);
+        _navigationServiceMock.Verify(n => n.DisplayAlertAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        _navigationServiceMock.Verify(n => n.PopAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task Save_WithPastReminder_ShowsAlertAndDoesNotSchedule()
     {
         var past = DateTime.Now.AddMinutes(-5);
@@ -238,13 +263,20 @@ public class TaskEditorViewModelTests
     [Fact]
     public async Task Save_WithoutReminder_CancelsExisting()
     {
-        var vm = CreateSut();
+        var reminderAt = DateTime.Now.AddHours(1);
+        _repositoryMock.Setup(r => r.SaveAsync(It.IsAny<TaskGroup>())).ReturnsAsync(7);
+        var vm = CreateSut(new TaskGroupListItem
+        {
+            Id = 7,
+            Title = "Título",
+            ReminderAt = reminderAt
+        });
         vm.Initialize();
-        vm.TitleText = "Título";
+        vm.HasReminder = false;
 
         await vm.SaveCommand.ExecuteAsync(null);
 
-        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.TaskGroup, 0), Times.Once);
+        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.TaskGroup, 7), Times.Once);
     }
 
     [Fact]

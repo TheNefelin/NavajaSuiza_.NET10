@@ -22,6 +22,7 @@ public class MicTunerViewModelTests
             .Returns(sensitivityDb);
 
         _captureMock.Setup(c => c.StopAsync()).Returns(Task.CompletedTask);
+        _captureMock.SetupGet(c => c.IsCapturing).Returns(true);
         _captureMock
             .Setup(c => c.StartAsync(It.IsAny<int>(), It.IsAny<Action<short[], int>>()))
             .Callback<int, Action<short[], int>>((_, callback) => onStarted(callback))
@@ -96,6 +97,19 @@ public class MicTunerViewModelTests
 
         Assert.Equal("A4", vm.Note);
         Assert.True(Math.Abs(1200 * Math.Log2(vm.Frequency / 440)) < 5, $"detectado {vm.Frequency:F2} Hz");
+    }
+
+    [Fact]
+    public async Task CaptureFailure_StopsListeningAndClearsReading()
+    {
+        var vm = CreateSut(_ => { });
+        await vm.StartListeningAsync();
+        vm.Note = "A4";
+
+        _captureMock.Raise(capture => capture.CaptureFailed += null, EventArgs.Empty);
+
+        Assert.False(vm.IsListening);
+        Assert.Equal("--", vm.Note);
     }
 
     [Fact]

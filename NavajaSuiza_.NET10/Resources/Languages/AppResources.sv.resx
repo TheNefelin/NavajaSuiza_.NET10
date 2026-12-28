@@ -720,4 +720,9 @@
   <data name="NotesReminderPermissionText" xml:space="preserve"><value>Behörighet krävs för att visa påminnelser.</value></data>
   <data name="TasksReminderNotificationTitleText" xml:space="preserve"><value>Uppgiftsgrupp</value></data>
   <data name="TasksReminderNotificationBodyText" xml:space="preserve"><value>Påminnelse om din uppgiftsgrupp</value></data>
+  <data name="ReminderUpdateFailedText" xml:space="preserve"><value>Uppgifterna sparades, men påminnelsen kunde inte uppdateras.</value></data>
+  <data name="ReminderDeleteCancelFailedText" xml:space="preserve"><value>Objektet togs bort, men påminnelsen kunde inte avbrytas.</value></data>
+  <data name="TunerCaptureFailedText" xml:space="preserve"><value>Ljudinspelningen misslyckades. Öppna stämapparaten igen och försök på nytt.</value></data>
+  <data name="AboutActionFailedTitleText" xml:space="preserve"><value>Åtgärden kunde inte slutföras</value></data>
+  <data name="AboutActionFailedText" xml:space="preserve"><value>Åtgärden misslyckades. Kontrollera loggarna för mer information.</value></data>
 </root>

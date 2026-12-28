@@ -107,7 +107,8 @@ public partial class NotesViewModel : BaseViewModel
         {
             IsBusy = true;
             await _notesRepository.DeleteAsync(note.Id);
-            await CancelReminderAsync(ReminderKind.Note, note.Id);
+            if (note.HasReminder)
+                await CancelReminderAsync(ReminderKind.Note, note.Id);
             await LoadNotesAsync();
         }
         catch (Exception ex)
@@ -130,7 +131,8 @@ public partial class NotesViewModel : BaseViewModel
         {
             IsBusy = true;
             await _taskGroupsRepository.DeleteAsync(task.Id);
-            await CancelReminderAsync(ReminderKind.TaskGroup, task.Id);
+            if (task.HasReminder)
+                await CancelReminderAsync(ReminderKind.TaskGroup, task.Id);
             await LoadNotesAsync();
         }
         catch (Exception ex)
@@ -159,6 +161,10 @@ public partial class NotesViewModel : BaseViewModel
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al cancelar el recordatorio {Kind} {Id}", kind, id);
+            await _navigationService.DisplayAlertAsync(
+                _languageService.GetString("NotesErrorTitleText"),
+                _languageService.GetString("ReminderDeleteCancelFailedText"),
+                _languageService.GetString("CommonOkText"));
         }
     }
 

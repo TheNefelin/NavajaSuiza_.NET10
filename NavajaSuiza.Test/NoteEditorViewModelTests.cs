@@ -102,6 +102,7 @@ public class NoteEditorViewModelTests
         _repositoryMock.Verify(r => r.SaveAsync(It.Is<Note>(n =>
             n.Id == 0 && n.Title == "Título" && n.Content == "Contenido"
             && n.CreatedAt != default)), Times.Once);
+        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.Note, It.IsAny<int>()), Times.Never);
         _navigationServiceMock.Verify(n => n.PopAsync(), Times.Once);
     }
 
@@ -143,6 +144,31 @@ public class NoteEditorViewModelTests
     }
 
     [Fact]
+    public async Task Save_WhenReminderSchedulingFails_KeepsSavedNoteAndShowsWarning()
+    {
+        _repositoryMock.Setup(r => r.SaveAsync(It.IsAny<Note>())).ReturnsAsync(12);
+        _reminderSchedulerMock.Setup(r => r.RequestPermissionAsync()).ReturnsAsync(true);
+        _reminderSchedulerMock
+            .Setup(r => r.ScheduleAsync(It.IsAny<ReminderKind>(), 12, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>()))
+            .ThrowsAsync(new InvalidOperationException("scheduler unavailable"));
+        var future = DateTime.Now.AddDays(1);
+        var vm = CreateSut();
+        vm.Initialize();
+        vm.TitleText = "Título";
+        vm.ContentText = "Contenido";
+        vm.HasReminder = true;
+        vm.ReminderDate = future.Date;
+        vm.ReminderTime = future.TimeOfDay;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        _repositoryMock.Verify(r => r.SaveAsync(It.IsAny<Note>()), Times.Once);
+        _navigationServiceMock.Verify(n => n.DisplayAlertAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        _navigationServiceMock.Verify(n => n.PopAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task Save_WithPastReminder_ShowsAlertAndDoesNotSchedule()
     {
         var past = DateTime.Now.AddMinutes(-5);
@@ -166,14 +192,15 @@ public class NoteEditorViewModelTests
     [Fact]
     public async Task Save_WithoutReminder_CancelsExisting()
     {
-        var vm = CreateSut();
+        var reminderAt = DateTime.Now.AddHours(1);
+        _repositoryMock.Setup(r => r.SaveAsync(It.IsAny<Note>())).ReturnsAsync(7);
+        var vm = CreateSut(new NoteListItem { Id = 7, Title = "Título", Content = "Contenido", ReminderAt = reminderAt });
         vm.Initialize();
-        vm.TitleText = "Título";
-        vm.ContentText = "Contenido";
+        vm.HasReminder = false;
 
         await vm.SaveCommand.ExecuteAsync(null);
 
-        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.Note, 0), Times.Once);
+        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.Note, 7), Times.Once);
     }
 
     [Fact]

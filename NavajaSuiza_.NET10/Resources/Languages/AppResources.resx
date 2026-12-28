@@ -762,4 +762,19 @@
   <data name="TasksReminderNotificationBodyText" xml:space="preserve">
     <value>Recordatorio de tu lista de tareas</value>
   </data>
+  <data name="ReminderUpdateFailedText" xml:space="preserve">
+    <value>Los datos se guardaron, pero no se pudo actualizar el recordatorio.</value>
+  </data>
+  <data name="ReminderDeleteCancelFailedText" xml:space="preserve">
+    <value>El elemento se eliminó, pero no se pudo cancelar su recordatorio.</value>
+  </data>
+  <data name="TunerCaptureFailedText" xml:space="preserve">
+    <value>La captura de audio falló. Vuelve a abrir el afinador e inténtalo de nuevo.</value>
+  </data>
+  <data name="AboutActionFailedTitleText" xml:space="preserve">
+    <value>No se pudo completar la acción</value>
+  </data>
+  <data name="AboutActionFailedText" xml:space="preserve">
+    <value>La operación falló. Revisa los registros para obtener más información.</value>
+  </data>
 </root>

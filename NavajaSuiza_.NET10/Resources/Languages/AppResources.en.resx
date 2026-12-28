@@ -720,4 +720,9 @@
   <data name="NotesReminderPermissionText" xml:space="preserve"><value>Notification permission is required to show reminders.</value></data>
   <data name="TasksReminderNotificationTitleText" xml:space="preserve"><value>Task list</value></data>
   <data name="TasksReminderNotificationBodyText" xml:space="preserve"><value>Reminder for your task list</value></data>
+  <data name="ReminderUpdateFailedText" xml:space="preserve"><value>The data was saved, but the reminder could not be updated.</value></data>
+  <data name="ReminderDeleteCancelFailedText" xml:space="preserve"><value>The item was deleted, but its reminder could not be canceled.</value></data>
+  <data name="TunerCaptureFailedText" xml:space="preserve"><value>Audio capture failed. Reopen the tuner and try again.</value></data>
+  <data name="AboutActionFailedTitleText" xml:space="preserve"><value>Action could not be completed</value></data>
+  <data name="AboutActionFailedText" xml:space="preserve"><value>The operation failed. Check the logs for more information.</value></data>
 </root>

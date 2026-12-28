@@ -1,4 +1,5 @@
 using CommunityToolkit.Maui.Storage;
+using Microsoft.Extensions.Logging;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
 using NavajaSuiza.Core;
 using NavajaSuiza_.NET10.Diagnostics;
@@ -13,12 +14,14 @@ public partial class AboutPage : ContentPage
     private const string DiagnosticsMimeType = "text/plain";
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<AboutPage> _logger;
     private bool _isBusy;
 
     public AboutPage(IServiceProvider serviceProvider)
     {
         InitializeComponent();
         _serviceProvider = serviceProvider;
+        _logger = serviceProvider.GetRequiredService<ILogger<AboutPage>>();
         BindingContext = _serviceProvider.GetRequiredService<AboutViewModel>();
 #if ANDROID
         CheckUpdateButton.IsVisible = true;
@@ -43,9 +46,10 @@ public partial class AboutPage : ContentPage
                     local["CommonOkText"]?.ToString() ?? string.Empty);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Comprobar actualizaciones nunca debe tumbar la aplicación.
+            _logger.LogError(ex, "No se pudo comprobar si hay actualizaciones.");
+            await ShowActionFailedAsync();
         }
         finally
         {
@@ -67,6 +71,11 @@ public partial class AboutPage : ContentPage
 
             await _serviceProvider.GetRequiredService<INavigationService>().PushAsync("TextReaderPage", path);
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudieron abrir los diagnósticos.");
+            await ShowActionFailedAsync();
+        }
         finally
         {
             _isBusy = false;
@@ -85,18 +94,16 @@ public partial class AboutPage : ContentPage
             if (!await EnsureLogExistsAsync(path))
                 return;
 
-            try
+            await Share.Default.RequestAsync(new ShareFileRequest
             {
-                await Share.Default.RequestAsync(new ShareFileRequest
-                {
-                    Title = LocalizationResourceManager.Instance["AboutShareDiagnosticsText"]?.ToString() ?? string.Empty,
-                    File = new ShareFile(path, DiagnosticsMimeType)
-                });
-            }
-            catch (Exception)
-            {
-                // Compartir el diagnóstico nunca debe tumbar la aplicación.
-            }
+                Title = LocalizationResourceManager.Instance["AboutShareDiagnosticsText"]?.ToString() ?? string.Empty,
+                File = new ShareFile(path, DiagnosticsMimeType)
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo compartir el diagnóstico.");
+            await ShowActionFailedAsync();
         }
         finally
         {
@@ -118,23 +125,22 @@ public partial class AboutPage : ContentPage
             if (!await EnsureLogExistsAsync(path))
                 return;
 
-            try
-            {
-                using var stream = File.OpenRead(path);
-                var result = await FileSaver.Default.SaveAsync(Path.GetFileName(path), stream, CancellationToken.None);
+            using var stream = File.OpenRead(path);
+            var result = await FileSaver.Default.SaveAsync(Path.GetFileName(path), stream, CancellationToken.None);
 
-                if (result.IsSuccessful || result.IsCancelled)
-                    return;
+            if (result.IsSuccessful || result.IsCancelled)
+                return;
 
-                await DisplayAlertAsync(
-                    local["DiagnosticsSaveErrorTitleText"]?.ToString() ?? string.Empty,
-                    local["DiagnosticsSaveErrorText"]?.ToString() ?? string.Empty,
-                    local["CommonOkText"]?.ToString() ?? string.Empty);
-            }
-            catch (Exception)
-            {
-                // Guardar el diagnóstico nunca debe tumbar la aplicación.
-            }
+            _logger.LogWarning("FileSaver no pudo guardar el archivo de diagnóstico.");
+            await DisplayAlertAsync(
+                local["DiagnosticsSaveErrorTitleText"]?.ToString() ?? string.Empty,
+                local["DiagnosticsSaveErrorText"]?.ToString() ?? string.Empty,
+                local["CommonOkText"]?.ToString() ?? string.Empty);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo guardar el diagnóstico.");
+            await ShowActionFailedAsync();
         }
         finally
         {
@@ -157,15 +163,21 @@ public partial class AboutPage : ContentPage
                 Text = AppConstants.About.PlayStoreUrl
             });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Compartir la app nunca debe tumbar la aplicación.
+            _logger.LogError(ex, "No se pudo compartir la aplicación.");
+            await ShowActionFailedAsync();
         }
         finally
         {
             _isBusy = false;
         }
     }
+
+    private Task ShowActionFailedAsync() => DisplayAlertAsync(
+        LocalizationResourceManager.Instance["AboutActionFailedTitleText"]?.ToString() ?? string.Empty,
+        LocalizationResourceManager.Instance["AboutActionFailedText"]?.ToString() ?? string.Empty,
+        LocalizationResourceManager.Instance["CommonOkText"]?.ToString() ?? string.Empty);
 
     private async Task<bool> EnsureLogExistsAsync(string path)
     {

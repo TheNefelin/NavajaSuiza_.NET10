@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
 #if ANDROID
 using Android.Media;
@@ -8,8 +9,14 @@ namespace NavajaSuiza_.NET10.Services.Implementations;
 public class AudioRecordCaptureService : IAudioCaptureService
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly ILogger<AudioRecordCaptureService> _logger;
+    private volatile bool _isCapturing;
 
-    public bool IsCapturing { get; private set; }
+    public bool IsCapturing => _isCapturing;
+
+    public event EventHandler? CaptureFailed;
+
+    public AudioRecordCaptureService(ILogger<AudioRecordCaptureService> logger) => _logger = logger;
 
 #if ANDROID
     private AudioRecord? _record;
@@ -49,7 +56,7 @@ public class AudioRecordCaptureService : IAudioCaptureService
                 return false;
             }
 
-            IsCapturing = true;
+            _isCapturing = true;
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
 
@@ -61,16 +68,56 @@ public class AudioRecordCaptureService : IAudioCaptureService
                     while (!token.IsCancellationRequested)
                     {
                         var read = record.Read(buffer, 0, buffer.Length);
-                        if (read <= 0)
+                        if (read < 0)
+                        {
+                            if (token.IsCancellationRequested)
+                                break;
+
+                            throw new InvalidOperationException($"AudioRecord.Read devolvió el error {read}.");
+                        }
+
+                        if (read == 0)
+                        {
+                            Thread.Sleep(10);
                             continue;
+                        }
 
                         onBuffer(buffer, read);
                     }
                 }
+                catch (Exception ex) when (!token.IsCancellationRequested)
+                {
+                    _isCapturing = false;
+                    _logger.LogError(ex, "Falló la lectura de audio del afinador.");
+                    try
+                    {
+                        CaptureFailed?.Invoke(this, EventArgs.Empty);
+                    }
+                    catch (Exception callbackException)
+                    {
+                        _logger.LogError(callbackException, "Falló el notificador de error de captura de audio.");
+                    }
+                }
                 finally
                 {
-                    try { record.Stop(); } catch { }
-                    record.Release();
+                    try
+                    {
+                        record.Stop();
+                    }
+                    catch (Exception ex) when (!token.IsCancellationRequested)
+                    {
+                        _logger.LogWarning(ex, "No se pudo detener AudioRecord después del fallo.");
+                    }
+
+                    try
+                    {
+                        record.Release();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "No se pudo liberar AudioRecord.");
+                    }
+
                     _record = null;
                 }
             }, token);
@@ -93,19 +140,33 @@ public class AudioRecordCaptureService : IAudioCaptureService
         await _gate.WaitAsync();
         try
         {
-            if (!IsCapturing)
+            if (!IsCapturing && _readTask is null && _cts is null)
                 return;
 
-            IsCapturing = false;
+            _isCapturing = false;
             _cts?.Cancel();
 
 #if ANDROID
-            try { _record?.Stop(); } catch { }
+            try
+            {
+                _record?.Stop();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "AudioRecord ya estaba detenido durante la limpieza.");
+            }
 #endif
 
             if (_readTask is not null)
             {
-                try { await _readTask; } catch { }
+                try
+                {
+                    await _readTask;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Falló la tarea de captura de audio durante la limpieza.");
+                }
             }
 
             _cts?.Dispose();
@@ -119,7 +180,7 @@ public class AudioRecordCaptureService : IAudioCaptureService
     }
 
 #if ANDROID
-    private static AudioRecord? CreateRecord(int sampleRate, int bufferBytes)
+    private AudioRecord? CreateRecord(int sampleRate, int bufferBytes)
     {
         foreach (var source in new[] { AudioSource.Unprocessed, AudioSource.Mic })
         {
@@ -129,11 +190,12 @@ public class AudioRecordCaptureService : IAudioCaptureService
                 if (record.State == global::Android.Media.State.Initialized)
                     return record;
 
+                _logger.LogWarning("AudioRecord no se inicializó para la fuente {AudioSource}; estado {AudioRecordState}.", source, record.State);
                 record.Release();
             }
-            catch
+            catch (Exception ex)
             {
-                // Se prueba la siguiente fuente de audio.
+                _logger.LogWarning(ex, "No se pudo crear AudioRecord para la fuente {AudioSource}.", source);
             }
         }
 

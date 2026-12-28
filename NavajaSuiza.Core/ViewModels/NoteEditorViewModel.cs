@@ -16,6 +16,7 @@ public partial class NoteEditorViewModel : BaseViewModel
 
     private int _editingId;
     private DateTime _editingCreatedAt;
+    private bool _hadReminder;
 
     [ObservableProperty]
     public partial string TitleText { get; set; } = string.Empty;
@@ -73,10 +74,11 @@ public partial class NoteEditorViewModel : BaseViewModel
         IsEditing = item is not null;
         _editingId = item?.Id ?? 0;
         _editingCreatedAt = item?.CreatedAt ?? default;
+        _hadReminder = item?.ReminderAt is not null;
         TitleText = item?.Title ?? string.Empty;
         ContentText = item?.Content ?? string.Empty;
         PageTitle = _languageService.GetString(IsEditing ? "NotesEditTitleText" : "NotesCreateNoteText");
-        HasReminder = item?.ReminderAt is not null;
+        HasReminder = _hadReminder;
         ReminderDate = item?.ReminderAt is DateTime reminder ? reminder.Date : DateTime.Today;
         ReminderTime = item?.ReminderAt is DateTime reminderTime ? reminderTime.TimeOfDay : default;
     }
@@ -162,14 +164,18 @@ public partial class NoteEditorViewModel : BaseViewModel
                 await _reminderScheduler.ScheduleAsync(ReminderKind.Note, noteId, notificationTitle,
                     _languageService.GetString("NotesReminderNotificationBodyText"), scheduledAt);
             }
-            else
+            else if (_hadReminder)
             {
                 await _reminderScheduler.CancelAsync(ReminderKind.Note, noteId);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al programar el recordatorio de la nota {NoteId}", noteId);
+            _logger.LogError(ex, "Error al actualizar el recordatorio de la nota {NoteId}", noteId);
+            await _navigationService.DisplayAlertAsync(
+                _languageService.GetString("NotesErrorTitleText"),
+                _languageService.GetString("ReminderUpdateFailedText"),
+                _languageService.GetString("CommonOkText"));
         }
     }
 }

@@ -17,6 +17,7 @@ public partial class TaskEditorViewModel : BaseViewModel
 
     private int _editingId;
     private DateTime _editingCreatedAt;
+    private bool _hadReminder;
 
     [ObservableProperty]
     public partial string TitleText { get; set; } = string.Empty;
@@ -80,12 +81,13 @@ public partial class TaskEditorViewModel : BaseViewModel
         IsEditing = item is not null;
         _editingId = item?.Id ?? 0;
         _editingCreatedAt = item?.CreatedAt ?? default;
+        _hadReminder = item?.ReminderAt is not null;
         TitleText = item?.Title ?? string.Empty;
         PageTitle = _languageService.GetString(IsEditing ? "NotesEditTaskTitleText" : "NotesCreateTaskText");
 
         NewTaskTitle = string.Empty;
         SelectedImportance = TaskImportance.Low;
-        HasReminder = item?.ReminderAt is not null;
+        HasReminder = _hadReminder;
         ReminderDate = item?.ReminderAt is DateTime reminder ? reminder.Date : DateTime.Today;
         ReminderTime = item?.ReminderAt is DateTime reminderTime ? reminderTime.TimeOfDay : default;
         TaskItems.Clear();
@@ -184,14 +186,18 @@ public partial class TaskEditorViewModel : BaseViewModel
                 await _reminderScheduler.ScheduleAsync(ReminderKind.TaskGroup, groupId, notificationTitle,
                     _languageService.GetString("TasksReminderNotificationBodyText"), scheduledAt);
             }
-            else
+            else if (_hadReminder)
             {
                 await _reminderScheduler.CancelAsync(ReminderKind.TaskGroup, groupId);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al programar el recordatorio del grupo de tareas {GroupId}", groupId);
+            _logger.LogError(ex, "Error al actualizar el recordatorio del grupo de tareas {GroupId}", groupId);
+            await _navigationService.DisplayAlertAsync(
+                _languageService.GetString("NotesErrorTitleText"),
+                _languageService.GetString("ReminderUpdateFailedText"),
+                _languageService.GetString("CommonOkText"));
         }
     }
 

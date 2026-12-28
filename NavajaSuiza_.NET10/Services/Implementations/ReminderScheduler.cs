@@ -50,7 +50,7 @@ public class ReminderScheduler : IReminderScheduler
         var context = Android.App.Application.Context;
         var alarmManager = (Android.App.AlarmManager?)context.GetSystemService(Android.Content.Context.AlarmService);
         if (alarmManager is null)
-            return Task.CompletedTask;
+            throw new InvalidOperationException("Android no proporcionó AlarmManager para programar el recordatorio.");
 
         var notificationId = ToNotificationId(kind, id);
         var intent = new Android.Content.Intent(context, typeof(NoteReminderReceiver))
@@ -62,9 +62,8 @@ public class ReminderScheduler : IReminderScheduler
         var flags = Android.App.PendingIntentFlags.UpdateCurrent;
         if (OperatingSystem.IsAndroidVersionAtLeast(23))
             flags |= Android.App.PendingIntentFlags.Immutable;
-        var pendingIntent = Android.App.PendingIntent.GetBroadcast(context, notificationId, intent, flags);
-        if (pendingIntent is null)
-            return Task.CompletedTask;
+        var pendingIntent = Android.App.PendingIntent.GetBroadcast(context, notificationId, intent, flags)
+            ?? throw new InvalidOperationException("Android no pudo crear el PendingIntent del recordatorio.");
 
         var triggerAtMillis = (long)(localFireTime.ToUniversalTime() - DateTime.UnixEpoch).TotalMilliseconds;
         if (OperatingSystem.IsAndroidVersionAtLeast(23))
@@ -105,7 +104,7 @@ public class ReminderScheduler : IReminderScheduler
         var context = Android.App.Application.Context;
         var alarmManager = (Android.App.AlarmManager?)context.GetSystemService(Android.Content.Context.AlarmService);
         if (alarmManager is null)
-            return Task.CompletedTask;
+            throw new InvalidOperationException("Android no proporcionó AlarmManager para cancelar el recordatorio.");
 
         var notificationId = ToNotificationId(kind, id);
         var intent = new Android.Content.Intent(context, typeof(NoteReminderReceiver)).SetAction(ActionReminder);

@@ -72,6 +72,8 @@ public partial class MicTunerViewModel : BaseViewModel
     [ObservableProperty]
     public partial TuningState State { get; set; }
 
+    public event EventHandler? CaptureFailed;
+
     public MicTunerViewModel(
         IPitchDetector pitchDetector,
         IAudioCaptureService audioCapture,
@@ -82,6 +84,7 @@ public partial class MicTunerViewModel : BaseViewModel
         _audioCapture = audioCapture;
         _logger = logger;
         _preferences = preferences;
+        _audioCapture.CaptureFailed += OnCaptureFailed;
 
         SensitivityDb = _preferences.GetDouble(SensitivityPreferenceKey, DefaultSensitivityDb);
     }
@@ -106,9 +109,9 @@ public partial class MicTunerViewModel : BaseViewModel
         }
 
         var started = await _audioCapture.StartAsync(SampleRate, OnBuffer);
-        IsListening = started;
+        IsListening = started && _audioCapture.IsCapturing;
 
-        if (started)
+        if (IsListening)
             return;
 
         _logger.LogWarning("No se pudo iniciar la captura de micrófono");
@@ -117,9 +120,38 @@ public partial class MicTunerViewModel : BaseViewModel
 
     public override void Cleanup()
     {
-        _ = _audioCapture.StopAsync();
+        _audioCapture.CaptureFailed -= OnCaptureFailed;
+        _ = StopCaptureAsync();
         IsListening = false;
         base.Cleanup();
+    }
+
+    private async Task StopCaptureAsync()
+    {
+        try
+        {
+            await _audioCapture.StopAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo detener la captura del afinador.");
+        }
+    }
+
+    private void OnCaptureFailed(object? sender, EventArgs e)
+    {
+        void HandleFailure()
+        {
+            IsListening = false;
+            Publish("--", 0, 0);
+            CaptureFailed?.Invoke(this, EventArgs.Empty);
+        }
+
+        var context = _uiContext;
+        if (context is null || SynchronizationContext.Current == context)
+            HandleFailure();
+        else
+            context.Post(_ => HandleFailure(), null);
     }
 
     private void OnBuffer(short[] buffer, int count)

@@ -87,12 +87,13 @@ public class NotesViewModelTests
         await vm.DeleteNoteCommand.ExecuteAsync(item);
 
         _repositoryMock.Verify(r => r.DeleteAsync(3), Times.Once);
+        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.Note, It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
     public async Task DeleteNote_WhenConfirmed_CancelsReminder()
     {
-        var note = new Note { Id = 3, Title = "Borrar", CreatedAt = DateTime.UtcNow };
+        var note = new Note { Id = 3, Title = "Borrar", CreatedAt = DateTime.UtcNow, ReminderAt = DateTime.UtcNow.AddHours(1) };
         _repositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync([note]);
         _navigationServiceMock.Setup(n => n.DisplayAlertConfirmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .ReturnsAsync(true);
@@ -104,6 +105,28 @@ public class NotesViewModelTests
         await vm.DeleteNoteCommand.ExecuteAsync(item);
 
         _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.Note, 3), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteNote_WhenReminderCancellationFails_DeletesNoteAndShowsWarning()
+    {
+        var note = new Note { Id = 3, Title = "Borrar", CreatedAt = DateTime.UtcNow, ReminderAt = DateTime.UtcNow.AddHours(1) };
+        _repositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync([note]);
+        _navigationServiceMock.Setup(n => n.DisplayAlertConfirmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(true);
+        _reminderSchedulerMock
+            .Setup(r => r.CancelAsync(ReminderKind.Note, 3))
+            .ThrowsAsync(new InvalidOperationException("scheduler unavailable"));
+
+        var vm = CreateSut();
+        await vm.OnPageAppearingAsync();
+        var item = (NoteListItem)vm.Sections.SelectMany(s => s).Single();
+
+        await vm.DeleteNoteCommand.ExecuteAsync(item);
+
+        _repositoryMock.Verify(r => r.DeleteAsync(3), Times.Once);
+        _navigationServiceMock.Verify(n => n.DisplayAlertAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Once);
     }
 
     [Fact]
@@ -139,13 +162,14 @@ public class NotesViewModelTests
         await vm.DeleteTaskCommand.ExecuteAsync(item);
 
         _taskGroupsRepositoryMock.Verify(r => r.DeleteAsync(9), Times.Once);
+        _reminderSchedulerMock.Verify(r => r.CancelAsync(ReminderKind.TaskGroup, It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
     public async Task DeleteTask_WhenConfirmed_CancelsReminder()
     {
         _taskGroupsRepositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync([
-            new TaskGroup { Id = 9, Title = "Grupo", CreatedAt = DateTime.UtcNow }
+            new TaskGroup { Id = 9, Title = "Grupo", CreatedAt = DateTime.UtcNow, ReminderAt = DateTime.UtcNow.AddHours(1) }
         ]);
         _navigationServiceMock.Setup(n => n.DisplayAlertConfirmAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .ReturnsAsync(true);
