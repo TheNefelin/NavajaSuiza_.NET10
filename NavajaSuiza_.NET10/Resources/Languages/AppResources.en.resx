@@ -725,4 +725,6 @@
   <data name="TunerCaptureFailedText" xml:space="preserve"><value>Audio capture failed. Reopen the tuner and try again.</value></data>
   <data name="AboutActionFailedTitleText" xml:space="preserve"><value>Action could not be completed</value></data>
   <data name="AboutActionFailedText" xml:space="preserve"><value>The operation failed. Check the logs for more information.</value></data>
+  <data name="SecurityCheckFailedText" xml:space="preserve"><value>Security could not be checked. Please try again.</value></data>
+  <data name="SecuritySaveFailedText" xml:space="preserve"><value>The PIN settings could not be saved.</value></data>
 </root>

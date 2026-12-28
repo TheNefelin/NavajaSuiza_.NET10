@@ -60,8 +60,21 @@
             </VerticalStackLayout>
         </ScrollView>
 
+        <Grid
+            IsVisible="{Binding IsBusy, FallbackValue=False}"
+            BackgroundColor="#80000000"
+            ZIndex="1">
+            <ActivityIndicator
+                IsRunning="{Binding IsBusy}"
+                Color="{StaticResource MyAccentBlue}"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                WidthRequest="48"
+                HeightRequest="48" />
+        </Grid>
+
         <!-- Mismo bloqueo que la lista: si hay PIN y/o biometría activos, se autentica antes de editar -->
-        <components:PinLockView x:Name="LockView" ShowSetupPrompt="False" />
+        <components:PinLockView x:Name="LockView" ShowSetupPrompt="False" ZIndex="2" />
     </Grid>
 
 </ContentPage>

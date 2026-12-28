@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.ViewModels;
+using NavajaSuiza_.NET10.Pages.Components;
 
 namespace NavajaSuiza_.NET10.Pages;
 
@@ -9,6 +11,7 @@ public partial class PinSetupPage : ContentPage
     private readonly IServiceProvider _serviceProvider;
     private readonly IAppLockService _lockService;
     private readonly IBiometricService _biometricService;
+    private readonly ILogger<PinSetupPage> _logger;
     private bool _suppressToggle;
     private bool _refreshingSecurityState;
 
@@ -19,6 +22,8 @@ public partial class PinSetupPage : ContentPage
 
         _lockService = serviceProvider.GetRequiredService<IAppLockService>();
         _biometricService = serviceProvider.GetRequiredService<IBiometricService>();
+        _logger = serviceProvider.GetRequiredService<ILogger<PinSetupPage>>();
+        LockView.Logger = serviceProvider.GetRequiredService<ILogger<PinLockView>>();
         LockView.LockService = _lockService;
         LockView.BiometricService = _biometricService;
     }
@@ -31,7 +36,6 @@ public partial class PinSetupPage : ContentPage
         BindingContext = viewModel;
 
         RefreshSecurityState();
-        _ = LockView.CheckAsync();
     }
 
     protected override void OnAppearing()
@@ -39,7 +43,6 @@ public partial class PinSetupPage : ContentPage
         base.OnAppearing();
 
         RefreshSecurityState();
-        _ = LockView.CheckAsync();
     }
 
     private void RefreshSecurityState()
@@ -56,7 +59,12 @@ public partial class PinSetupPage : ContentPage
         _suppressToggle = true;
         try
         {
+            await LockView.CheckAsync();
             await viewModel.InitializeAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo inicializar la pantalla de seguridad.");
         }
         finally
         {

@@ -725,4 +725,6 @@
   <data name="TunerCaptureFailedText" xml:space="preserve"><value>Ljudinspelningen misslyckades. Öppna stämapparaten igen och försök på nytt.</value></data>
   <data name="AboutActionFailedTitleText" xml:space="preserve"><value>Åtgärden kunde inte slutföras</value></data>
   <data name="AboutActionFailedText" xml:space="preserve"><value>Åtgärden misslyckades. Kontrollera loggarna för mer information.</value></data>
+  <data name="SecurityCheckFailedText" xml:space="preserve"><value>Säkerheten kunde inte kontrolleras. Försök igen.</value></data>
+  <data name="SecuritySaveFailedText" xml:space="preserve"><value>PIN-inställningarna kunde inte sparas.</value></data>
 </root>

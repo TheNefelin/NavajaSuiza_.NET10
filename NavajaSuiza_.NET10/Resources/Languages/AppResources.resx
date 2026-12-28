@@ -777,4 +777,10 @@
   <data name="AboutActionFailedText" xml:space="preserve">
     <value>La operación falló. Revisa los registros para obtener más información.</value>
   </data>
+  <data name="SecurityCheckFailedText" xml:space="preserve">
+    <value>No se pudo comprobar la seguridad. Inténtalo de nuevo.</value>
+  </data>
+  <data name="SecuritySaveFailedText" xml:space="preserve">
+    <value>No se pudo guardar la configuración del PIN.</value>
+  </data>
 </root>

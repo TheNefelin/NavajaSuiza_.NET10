@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using NavajaSuiza_.NET10.Extensions;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.Models;
@@ -6,6 +7,11 @@ namespace NavajaSuiza_.NET10.Pages.Components;
 
 public partial class PinLockView : ContentView
 {
+    private readonly SemaphoreSlim _checkGate = new(1, 1);
+    private bool _isBusy;
+
+    public ILogger<PinLockView>? Logger { get; set; }
+
     public static readonly BindableProperty LockServiceProperty = BindableProperty.Create(
         nameof(LockService), typeof(IAppLockService), typeof(PinLockView));
 
@@ -54,39 +60,10 @@ public partial class PinLockView : ContentView
         if (LockService is null)
             return false;
 
-        // La sesión autenticada dura mientras la app esté abierta; se cierra al segundo plano.
-        if (LockService.IsUnlocked)
+        await _checkGate.WaitAsync();
+        try
         {
-            IsVisible = false;
-            return false;
-        }
-
-        // NUEVO: Verificar si hay lockout activo por fallos consecutivos
-        var remainingLockout = await LockService.GetRemainingLockoutAsync();
-        if (remainingLockout > TimeSpan.Zero)
-        {
-            // Hay lockout activo: mostrar bloqueo con tiempo restante
-            IsVisible = true;
-            LockPanel.IsVisible = true;
-            SetupPanel.IsVisible = false;
-
-            LockMessage.Text = LocalizationResourceManager.Instance["LockedOutText"]?.ToString()
-                + $" {(int)remainingLockout.TotalSeconds:00}s";
-            LockMessage.IsVisible = true;
-            GoToSecurityButton.IsVisible = false;
-
-            return true; // Bloqueado: no cargar lista
-        }
-
-        var hasPin = await LockService.IsPinSetAsync();
-        var biometricEnabled = await LockService.IsBiometricEnabledAsync();
-        var biometricAvailable = biometricEnabled
-            && BiometricService is not null
-            && await BiometricService.IsBiometricAvailableAsync();
-
-        if (!hasPin && !biometricEnabled)
-        {
-            if (!ShowSetupPrompt)
+            if (LockService.IsUnlocked)
             {
                 IsVisible = false;
                 return false;
@@ -94,34 +71,82 @@ public partial class PinLockView : ContentView
 
             IsVisible = true;
             LockPanel.IsVisible = false;
-            SetupPanel.IsVisible = true;
-            SetupMessageLabel.Text = LocalizationResourceManager.Instance["AppSecurityNeededText"]?.ToString();
-            ContinueButton.IsVisible = true;
-            GoToSecurityButton.IsVisible = false;
-            return true;
-        }
+            SetupPanel.IsVisible = false;
+            LockMessage.IsVisible = false;
+            SetBusy(true);
 
-        if (!hasPin && !biometricAvailable && !ShowSetupPrompt)
+            try
+            {
+                var remainingLockout = await LockService.GetRemainingLockoutAsync();
+                if (remainingLockout > TimeSpan.Zero)
+                {
+                    LockPanel.IsVisible = true;
+                    LockMessage.Text = LocalizationResourceManager.Instance["LockedOutText"]?.ToString()
+                        + $" {(int)remainingLockout.TotalSeconds:00}s";
+                    LockMessage.IsVisible = true;
+                    GoToSecurityButton.IsVisible = false;
+                    return true;
+                }
+
+                var hasPin = await LockService.IsPinSetAsync();
+                var biometricEnabled = await LockService.IsBiometricEnabledAsync();
+                var biometricAvailable = biometricEnabled
+                    && BiometricService is not null
+                    && await BiometricService.IsBiometricAvailableAsync();
+
+                if (!hasPin && !biometricEnabled)
+                {
+                    if (!ShowSetupPrompt)
+                    {
+                        IsVisible = false;
+                        return false;
+                    }
+
+                    SetupPanel.IsVisible = true;
+                    SetupMessageLabel.Text = LocalizationResourceManager.Instance["AppSecurityNeededText"]?.ToString();
+                    ContinueButton.IsVisible = true;
+                    GoToSecurityButton.IsVisible = false;
+                    return true;
+                }
+
+                if (!hasPin && !biometricAvailable && !ShowSetupPrompt)
+                {
+                    IsVisible = false;
+                    return false;
+                }
+
+                LockPanel.IsVisible = true;
+                PinEntry.IsVisible = hasPin;
+                UnlockButton.IsVisible = hasPin;
+                LockedTitleLabel.Text = hasPin
+                    ? LocalizationResourceManager.Instance["AppLockedText"]?.ToString()
+                    : LocalizationResourceManager.Instance["BiometricLockedText"]?.ToString();
+                FingerprintButton.IsVisible = biometricEnabled;
+                GoToSecurityButton.IsVisible = !hasPin && biometricEnabled && !biometricAvailable;
+                PinEntry.Text = string.Empty;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger?.LogError(ex, "No se pudo determinar el estado del bloqueo 2FA.");
+                SetupPanel.IsVisible = false;
+                LockPanel.IsVisible = true;
+                PinEntry.IsVisible = false;
+                UnlockButton.IsVisible = false;
+                FingerprintButton.IsVisible = false;
+                GoToSecurityButton.IsVisible = false;
+                ShowMessage(LocalizationResourceManager.Instance["SecurityCheckFailedText"]?.ToString());
+                return true;
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+        finally
         {
-            IsVisible = false;
-            return false;
+            _checkGate.Release();
         }
-
-        IsVisible = true;
-        SetupPanel.IsVisible = false;
-        LockPanel.IsVisible = true;
-
-        PinEntry.IsVisible = hasPin;
-        UnlockButton.IsVisible = hasPin;
-        LockedTitleLabel.Text = hasPin
-            ? LocalizationResourceManager.Instance["AppLockedText"]?.ToString()
-            : LocalizationResourceManager.Instance["BiometricLockedText"]?.ToString();
-        FingerprintButton.IsVisible = biometricEnabled;
-
-        GoToSecurityButton.IsVisible = !hasPin && biometricEnabled && !biometricAvailable;
-        PinEntry.Text = string.Empty;
-        LockMessage.IsVisible = false;
-        return true;
     }
 
     private void OnContinueClicked(object? sender, EventArgs e)
@@ -139,24 +164,44 @@ public partial class PinLockView : ContentView
         if (LockService is null)
             return;
 
-        var local = LocalizationResourceManager.Instance;
-
-        switch (await LockService.VerifyPinAsync(PinEntry.Text ?? string.Empty))
+        await _checkGate.WaitAsync();
+        if (_isBusy)
         {
-            case PinVerifyResult.Success:
-                CompleteUnlock();
-                break;
+            _checkGate.Release();
+            return;
+        }
 
-            case PinVerifyResult.LockedOut:
-                var remaining = await LockService.GetRemainingLockoutAsync();
-                ShowMessage(string.Format(
-                    local["LockedOutText"]?.ToString() ?? string.Empty,
-                    $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}"));
-                break;
+        var local = LocalizationResourceManager.Instance;
+        SetBusy(true);
+        try
+        {
+            switch (await LockService.VerifyPinAsync(PinEntry.Text ?? string.Empty))
+            {
+                case PinVerifyResult.Success:
+                    CompleteUnlock();
+                    break;
 
-            default:
-                ShowMessage(local["PinWrongText"]?.ToString());
-                break;
+                case PinVerifyResult.LockedOut:
+                    var remaining = await LockService.GetRemainingLockoutAsync();
+                    ShowMessage(string.Format(
+                        local["LockedOutText"]?.ToString() ?? string.Empty,
+                        $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}"));
+                    break;
+
+                default:
+                    ShowMessage(local["PinWrongText"]?.ToString());
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogError(ex, "No se pudo verificar el PIN 2FA.");
+            ShowMessage(local["SecurityCheckFailedText"]?.ToString());
+        }
+        finally
+        {
+            SetBusy(false);
+            _checkGate.Release();
         }
     }
 
@@ -165,10 +210,17 @@ public partial class PinLockView : ContentView
         if (LockService is null || BiometricService is null)
             return;
 
+        await _checkGate.WaitAsync();
+        if (_isBusy)
+        {
+            _checkGate.Release();
+            return;
+        }
+
         var local = LocalizationResourceManager.Instance;
+        SetBusy(true);
         try
         {
-            // La operación de descifrado se autentica con el mismo cipher que usa el Keystore.
             if (!await LockService.UnlockWithBiometricAsync(
                 local["BiometricLockedText"]?.ToString() ?? string.Empty,
                 local["CancelText"]?.ToString() ?? string.Empty))
@@ -178,13 +230,22 @@ public partial class PinLockView : ContentView
                     GoToSecurityButton.IsVisible = true;
                 return;
             }
+
+            CompleteUnlock();
         }
         catch (OperationCanceledException)
         {
-            return;
         }
-
-        CompleteUnlock();
+        catch (Exception ex)
+        {
+            Logger?.LogError(ex, "No se pudo completar la autenticación biométrica 2FA.");
+            ShowMessage(local["SecurityCheckFailedText"]?.ToString());
+        }
+        finally
+        {
+            SetBusy(false);
+            _checkGate.Release();
+        }
     }
 
     private void CompleteUnlock()
@@ -193,6 +254,18 @@ public partial class PinLockView : ContentView
         LockMessage.IsVisible = false;
         IsVisible = false;
         Unlocked?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetBusy(bool isBusy)
+    {
+        _isBusy = isBusy;
+        BusyIndicator.IsVisible = isBusy;
+        BusyIndicator.IsRunning = isBusy;
+        PinEntry.IsEnabled = !isBusy;
+        UnlockButton.IsEnabled = !isBusy;
+        FingerprintButton.IsEnabled = !isBusy;
+        ContinueButton.IsEnabled = !isBusy;
+        GoToSecurityButton.IsEnabled = !isBusy;
     }
 
     private void ShowMessage(string? message)

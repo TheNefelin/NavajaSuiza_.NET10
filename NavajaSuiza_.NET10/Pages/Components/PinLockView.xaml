@@ -92,6 +92,16 @@
                 CornerRadius="8"
                 HeightRequest="44" />
         </VerticalStackLayout>
+
+        <ActivityIndicator
+            x:Name="BusyIndicator"
+            IsVisible="False"
+            IsRunning="False"
+            Color="{StaticResource MyAccentBlue}"
+            HorizontalOptions="Center"
+            VerticalOptions="Center"
+            WidthRequest="48"
+            HeightRequest="48" />
     </Grid>
 
 </ContentView>

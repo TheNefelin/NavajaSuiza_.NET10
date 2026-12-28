@@ -74,7 +74,8 @@ public sealed class AppLockService : IAppLockService
     public async Task SetPinAsync(string pin)
     {
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(pin, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
+        var hash = await Task.Run(() => Rfc2898DeriveBytes.Pbkdf2(
+            pin, salt, Iterations, HashAlgorithmName.SHA256, KeySize));
         try
         {
             await _storage.SetAsync(SaltKey, Convert.ToBase64String(salt));
@@ -114,13 +115,13 @@ public sealed class AppLockService : IAppLockService
 
         var expected = Convert.FromBase64String(hash);
         var saltBytes = Convert.FromBase64String(salt);
-        var derived = DeriveKeys(pin, saltBytes, Iterations);
+        var derived = await Task.Run(() => DeriveKeys(pin, saltBytes, Iterations));
         var usedLegacyDerivation = false;
 
         if (!CryptographicOperations.FixedTimeEquals(expected, derived.AsSpan(0, KeySize)))
         {
             CryptographicOperations.ZeroMemory(derived);
-            derived = DeriveKeys(pin, saltBytes, LegacyIterations);
+            derived = await Task.Run(() => DeriveKeys(pin, saltBytes, LegacyIterations));
             usedLegacyDerivation = CryptographicOperations.FixedTimeEquals(expected, derived.AsSpan(0, KeySize));
         }
 
@@ -159,7 +160,7 @@ public sealed class AppLockService : IAppLockService
 
             if (usedLegacyDerivation)
             {
-                var current = DeriveKeys(pin, saltBytes, Iterations);
+                var current = await Task.Run(() => DeriveKeys(pin, saltBytes, Iterations));
                 try
                 {
                     if (dataKey is not null)

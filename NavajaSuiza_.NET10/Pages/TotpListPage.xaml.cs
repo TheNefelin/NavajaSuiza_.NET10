@@ -2,6 +2,7 @@ using CommunityToolkit.Maui.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NavajaSuiza_.NET10.Extensions;
+using NavajaSuiza_.NET10.Pages.Components;
 using NavajaSuiza.Core.Interfaces;
 using NavajaSuiza.Core.ViewModels;
 
@@ -28,6 +29,7 @@ public partial class TotpListPage : ContentPage
         _biometricService = serviceProvider.GetRequiredService<IBiometricService>();
         _logger = serviceProvider.GetRequiredService<ILogger<TotpListPage>>();
 
+        LockView.Logger = serviceProvider.GetRequiredService<ILogger<PinLockView>>();
         LockView.LockService = _lockService;
         LockView.BiometricService = _biometricService;
         LockView.Unlocked += (_, _) => Start();
@@ -58,12 +60,7 @@ public partial class TotpListPage : ContentPage
         base.OnDisappearing();
         _timerRunning = false;
 
-        if (Navigation.NavigationStack.LastOrDefault() is not TotpEditorPage)
-        {
-            _viewModel?.ClearSensitiveData();
-            _lockService.Lock();
-        }
-
+        _ = LockIfLeavingListAsync();
         _ = ReturnToHubIfStillTopAsync();
     }
 
@@ -76,6 +73,16 @@ public partial class TotpListPage : ContentPage
         _timerRunning = false;
         _ = ReturnToTotpHubAsync();
         return true;
+    }
+
+    private async Task LockIfLeavingListAsync()
+    {
+        await Task.Yield();
+        if (Navigation.NavigationStack.LastOrDefault() is TotpEditorPage)
+            return;
+
+        _viewModel?.ClearSensitiveData();
+        _lockService.Lock();
     }
 
     private async Task ReturnToHubIfStillTopAsync()

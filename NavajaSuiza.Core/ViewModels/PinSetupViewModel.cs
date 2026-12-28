@@ -102,12 +102,28 @@ public partial class PinSetupViewModel : BaseViewModel
             return;
         }
 
-        await _repository.MigrateLegacyEncryptionAsync(_lockService.DataKey);
-        await _lockService.SetPinAsync(Pin);
-        Pin = string.Empty;
-        ConfirmPin = string.Empty;
-        HasPin = true;
-        await _navigationService.PopAsync();
+        IsBusy = true;
+        try
+        {
+            await _repository.MigrateLegacyEncryptionAsync(_lockService.DataKey);
+            await _lockService.SetPinAsync(Pin);
+            Pin = string.Empty;
+            ConfirmPin = string.Empty;
+            HasPin = true;
+            await _navigationService.PopAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo guardar la configuración del PIN.");
+            await _navigationService.DisplayAlertAsync(
+                _languageService.GetString("SecurityText"),
+                _languageService.GetString("SecuritySaveFailedText"),
+                _languageService.GetString("CommonOkText"));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
