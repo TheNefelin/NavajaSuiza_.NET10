@@ -25,6 +25,7 @@ TOTP/PIN → `NavajaSuiza.Core/Services/`, `NavajaSuiza.Core/Interfaces/`, `Nava
 | 2026-12-23 | Aceptado | Escáner: `ViewfinderMode`, marco, `TorchOn` y arranque por `CurrentZoomFactor` + reintento 2 s / margen 6 s | Sin evento "cámara lista" |
 | 2026-12-23 | Aceptado | Secretos TOTP en `SecureStorage`; PIN y biometría son solo controles de acceso | Los factores no cifran ni derivan claves de datos |
 | 2026-12-23 | Aceptado | Migrar `v2.` heredado tras recuperar y validar su clave; almacenar JSON en `SecureStorage` antes de borrar envolturas | Compatibilidad sin perder secretos existentes |
+| 2026-12-29 | Aceptado | Duplicado antes del formulario (QR/imagen/otpauth) con `ContainsSecretAsync` sin desbloqueo y secretos normalizados | Aviso al escanear; `v2.` cifrado se atrapa al guardar |
 
 ## Estado
 
@@ -32,11 +33,11 @@ TOTP/PIN → `NavajaSuiza.Core/Services/`, `NavajaSuiza.Core/Interfaces/`, `Nava
 - [x] Seguridad: PIN con retraso progresivo, prompt biométrico independiente, `PinLockView` y bloqueo al salir de la lista/segundo plano.
 - [x] Play updates flexibles; escáner QR; visor con caché; AAB dentro de los requisitos Play feb 2027 (12,47 MB).
 - [x] Secretos TOTP nuevos en `SecureStorage`; PIN/biometría solo controlan acceso. Migración `v2.` heredada tras autenticar.
-- Verificación: última suite registrada 529/529; build MAUI actual correcto; update Play pendiente en dispositivo.
+- Verificación: suite 541/541; build MAUI correcto; update Play validado en dispositivo.
 
 ## Pendientes
 
-- Probar en A11/S22: PIN, 3 fallos, huella, factores, lista/Seguridad, escáner y update Play con dos versionCodes consecutivos.
+- Validar en dispositivo aviso de duplicado antes del formulario y texto del retraso tras 3 fallos.
 - Medir memoria (RSS anónimo + swap y bitmaps) antes de optimizar: Play Console vitals / Perfetto / `dumpsys meminfo`.
 
 ## Deuda técnica

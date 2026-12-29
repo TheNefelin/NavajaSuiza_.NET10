@@ -115,6 +115,16 @@ public class MainActivity : MauiAppCompatActivity
                 return;
             }
 
+            var repository = services.GetRequiredService<ITotpAccountRepository>();
+            if (await repository.ContainsSecretAsync(account.Secret))
+            {
+                await navigation.DisplayAlertAsync(
+                    language.GetString("TotpErrorTitleText"),
+                    language.GetString("TotpDuplicateText"),
+                    language.GetString("CommonOkText"));
+                return;
+            }
+
             // Primero la lista: al guardar o cancelar el formulario se vuelve a ella.
             await navigation.PushAsync("TotpPage");
             await navigation.PushAsync("TotpEditorPage", account);

@@ -38,13 +38,41 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         }
     }
 
+    public async Task<bool> ContainsSecretAsync(string secret)
+    {
+        var normalized = NormalizeSecret(secret);
+        await _gate.WaitAsync();
+        try
+        {
+            var raw = await _secureStorage.GetAsync(StorageKey);
+            // Los datos v2. cifrados no se pueden inspeccionar sin autenticar: el duplicado
+            // lo detecta igualmente AddAsync tras la migración.
+            if (string.IsNullOrWhiteSpace(raw) || raw.StartsWith(EncryptedPrefix, StringComparison.Ordinal))
+                return false;
+
+            try
+            {
+                var accounts = JsonSerializer.Deserialize<List<TotpAccount>>(raw, _jsonOptions) ?? [];
+                return accounts.Any(a => SameSecret(a.Secret, normalized));
+            }
+            catch (JsonException)
+            {
+                return false;   // el guardado propagará el error de formato
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async Task<bool> AddAsync(TotpAccount account)
     {
         await _gate.WaitAsync();
         try
         {
             var accounts = await ReadAsync(allowAddWhenLocked: true);
-            if (accounts.Any(a => string.Equals(a.Secret, account.Secret, StringComparison.Ordinal)))
+            if (accounts.Any(a => SameSecret(a.Secret, account.Secret)))
                 return false;   // mismo secreto = misma cuenta
 
             accounts.Add(account);
@@ -64,14 +92,14 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
         {
             var accounts = await ReadAsync();
             var index = accounts.FindIndex(a =>
-                a.Secret == original.Secret &&
+                SameSecret(a.Secret, original.Secret) &&
                 a.Issuer == original.Issuer &&
                 a.AccountName == original.AccountName);
 
             if (index < 0)
                 return false;
 
-            if (accounts.Any(a => a.Secret == updated.Secret && a != accounts[index]))
+            if (accounts.Any(a => SameSecret(a.Secret, updated.Secret) && a != accounts[index]))
                 return false;   // el secreto nuevo ya pertenece a otra cuenta
 
             accounts[index] = updated;
@@ -93,7 +121,7 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
             accounts.RemoveAll(a =>
                 a.Issuer == account.Issuer &&
                 a.AccountName == account.AccountName &&
-                a.Secret == account.Secret);
+                SameSecret(a.Secret, account.Secret));
 
             await WriteAsync(accounts);
         }
@@ -175,6 +203,11 @@ public sealed class TotpAccountRepository : ITotpAccountRepository
 
         await StoreRawAsync(json);
     }
+
+    private static string NormalizeSecret(string? secret) => secret?.Trim().ToUpperInvariant() ?? string.Empty;
+
+    private static bool SameSecret(string? left, string? right) =>
+        string.Equals(NormalizeSecret(left), NormalizeSecret(right), StringComparison.Ordinal);
 
     private byte[] RequireDataKey() =>
         _lockService?.DataKey ??

@@ -81,8 +81,9 @@ public partial class PinLockView : ContentView
                 if (remainingLockout > TimeSpan.Zero)
                 {
                     LockPanel.IsVisible = true;
-                    LockMessage.Text = LocalizationResourceManager.Instance["LockedOutText"]?.ToString()
-                        + $" {(int)remainingLockout.TotalSeconds:00}s";
+                    LockMessage.Text = string.Format(
+                        LocalizationResourceManager.Instance["LockedOutText"]?.ToString() ?? "{0}",
+                        $"{(int)remainingLockout.TotalMinutes:00}:{remainingLockout.Seconds:00}");
                     LockMessage.IsVisible = true;
                     GoToSecurityButton.IsVisible = false;
                     return true;

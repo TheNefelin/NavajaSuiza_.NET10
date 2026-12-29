@@ -73,6 +73,8 @@ internal sealed class NullTotpRepository : ITotpAccountRepository
 {
     public Task<List<TotpAccount>> GetAllAsync() => Task.FromResult(new List<TotpAccount>());
 
+    public Task<bool> ContainsSecretAsync(string secret) => Task.FromResult(false);
+
     public Task<bool> AddAsync(TotpAccount account) => Task.FromResult(true);
 
     public Task<bool> UpdateAsync(TotpAccount original, TotpAccount updated) => Task.FromResult(true);

@@ -14,6 +14,9 @@ public class TotpHubViewModelTests
 
         public Task<List<TotpAccount>> GetAllAsync() => Task.FromResult(Accounts.ToList());
 
+        public Task<bool> ContainsSecretAsync(string secret) =>
+            Task.FromResult(Accounts.Any(a => a.Secret == secret));
+
         public Task<bool> AddAsync(TotpAccount account)
         {
             if (Accounts.Any(a => a.Secret == account.Secret))

@@ -16,6 +16,7 @@ public partial class TotpScanPage : ContentPage
     private const int GiveUpDelayMs = 6000;
 
     private readonly INavigationService _navigationService;
+    private readonly ITotpAccountRepository _repository;
     private readonly ILogger<TotpScanPage> _logger;
     private readonly Stopwatch _startupStopwatch = new();
 
@@ -29,6 +30,7 @@ public partial class TotpScanPage : ContentPage
     {
         InitializeComponent();
         _navigationService = serviceProvider.GetRequiredService<INavigationService>();
+        _repository = serviceProvider.GetRequiredService<ITotpAccountRepository>();
         _logger = serviceProvider.GetRequiredService<ILogger<TotpScanPage>>();
     }
 
@@ -220,6 +222,12 @@ public partial class TotpScanPage : ContentPage
         try
         {
             await Task.Delay(200);
+            if (await WarnIfDuplicateAsync(account))
+            {
+                await _navigationService.PopAsync();   // cierra el escáner sin abrir el formulario
+                return;
+            }
+
             await _navigationService.PopAsync();   // cierra el escáner
             await _navigationService.PushAsync("TotpEditorPage", account);
         }
@@ -227,6 +235,20 @@ public partial class TotpScanPage : ContentPage
         {
             _logger.LogError(ex, "Escaner: no se pudo abrir el editor tras la deteccion");
         }
+    }
+
+    /// <summary>Avisa antes de navegar si el secreto escaneado ya está guardado.</summary>
+    private async Task<bool> WarnIfDuplicateAsync(NavajaSuiza.Core.Models.TotpAccount account)
+    {
+        if (!await _repository.ContainsSecretAsync(account.Secret))
+            return false;
+
+        var local = LocalizationResourceManager.Instance;
+        await _navigationService.DisplayAlertAsync(
+            local["TotpErrorTitleText"]?.ToString() ?? string.Empty,
+            local["TotpDuplicateText"]?.ToString() ?? string.Empty,
+            local["CommonOkText"]?.ToString() ?? string.Empty);
+        return true;
     }
 
     private async void OnPickImageClicked(object? sender, EventArgs e)
@@ -256,6 +278,9 @@ public partial class TotpScanPage : ContentPage
             }
 
             _logger.LogInformation("Escaner: QR de 2FA leído desde imagen");
+            if (await WarnIfDuplicateAsync(account))
+                return;
+
             await _navigationService.PushAsync("TotpEditorPage", account);
         }
         catch (Exception ex)

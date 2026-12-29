@@ -124,6 +124,69 @@ public class TotpAccountRepositoryTests
     }
 
     [Fact]
+    public async Task Add_SameSecretInDifferentCase_KeepsOne()
+    {
+        var sut = CreateSut();
+
+        Assert.True(await sut.AddAsync(Account(secret: "jbswy3dpehpk3pxp")));
+        Assert.False(await sut.AddAsync(Account("Otro", "otro@example.com", "JBSWY3DPEHPK3PXP")));
+
+        Assert.Single(await sut.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task ContainsSecret_WithoutUnlockedSession_DetectsExistingSecret()
+    {
+        var sut = CreateSut();
+        await sut.AddAsync(Account());
+        var lockedSut = new TotpAccountRepository(_storage, new FakeAppLockService());
+
+        Assert.True(await lockedSut.ContainsSecretAsync("jbswy3dpehpk3pxp"));
+        Assert.False(await lockedSut.ContainsSecretAsync("MZXW6YTBOI======"));
+    }
+
+    [Fact]
+    public async Task ContainsSecret_WithLegacyEncryptedPayload_ReturnsFalse()
+    {
+        var sut = CreateSut();
+        await sut.AddAsync(Account());
+        await StoreAsLegacyEncryptedAsync(RandomNumberGenerator.GetBytes(32));
+
+        Assert.False(await sut.ContainsSecretAsync("JBSWY3DPEHPK3PXP"));
+    }
+
+    [Fact]
+    public async Task ContainsSecret_WithCorruptedJson_ReturnsFalse()
+    {
+        await _storage.SetAsync(TotpAccountRepository.StorageKey, "{esto no es json");
+
+        Assert.False(await CreateSut().ContainsSecretAsync("JBSWY3DPEHPK3PXP"));
+    }
+
+    [Fact]
+    public async Task Update_WhenSecretBelongsToAnotherAccountInDifferentCase_ReturnsFalse()
+    {
+        var sut = CreateSut();
+        var original = Account();
+        var other = Account("Zoho", "otro@example.com", "MZXW6YTBOI======");
+        await sut.AddAsync(original);
+        await sut.AddAsync(other);
+
+        Assert.False(await sut.UpdateAsync(original, original with { Secret = "mzxw6ytboi======" }));
+    }
+
+    [Fact]
+    public async Task Delete_WithDifferentCase_RemovesAccount()
+    {
+        var sut = CreateSut();
+        await sut.AddAsync(Account());
+
+        await sut.DeleteAsync(Account(secret: "jbswy3dpehpk3pxp"));
+
+        Assert.Empty(await sut.GetAllAsync());
+    }
+
+    [Fact]
     public async Task Accounts_AreStoredUnderTheSecureKey()
     {
         var sut = CreateSut();
