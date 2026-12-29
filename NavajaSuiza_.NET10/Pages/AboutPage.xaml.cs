@@ -36,13 +36,21 @@ public partial class AboutPage : ContentPage
         _isBusy = true;
         try
         {
-            var started = await _serviceProvider.GetRequiredService<IAppUpdateService>().CheckAndStartAsync(userInitiated: true);
-            if (!started)
+            var result = await _serviceProvider.GetRequiredService<IAppUpdateService>().CheckAndStartAsync(userInitiated: true);
+            var local = LocalizationResourceManager.Instance;
+            var messageKey = result switch
             {
-                var local = LocalizationResourceManager.Instance;
+                AppUpdateCheckResult.NoUpdateAvailable => "AboutNoUpdateText",
+                AppUpdateCheckResult.UpdateInProgress => "AboutUpdateInProgressText",
+                AppUpdateCheckResult.Unavailable => "AboutUpdateUnavailableText",
+                _ => null
+            };
+
+            if (messageKey is not null)
+            {
                 await DisplayAlertAsync(
                     local["AboutCheckUpdateText"]?.ToString() ?? string.Empty,
-                    local["AboutNoUpdateText"]?.ToString() ?? string.Empty,
+                    local[messageKey]?.ToString() ?? string.Empty,
                     local["CommonOkText"]?.ToString() ?? string.Empty);
             }
         }

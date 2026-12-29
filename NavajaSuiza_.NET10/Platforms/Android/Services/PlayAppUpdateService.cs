@@ -24,24 +24,28 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
     private IInstallStateUpdatedListener? _listener;
     private global::Android.Gms.Tasks.IOnSuccessListener? _infoSuccessListener;
     private global::Android.Gms.Tasks.IOnFailureListener? _infoFailureListener;
+    private global::Android.Gms.Tasks.IOnFailureListener? _completeUpdateFailureListener;
     private PendingCheck? _pendingCheck;
     private bool _listenerRegistered;
     private bool _promptingInstall;
     private DateTimeOffset _lastCheck = DateTimeOffset.MinValue;
 
-    public Task<bool> CheckAndStartAsync(bool userInitiated = false)
+    public Task<AppUpdateCheckResult> CheckAndStartAsync(bool userInitiated = false)
     {
-        if (_pendingCheck is not null)
-            return Task.FromResult(false);
+        if (_pendingCheck is { } pending)
+            return pending.Completion.Task;
 
         var now = DateTimeOffset.UtcNow;
         if (!userInitiated && now - _lastCheck < AutoCheckInterval)
-            return Task.FromResult(false);
+            return Task.FromResult(AppUpdateCheckResult.CheckSkipped);
         _lastCheck = now;
 
         var activity = Platform.CurrentActivity;
         if (activity is null)
-            return Task.FromResult(false);
+            return Task.FromResult(AppUpdateCheckResult.Unavailable);
+
+        var completion = new TaskCompletionSource<AppUpdateCheckResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingCheck = new PendingCheck(activity, completion);
 
         try
         {
@@ -49,24 +53,20 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
             _listener ??= new InstallStateListener(this);
             _infoSuccessListener ??= new InfoSuccessListener(this);
             _infoFailureListener ??= new InfoFailureListener(this);
-
-            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _pendingCheck = new PendingCheck(activity, completion);
+            _completeUpdateFailureListener ??= new CompleteUpdateFailureListener(_logger);
 
             // Listeners con Activity: Google Play los ejecuta en el hilo principal de la UI.
             _manager.GetAppUpdateInfo()
                 .AddOnSuccessListener(activity, _infoSuccessListener)
                 .AddOnFailureListener(activity, _infoFailureListener);
-
-            return completion.Task;
         }
         catch (Exception ex)
         {
-            // Sin Play Services, sin cuenta o instalación externa (APK): simplemente no hay actualización in-app.
-            _pendingCheck = null;
             _logger.LogDebug(ex, "Comprobación de actualización de Google Play no disponible");
-            return Task.FromResult(false);
+            CompleteCheck(AppUpdateCheckResult.Unavailable);
         }
+
+        return completion.Task;
     }
 
     public void HandleActivityResult(int requestCode, int resultCode)
@@ -75,8 +75,13 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
             return;
 
         if (resultCode == (int)Result.Ok)
+        {
             _logger.LogInformation("Actualización flexible de Google Play aceptada");
-        else if (resultCode == (int)Result.Canceled)
+            return;
+        }
+
+        UnregisterListener();
+        if (resultCode == (int)Result.Canceled)
             _logger.LogInformation("Actualización flexible de Google Play cancelada por el usuario");
         else if (resultCode == ActivityResult.ResultInAppUpdateFailed)
             _logger.LogWarning("Error en el flujo de actualización in-app de Google Play (código {ResultCode})", resultCode);
@@ -88,11 +93,30 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
     {
         // Google pide comprobar descargas pendientes cada vez que la app vuelve a primer plano:
         // si el proceso murió tras descargar, el listener ya no está registrado.
-        if (info.InstallStatus() == InstallStatus.Downloaded)
+        var installStatus = info.InstallStatus();
+        if (installStatus == InstallStatus.Downloaded)
         {
             _logger.LogInformation("Actualización de Google Play descargada, pendiente de instalación");
-            CompleteCheck(true);
+            UnregisterListener();
+            CompleteCheck(AppUpdateCheckResult.UpdateFlowStarted);
             _ = PromptInstallAsync();
+            return;
+        }
+
+        if (installStatus is InstallStatus.Pending or InstallStatus.Downloading or InstallStatus.Installing)
+        {
+            try
+            {
+                EnsureListenerRegistered();
+                _logger.LogInformation("La actualización de Google Play ya está en curso: {Status}", installStatus);
+                CompleteCheck(AppUpdateCheckResult.UpdateInProgress);
+            }
+            catch (Exception ex)
+            {
+                UnregisterListener();
+                _logger.LogError(ex, "No se pudo reanudar el seguimiento de la actualización de Google Play");
+                CompleteCheck(AppUpdateCheckResult.Unavailable);
+            }
             return;
         }
 
@@ -105,23 +129,30 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
                 var options = AppUpdateOptions.DefaultOptions(AppUpdateType.Flexible);
                 var started = _manager!.StartUpdateFlowForResult(info, activity, options, RequestCode);
                 _logger.LogInformation("Flujo flexible de Google Play iniciado: {Started}", started);
-                CompleteCheck(started);
+                if (!started)
+                    UnregisterListener();
+                CompleteCheck(started
+                    ? AppUpdateCheckResult.UpdateFlowStarted
+                    : AppUpdateCheckResult.Unavailable);
             }
             catch (Exception ex)
             {
+                UnregisterListener();
                 _logger.LogDebug(ex, "No se pudo iniciar el flujo flexible de Google Play");
-                CompleteCheck(false);
+                CompleteCheck(AppUpdateCheckResult.Unavailable);
             }
             return;
         }
 
-        CompleteCheck(false);
+        CompleteCheck(info.UpdateAvailability() == UpdateAvailability.UpdateNotAvailable
+            ? AppUpdateCheckResult.NoUpdateAvailable
+            : AppUpdateCheckResult.Unavailable);
     }
 
     private void OnInfoFailure(Java.Lang.Exception? error)
     {
         _logger.LogDebug(error, "Comprobación de actualización de Google Play no disponible");
-        CompleteCheck(false);
+        CompleteCheck(AppUpdateCheckResult.Unavailable);
     }
 
     private void OnDownloaded()
@@ -152,11 +183,14 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
             }
 
             _logger.LogInformation("Completando la actualización descargada de Google Play");
-            _manager?.CompleteUpdate();
+            if (_manager is null || _completeUpdateFailureListener is null)
+                throw new InvalidOperationException("El gestor de actualizaciones de Google Play no está inicializado.");
+
+            _manager.CompleteUpdate().AddOnFailureListener(_completeUpdateFailureListener);
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "No se pudo completar la actualización descargada");
+            _logger.LogError(ex, "No se pudo completar la actualización descargada");
         }
         finally
         {
@@ -164,7 +198,7 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
         }
     }
 
-    private void CompleteCheck(bool result)
+    private void CompleteCheck(AppUpdateCheckResult result)
     {
         var pending = _pendingCheck;
         _pendingCheck = null;
@@ -199,19 +233,34 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
         }
     }
 
-    private sealed record PendingCheck(Activity Activity, TaskCompletionSource<bool> Completion);
+    private sealed record PendingCheck(Activity Activity, TaskCompletionSource<AppUpdateCheckResult> Completion);
+
+    private sealed class CompleteUpdateFailureListener(ILogger<PlayAppUpdateService> logger) : Java.Lang.Object, global::Android.Gms.Tasks.IOnFailureListener
+    {
+        public void OnFailure(Java.Lang.Exception? error) =>
+            logger.LogError(error, "Google Play no pudo completar la instalación de la actualización");
+    }
 
     private sealed class InfoSuccessListener(PlayAppUpdateService owner) : Java.Lang.Object, global::Android.Gms.Tasks.IOnSuccessListener
     {
         public void OnSuccess(Java.Lang.Object? result)
         {
-            if (result is not AppUpdateInfo info || owner._pendingCheck is not { } pending)
+            try
             {
-                owner.CompleteCheck(false);
-                return;
-            }
+                if (result is not AppUpdateInfo info || owner._pendingCheck is not { } pending)
+                {
+                    owner.CompleteCheck(AppUpdateCheckResult.Unavailable);
+                    return;
+                }
 
-            owner.OnInfoSuccess(info, pending.Activity);
+                owner.OnInfoSuccess(info, pending.Activity);
+            }
+            catch (Exception ex)
+            {
+                owner.UnregisterListener();
+                owner._logger.LogError(ex, "Falló el procesamiento de la respuesta de actualización de Google Play");
+                owner.CompleteCheck(AppUpdateCheckResult.Unavailable);
+            }
         }
     }
 
@@ -228,6 +277,11 @@ public sealed class PlayAppUpdateService(ILogger<PlayAppUpdateService> logger, I
             owner._logger.LogDebug("Estado de actualización de Google Play: {Status}", status);
             if (status == InstallStatus.Downloaded)
                 owner.OnDownloaded();
+            else if (status is InstallStatus.Failed or InstallStatus.Canceled)
+            {
+                owner._logger.LogWarning("El flujo de actualización de Google Play terminó sin instalarse: {Status}", status);
+                owner.UnregisterListener();
+            }
         }
     }
 }

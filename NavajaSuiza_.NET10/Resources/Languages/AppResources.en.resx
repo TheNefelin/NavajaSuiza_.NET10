@@ -156,6 +156,12 @@
   <data name="AboutNoUpdateText" xml:space="preserve">
     <value>No updates available.</value>
   </data>
+  <data name="AboutUpdateUnavailableText" xml:space="preserve">
+    <value>Google Play could not check for or start the update. Make sure the app was installed from Google Play and try again.</value>
+  </data>
+  <data name="AboutUpdateInProgressText" xml:space="preserve">
+    <value>The update is already in progress or waiting to be installed.</value>
+  </data>
   <data name="AboutUpdateReadyTitleText" xml:space="preserve">
     <value>Update ready</value>
   </data>

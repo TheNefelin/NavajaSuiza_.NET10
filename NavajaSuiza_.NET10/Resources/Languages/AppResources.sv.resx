@@ -156,6 +156,12 @@
   <data name="AboutNoUpdateText" xml:space="preserve">
     <value>Inga uppdateringar tillgängliga.</value>
   </data>
+  <data name="AboutUpdateUnavailableText" xml:space="preserve">
+    <value>Google Play kunde inte söka efter eller starta uppdateringen. Kontrollera att appen installerades från Google Play och försök igen.</value>
+  </data>
+  <data name="AboutUpdateInProgressText" xml:space="preserve">
+    <value>Uppdateringen pågår redan eller väntar på att installeras.</value>
+  </data>
   <data name="AboutUpdateReadyTitleText" xml:space="preserve">
     <value>Uppdatering klar</value>
   </data>

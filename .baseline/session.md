@@ -4,38 +4,31 @@
 
 ## Tarea activa
 
-Corregir la demora/autenticación intermitente al entrar a 2FA y evitar que el bloqueo de la lista interrumpa guardar o editar cuentas.
+Validar en Google Play la actualización flexible con dos versionCodes consecutivos.
 
 ## Último avance comprobado
 
-- PBKDF2 se ejecuta fuera del hilo UI; bloqueo y setup muestran progreso y registran errores.
-- `PinLockView.CheckAsync` serializa verificaciones y `PinSetupPage` muestra el bloqueo antes de inicializar el estado.
-- Solo la lista exige PIN/biometría para leer claves. El formulario no bloquea la creación/escaneo QR; `AddAsync` permite altas sin desbloquear, mientras lectura, edición y borrado siguen protegidos.
-- Cada entrada a la lista inicia una autorización nueva; al editar desde ella se conserva la sesión para guardar y al volver la lista limpia datos y pide autorización nuevamente.
-- Switch biométrico con binding OneWay: permanece deshabilitado durante inicialización/guardado y refleja el estado del ViewModel tras persistir.
-- `SetBiometricEnabledAsync` relee SecureStorage y lanza error si el valor no coincide; el ViewModel registra solicitud, rechazo, éxito verificado o excepción, sin valores sensibles.
-- Eliminado el archivo XAML vacío accidental bajo `Pages/Components`.
+- El servicio distingue actualización iniciada, sin actualización, en curso, no disponible y comprobación omitida.
+- Si Play informa descarga/instalación en curso, se registra el listener al volver; en estado descargado se ofrece completar la instalación.
+- Los errores de consulta/inicio ya no se presentan como “no hay actualizaciones”; los fallos de instalación quedan registrados.
+- Build MAUI correcto. Falta prueba real desde Google Play/Internal App Sharing.
 
 ## Archivos tocados (sin commitear)
 
-- `NavajaSuiza.Core/Services/AppLockService.cs`
-- `NavajaSuiza.Core/Services/TotpAccountRepository.cs`
-- `NavajaSuiza.Core/ViewModels/PinSetupViewModel.cs`
-- `NavajaSuiza.Test/TotpAccountRepositoryTests.cs`
-- `NavajaSuiza_.NET10/Pages/Components/PinLockView.xaml[.cs]`
-- `NavajaSuiza_.NET10/Pages/PinSetupPage.xaml[.cs]`
-- `NavajaSuiza_.NET10/Pages/TotpEditorPage.xaml[.cs]`
-- `NavajaSuiza_.NET10/Pages/TotpListPage.xaml.cs`
+- `NavajaSuiza.Core/Interfaces/IAppUpdateService.cs`
+- `NavajaSuiza_.NET10/Platforms/Android/Services/PlayAppUpdateService.cs`
+- `NavajaSuiza_.NET10/Pages/AboutPage.xaml.cs`
 - `NavajaSuiza_.NET10/Resources/Languages/AppResources*.resx`
+- `DEVELOPMENT.md`
 
 ## Verificación
 
-- Build MAUI tras los cambios de autorización/logging: correcto.
-- Tests PIN/AppLock: 26/26 superados (incluye SecureStorage que no persiste); corrida TOTP/AppLock anterior: 54/54.
-- `git diff --check`: correcto; Git reporta avisos de conversión LF/CRLF en archivos modificados.
-- Sin depuración ni validación física; falta revisar el nuevo log del dispositivo.
+- Build del proyecto MAUI: correcto.
+- `git diff --check`: correcto; Git muestra avisos de conversión LF/CRLF.
+- No se ejecutó Play en dispositivo ni se probó el flujo de distribución.
 
 ## Siguiente paso
 
-1. Probar en Pixel 7 PIN, biometría sola/ambos, aviso sin factores, entrada repetida y retorno de edición/segundo plano.
-2. El usuario ejecuta el commit tras validar.
+1. Publicar versión de prueba A (código 9) e instalarla desde Play/IAS.
+2. Publicar versión B (código 10), dejarla disponible al tester y abrir A para aceptar, descargar y completar el update.
+3. Confirmar versión B y revisar logs; el usuario ejecuta el commit.
